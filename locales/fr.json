@@ -24,6 +24,7 @@
     "failure": "{what} : {why}",
     "sendFailed": "Envoi impossible",
     "deleteFailed": "Suppression impossible",
+    "restoreFailed": "Restauration impossible",
     "clearFailed": "Effacement impossible",
     "unreachable": "serveur injoignable",
     "error": "erreur {status}",
@@ -66,6 +67,17 @@
     "copy": "Copier",
     "unfold": "Afficher tout",
     "fold": "Réduire",
+    "binTitle": "Historique",
+    "binWindow": "10 min",
+    "restore": "Restaurer",
+    "restoreAll": "Tout restaurer",
+    "edit": "Modifier",
+    "purge": "Supprimer définitivement",
+    "cancel": "Annuler",
+    "deletedAt": "supprimé à {time}",
+    "back": "Retour",
+    "binEmpty": "rien de supprimé",
+    "binCommands": "Commandes",
     "composerLabel": "Nouvelle commande à partager"
   }
 }

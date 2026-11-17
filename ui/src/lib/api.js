@@ -44,4 +44,9 @@ export const uploadFile = file => post("/up?name=" + encodeURIComponent(file.nam
 export const deleteClip = id => post("/del?clip=" + encodeURIComponent(id));
 export const deleteFile = name => post("/del?file=" + encodeURIComponent(name));
 export const clearAll = () => post("/clear");
+// `text`: the edited command, restored as a new one.
+export const restore = (id, text) => post("/undo?deleted=" + encodeURIComponent(id), text || undefined);
+export const restoreAll = () => post("/undo");
+export const purge = id => post("/purge?deleted=" + encodeURIComponent(id));
+
 export const fileUrl = name => "/f/" + encodeURIComponent(name);

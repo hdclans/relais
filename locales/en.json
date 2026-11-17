@@ -24,6 +24,7 @@
     "failure": "{what}: {why}",
     "sendFailed": "Sending failed",
     "deleteFailed": "Deletion failed",
+    "restoreFailed": "Restore failed",
     "clearFailed": "Clearing failed",
     "unreachable": "server unreachable",
     "error": "error {status}",
@@ -66,6 +67,17 @@
     "copy": "Copy",
     "unfold": "Show all",
     "fold": "Collapse",
+    "binTitle": "History",
+    "binWindow": "10 min",
+    "restore": "Restore",
+    "restoreAll": "Restore all",
+    "edit": "Edit",
+    "purge": "Delete for good",
+    "cancel": "Cancel",
+    "deletedAt": "deleted at {time}",
+    "back": "Back",
+    "binEmpty": "nothing deleted",
+    "binCommands": "Commands",
     "composerLabel": "New command to share"
   }
 }

@@ -120,6 +120,10 @@ h1 span { color: var(--accent-hover); }
 @media (max-width: 360px) {
   .tool { padding: 8px 9px; }
 }
+.badge {
+  min-width: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 600; line-height: 18px; text-align: center;
+}
 
 .address {
   justify-self: end;
@@ -201,8 +205,8 @@ h1 span { color: var(--accent-hover); }
 
 .panel-body { font: 15px/1.5 var(--sans); color: var(--text); text-align: left; text-shadow: none; }
 
-/* Section titles */
-h2.section {
+/* Section titles: h2 on the main screen, h3 under the History page title. */
+h2.section, h3 {
   margin: 0 0 12px;
   color: var(--muted);
   font-size: 12px;
@@ -210,7 +214,7 @@ h2.section {
   letter-spacing: 1.4px;
   text-transform: uppercase;
 }
-h2.section .timestamp { font-weight: 400; letter-spacing: 0; text-transform: none; }
+h2.section .timestamp, h3 .timestamp { font-weight: 400; letter-spacing: 0; text-transform: none; }
 
 /* Buttons */
 
@@ -511,4 +515,29 @@ pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .notice button:hover { background: var(--accent-button-hover); }
 @keyframes notice-in {
   from { opacity: 0; transform: translateY(8px); }
+}
+
+
+/* History page: what was deleted in the last 10 minutes, laid out like the main screen */
+
+.bin-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; }
+.bin-title { margin: 0; font-size: 18px; font-weight: 600; }
+.bin-title .timestamp { color: var(--muted); font-size: 14px; font-weight: 400; }
+.back {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 44px; padding: 0 18px 0 12px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: rgba(255, 255, 255, .08); color: var(--text);
+  font: 600 15px var(--sans); cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.back:hover, .back:focus-visible { background: var(--accent-soft); color: #fff; }
+.restore-all { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; color: var(--text); }
+.bin-entry textarea { display: block; min-height: 0; resize: vertical; }
+.bin-file-name { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 500; }
+.bin-file-name svg { flex: none; color: var(--muted); }
+.btn-ghost.icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; padding: 0; }
+@media (max-width: 640px) {
+  .bin-head { grid-template-columns: auto 1fr; }
+  .restore-all { grid-column: 1 / -1; justify-self: start; }
 }

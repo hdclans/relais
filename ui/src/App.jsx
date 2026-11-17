@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as api from "./lib/api.js";
 import { formatSize, formatTime, loadPref, savePref } from "./lib/browser.js";
 import { count, t } from "./lib/i18n.js";
@@ -7,6 +7,7 @@ import Icon from "./components/Icon.jsx";
 import Clip from "./components/Clip.jsx";
 import Composer from "./components/Composer.jsx";
 import FilesPanel from "./components/FilesPanel.jsx";
+import BinPage from "./components/BinPage.jsx";
 
 const NOTICE_MS = 6000;
 const OFFLINE_DELAY_MS = 3000;
@@ -20,12 +21,34 @@ function describe(clips, files) {
 }
 
 export default function App() {
-  const [state, setState] = useState({ clips: [], files: [] });
+  const [state, setState] = useState({ clips: [], files: [], bin: [] });
   const [swapped, setSwapped] = useState(() => loadPref("relais-swap") === "1");
   const [dragging, setDragging] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
   const [connection, setConnection] = useState("connecting");
   const [notice, setNotice] = useState(null);
+  // The deleted items have their own page (#bin), so the back button returns to the main screen.
+  const [page, setPage] = useState(() => (location.hash === "#bin" ? "bin" : "main"));
+  const openedHere = useRef(false);
+
+  useEffect(() => {
+    const onHash = () => setPage(location.hash === "#bin" ? "bin" : "main");
+    addEventListener("hashchange", onHash);
+    return () => removeEventListener("hashchange", onHash);
+  }, []);
+
+  const openBin = () => {
+    openedHere.current = true;
+    location.hash = "bin";
+  };
+  const closeBin = () => {
+    if (openedHere.current) window.history.back();
+    else {
+      window.history.replaceState(null, "", location.pathname);
+      setPage("main");
+    }
+  };
+
   // The server pushes the full state on every change, so all viewers stay in sync.
   // "Offline" shows only after OFFLINE_DELAY_MS, so a quick server restart goes unnoticed.
   useEffect(() => {
@@ -79,8 +102,12 @@ export default function App() {
     }
   };
 
+  // Deleted content waits 10 minutes in the bin card, where it is restored or purged.
   const removeClip = id => attempt(() => api.deleteClip(id), t("deleteFailed"));
   const removeFile = name => attempt(() => api.deleteFile(name), t("deleteFailed"));
+  const restore = (id, text) => attempt(() => api.restore(id, text), t("restoreFailed"));
+  const restoreAll = () => attempt(api.restoreAll, t("restoreFailed"));
+  const purge = id => attempt(() => api.purge(id), t("deleteFailed"));
   const copyFailed = () =>
     setNotice({ text: t("copyBlocked") });
 
@@ -107,25 +134,35 @@ export default function App() {
   };
 
   const [latest, ...history] = state.clips;
+  const bin = state.bin ?? [];
+  const binSummary = describe(bin.filter(e => e.k === "clip").length, bin.filter(e => e.k === "file").length);
 
   return (
     <main className={swapped ? "swapped" : undefined}>
       <header>
         <h1>Relais<span>.</span></h1>
-        <nav className="tools" aria-label={t("actions")}>
+        {page === "main" && <nav className="tools" aria-label={t("actions")}>
           <button className="tool" onClick={toggleSwap} title={t("swapTitle")}>
             <Icon name="swap" size={16} /> <span className="tool-label">{t("swap")}</span>
           </button>
           <button className="tool danger" onClick={clearAll} title={t("clearAllTitle")}>
             <Icon name="trash" size={16} /> <span className="tool-label">{t("clearAll")}</span>
           </button>
-        </nav>
+          <button className="tool tool-history" onClick={openBin} title={`${t("binTitle")} · ${t("binWindow")} · ${binSummary || t("binEmpty")}`}>
+            <Icon name="history" size={16} /> <span className="tool-label">{t("binTitle")}</span>
+            {bin.length > 0 && <span className="badge">{bin.length}</span>}
+          </button>
+        </nav>}
+        {page === "bin" && <span aria-hidden="true" />}
         <span className="address" data-connection={connection}
           title={connection === "offline" ? t("offlineTitle") : t("addressTitle")}>
           {connection === "offline" && t("offline")}{location.host}
         </span>
       </header>
 
+      {page === "bin" ? (
+        <BinPage entries={bin} onBack={closeBin} onRestore={restore} onRestoreAll={restoreAll} onPurge={purge} />
+      ) : (
       <div className="columns">
         <section className="col-commands">
           <GlassPanel>
@@ -149,6 +186,7 @@ export default function App() {
           </div>
         </section>
       </div>
+      )}
 
       <div className="toasts">
         {notice && (
