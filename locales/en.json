@@ -5,6 +5,14 @@
       "KB",
       "MB"
     ],
-    "too_large": "too large (max {max})"
+    "not_found": "not found",
+    "gone": "nothing left to restore (the 10-minute window has passed)",
+    "storage_full_retry": "shared space full, delete files and try again",
+    "bad_length": "invalid Content-Length header",
+    "length_required": "Content-Length header required",
+    "too_large": "too large (max {max})",
+    "file_too_large": "file too large (max {max})",
+    "storage_full": "shared space full ({used} / {total}), delete files",
+    "nothing_to_restore": "nothing to restore"
   }
 }

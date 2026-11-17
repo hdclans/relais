@@ -1,0 +1,343 @@
+"""HTTP routes.
+
+    GET  /                    web UI
+    GET  /static/<path>       UI assets
+    GET  /api                 {"clips": [...], "files": [...], "bin": [...], "limits": {...}} (newest first)
+    GET  /events              the same state as a Server-Sent Events stream
+    GET  /raw                 latest command as plain text
+    GET  /f/<name>            download a shared file
+    POST /clip                share the request body as a command
+    POST /up?name=<name>      upload the request body as a file; replies with the stored name
+    POST /del?clip=<id>       move one command to the bin (10 minutes); replies with its bin id
+    POST /del?file=<name>     move one file to the bin; replies with its bin id
+    POST /clear               move every command and file to the bin
+    POST /undo                restore the whole bin
+    POST /undo?deleted=<id>   restore one bin entry; a non-empty body replaces the command's text
+    POST /purge?deleted=<id>  delete one bin entry for good
+
+The handler reaches shared state through its server: config, store, texts.
+"""
+
+import os
+import shutil
+import urllib.parse
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler
+
+from . import __version__
+from .config import WEB
+from .storage import MAX_CLIP, Gone, StorageFull
+
+STATIC = (WEB / "static").resolve()
+CHUNK = 256 * 1024
+DRAIN_LIMIT = 16 * 1024 * 1024  # refused bodies up to this size are read so the client gets the reply
+SOCKET_TIMEOUT = 60             # seconds of client silence before a connection is dropped
+STREAM_RETRY_MS = 10000         # when streams are full, a page reloads the state this often
+
+PAGE_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+               "img-src 'self' data: blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+
+CONTENT_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".woff2": "font/woff2",
+    ".txt": "text/plain; charset=utf-8",
+}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = f"Relais/{__version__}"
+    timeout = SOCKET_TIMEOUT
+
+    def setup(self):
+        super().setup()
+        self.store = self.server.store
+
+    def t(self, key, **values):
+        return self.server.texts(key, **values)
+
+    def size(self, n):
+        return self.server.texts.size(n)
+
+    def log_message(self, *args):
+        pass
+
+    def log_error(self, fmt, *args):
+        self.log(fmt % args)
+
+    def log(self, action):
+        """One line per action with the client address, never contents (journalctl -u relais)."""
+        print(f"{self.client_address[0]} {action}", flush=True)
+
+    # -- replies --------------------------------------------------------------
+
+    def send(self, body=b"", ctype="text/plain; charset=utf-8", status=HTTPStatus.OK,
+             cache="no-store", headers=()):
+        data = body.encode() if isinstance(body, str) else body
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", cache)
+        self.send_common_headers()
+        for key, value in headers:
+            self.send_header(key, value)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def send_common_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+
+    def send_page(self, name, **values):
+        """An HTML page from web/, with {{lang}} and the given {{placeholders}} filled in."""
+        html = (WEB / name).read_text(encoding="utf-8")
+        for key, value in {"lang": self.server.texts.lang, **values}.items():
+            html = html.replace("{{" + key + "}}", value)
+        self.send(html, CONTENT_TYPES[".html"], headers=[("Content-Security-Policy", PAGE_POLICY)])
+
+    def fail(self, status, message, headers=()):
+        self.send(message + "\n", status=status, headers=headers)
+
+    # -- request parsing ------------------------------------------------------
+
+    def route(self):
+        # http.server decodes the request line as latin-1; restore UTF-8 for accented names.
+        raw = self.path.encode("latin-1").decode("utf-8", "replace")
+        url = urllib.parse.urlparse(raw)
+        return urllib.parse.unquote(url.path), urllib.parse.parse_qs(url.query)
+
+    def content_length(self):
+        """Declared body size, or None after replying 400 to a malformed header."""
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if length >= 0:
+                return length
+        except ValueError:
+            pass
+        self.fail(HTTPStatus.BAD_REQUEST, self.t("bad_length"))
+        return None
+
+    def refuse_body(self, length, status, message, headers=()):
+        """Refuse a request body. Small ones are read first: a client still sending when the
+        connection closes sees a reset instead of the reply."""
+        if length <= DRAIN_LIMIT:
+            while length > 0:
+                chunk = self.rfile.read(min(CHUNK, length))
+                if not chunk:
+                    break
+                length -= len(chunk)
+        else:
+            self.close_connection = True
+        self.fail(status, message, headers)
+
+    def read_body(self, limit):
+        length = self.content_length()
+        if length is None:
+            return None
+        if length > limit:
+            self.refuse_body(length, HTTPStatus.REQUEST_ENTITY_TOO_LARGE, self.t("too_large", max=self.size(limit)))
+            return None
+        return self.rfile.read(length)
+
+    # -- GET ------------------------------------------------------------------
+
+    def do_GET(self):
+        path, _ = self.route()
+        if path == "/":
+            self.send_page("index.html")
+        elif path.startswith("/static/"):
+            self.send_static(path[len("/static/"):])
+        elif path == "/api":
+            self.send(self.store.state_json(), "application/json; charset=utf-8")
+        elif path == "/events":
+            self.stream_events()
+        elif path == "/raw":
+            self.send(self.store.latest())
+        elif path.startswith("/f/"):
+            self.send_file(self.store.file_path(path[3:]))
+        else:
+            self.fail(HTTPStatus.NOT_FOUND, self.t("not_found"))
+
+    def send_static(self, name):
+        target = (STATIC / name).resolve()
+        if target.is_relative_to(STATIC) and target.is_file():
+            ctype = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
+            self.send(target.read_bytes(), ctype, cache="no-cache")
+        else:
+            self.fail(HTTPStatus.NOT_FOUND, self.t("not_found"))
+
+    def send_file(self, target):
+        try:
+            f = target.open("rb")
+        except (FileNotFoundError, IsADirectoryError):
+            self.fail(HTTPStatus.NOT_FOUND, self.t("not_found"))
+            return
+        with f:
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(os.fstat(f.fileno()).st_size))
+            self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(target.name))
+            self.send_header("Cache-Control", "no-store")
+            self.send_common_headers()
+            self.end_headers()
+            shutil.copyfileobj(f, self.wfile, CHUNK)
+
+    def stream_events(self):
+        """Push the full state on every change, with a heartbeat to detect dead clients."""
+        slot = self.server.streams
+        if not slot.acquire(blocking=False):
+            self.send_state_once()
+            return
+        try:
+            self.push_events()
+        finally:
+            slot.release()
+
+    def send_state_once(self):
+        """Too many live pages: send the state once and let the browser come back later,
+        so the page keeps working (more slowly) and actions keep their connections."""
+        self.close_connection = True
+        self.send(f"retry: {STREAM_RETRY_MS}\ndata: {self.store.state_json()}\n\n",
+                  "text/event-stream; charset=utf-8")
+
+    def push_events(self):
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Accel-Buffering", "no")
+        self.send_common_headers()
+        self.end_headers()
+        self.close_connection = True
+        seen = None
+        try:
+            self.wfile.write(b"retry: 2000\n\n")
+            while True:
+                current = self.store.wait_for_change(seen, timeout=20)
+                if current != seen:
+                    seen = current
+                    self.wfile.write(b"data: " + self.store.state_json().encode() + b"\n\n")
+                else:
+                    self.wfile.write(b": ping\n\n")
+                self.wfile.flush()
+        except OSError:
+            pass
+
+    # -- POST -----------------------------------------------------------------
+
+    def do_POST(self):
+        path, query = self.route()
+        if path == "/up":
+            self.receive_file(query.get("name", ["file"])[0])
+            return
+        actions = {"/clip": self.add_clip, "/del": self.delete, "/clear": self.clear, "/undo": self.undo,
+                   "/purge": self.purge}
+        if path not in actions:
+            self.fail(HTTPStatus.NOT_FOUND, self.t("not_found"))
+            return
+        body = self.read_body(MAX_CLIP)
+        if body is None:
+            return
+        reply = actions[path](query, body)
+        if isinstance(reply, tuple):
+            self.fail(*reply)
+        else:
+            self.send(reply)
+
+    # Actions reply with a text, or with (status, message) when they are refused.
+
+    def add_clip(self, query, body):
+        self.store.add_clip(body.decode("utf-8", "replace"))
+        self.log(f"clip {self.size(len(body))}")
+        return "ok"
+
+    def delete(self, query, body):
+        """Replies with the undo id, empty when there was nothing to delete."""
+        token = ""
+        if "clip" in query:
+            token = self.store.delete_clip(query["clip"][0])
+            self.log("delete clip")
+        if "file" in query:
+            name = query["file"][0]
+            token = self.store.delete_file(name)
+            self.log(f"delete file {self.store.file_path(name).name!r}")
+        return token
+
+    def clear(self, query, body):
+        self.store.clear()
+        self.log("clear")
+        return "ok"
+
+    def undo(self, query, body):
+        """?deleted=<id> restores one entry, with the body as its new text when a command was
+        edited; without an id the whole bin comes back."""
+        if "deleted" not in query:
+            try:
+                restored = self.store.restore_all()
+            except StorageFull:
+                self.log("restore all: storage full")
+                return HTTPStatus.INSUFFICIENT_STORAGE, self.t("storage_full_retry")
+            self.log(f"restore all ({restored})")
+            return "ok" if restored else self.t("nothing_to_restore")
+        text = body.decode("utf-8", "replace") if body else None
+        try:
+            self.store.restore(query["deleted"][0], text)
+        except Gone:
+            self.log("restore: too late")
+            return HTTPStatus.GONE, self.t("gone")
+        except StorageFull:
+            self.log("restore: storage full")
+            return HTTPStatus.INSUFFICIENT_STORAGE, self.t("storage_full_retry")
+        self.log("restore" + (" edited" if text is not None else ""))
+        return "ok"
+
+    def purge(self, query, body):
+        """Delete one entry of the bin for good."""
+        try:
+            self.store.purge(query.get("deleted", [""])[0])
+        except Gone:
+            return HTTPStatus.GONE, self.t("gone")
+        self.log("delete for good")
+        return "ok"
+
+    def receive_file(self, name):
+        """Stream an upload to disk, then publish it under a free name."""
+        if self.headers.get("Content-Length") is None:
+            self.fail(HTTPStatus.LENGTH_REQUIRED, self.t("length_required"))
+            return
+        length = self.content_length()
+        if length is None:
+            return
+        store = self.store
+        if length > store.max_upload:
+            self.refuse_body(length, HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                             self.t("file_too_large", max=self.size(store.max_upload)))
+            return
+        try:
+            store.reserve(length)
+        except StorageFull as full:
+            self.refuse_body(length, HTTPStatus.INSUFFICIENT_STORAGE,
+                             self.t("storage_full", used=self.size(full.used), total=self.size(store.max_storage)))
+            return
+        tmp = store.incoming_path()
+        try:
+            with tmp.open("wb") as out:
+                remaining = length
+                while remaining:
+                    chunk = self.rfile.read(min(CHUNK, remaining))
+                    if not chunk:
+                        raise ConnectionError("upload interrupted")
+                    out.write(chunk)
+                    remaining -= len(chunk)
+            target = store.publish(tmp, name)
+        except (OSError, ConnectionError):
+            tmp.unlink(missing_ok=True)
+            self.close_connection = True
+            return
+        finally:
+            store.release(length)
+        self.log(f"upload {target.name!r} {self.size(length)}")
+        self.send(target.name)

@@ -3,6 +3,8 @@
 import unittest
 from pathlib import Path
 
+import helpers  # noqa: F401  (puts the project on sys.path)
+
 from relais.config import MB, ROOT, Config, ConfigError
 
 

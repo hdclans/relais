@@ -5,6 +5,14 @@
       "Ko",
       "Mo"
     ],
-    "too_large": "trop volumineux (max {max})"
+    "not_found": "introuvable",
+    "gone": "plus rien à restaurer (délai de 10 minutes dépassé)",
+    "storage_full_retry": "espace partagé plein, supprimer des fichiers puis réessayer",
+    "bad_length": "en-tête Content-Length invalide",
+    "length_required": "en-tête Content-Length requis",
+    "too_large": "trop volumineux (max {max})",
+    "file_too_large": "fichier trop volumineux (max {max})",
+    "storage_full": "espace partagé plein ({used} / {total}), supprimer des fichiers",
+    "nothing_to_restore": "rien à restaurer"
   }
 }

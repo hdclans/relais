@@ -1,0 +1,141 @@
+"""Sharing commands and files, downloads, quotas and live updates."""
+
+import os
+import threading
+import unittest
+import urllib.parse
+
+from helpers import ServerTestCase
+
+from relais.config import MB
+from relais.handler import STREAM_RETRY_MS
+from relais.storage import MAX_CLIP
+
+
+class ContentTest(ServerTestCase):
+    def test_clip_roundtrip(self):
+        self.request("POST", "/clip", b"ipconfig /all")
+        self.request("POST", "/clip", "Get-Disk | où".encode())
+        self.assertEqual(self.request("GET", "/raw")[1].decode(), "Get-Disk | où")
+        clips = self.state()["clips"]
+        self.assertEqual([c["t"] for c in clips], ["Get-Disk | où", "ipconfig /all"])
+        self.request("POST", "/del?clip=" + clips[0]["id"])
+        self.assertEqual(self.request("GET", "/raw")[1], b"ipconfig /all")
+
+    def test_clip_size_limit(self):
+        status, _, _ = self.request("POST", "/clip", b"x" * (MAX_CLIP + 1))
+        self.assertEqual(status, 413)
+
+    def test_upload_download_and_duplicates(self):
+        name = "rapport été.txt"
+        self.assertEqual(self.upload(name, b"one")[:2], (200, name.encode()))
+        status, stored, _ = self.upload(name, b"two")
+        self.assertEqual(stored.decode(), "rapport été (2).txt")
+        status, body, headers = self.request("GET", "/f/" + urllib.parse.quote(name))
+        self.assertEqual((status, body), (200, b"one"))
+        self.assertIn("UTF-8''", headers["Content-Disposition"])
+        self.assertEqual({f["n"] for f in self.state()["files"]}, {name, "rapport été (2).txt"})
+        self.request("POST", "/del?file=" + urllib.parse.quote(name))
+        self.assertEqual(self.request("GET", "/f/" + urllib.parse.quote(name))[0], 404)
+
+    def test_upload_limits(self):
+        self.assertEqual(self.upload("big.bin", b"x" * (MB + 1))[0], 413)
+        self.assertEqual(self.upload("a.bin", b"x" * MB)[0], 200)
+        self.assertEqual(self.upload("b.bin", b"x" * MB)[0], 200)
+        self.assertEqual(self.upload("c.bin", b"x")[0], 507)
+        self.assertEqual(list(self.store.incoming.iterdir()), [])
+
+    def test_upload_needs_a_length(self):
+        sock = self.raw_request(b"POST /up?name=x HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+                                b"Transfer-Encoding: chunked\r\n\r\n0\r\n\r\n")
+        with sock:
+            self.assertIn(b" 411 ", sock.recv(65536))
+        status, _, _ = self.request("POST", "/clip", b"x", headers={"Content-Length": "-1"})
+        self.assertEqual(status, 400)
+
+    def test_unsafe_file_names(self):
+        _, stored, _ = self.upload("..\\..\\evil.txt", b"x")
+        self.assertEqual(stored, b"evil.txt")
+        self.assertTrue((self.store.files / "evil.txt").is_file())
+        for name, expected in (("../../etc/passwd", b"passwd"), ("/tmp/x.sh", b"x.sh"), ("..", b"file"),
+                               ("../" + self.data.name + "/clips.json", b"clips.json")):
+            self.assertEqual(self.upload(name, b"x")[1], expected, name)
+        stray = {p.name for p in self.data.rglob("*") if p.is_file() and p.parent != self.store.files}
+        self.assertLessEqual(stray, {"clips.json", "deleted.json", "secret"})
+
+    def test_downloads_stay_in_the_files_folder(self):
+        (self.data / "outside.txt").write_text("private")
+        try:
+            for path in ("/f/../outside.txt", "/f/..%2foutside.txt", "/f/%2e%2e%2foutside.txt",
+                         "/f/..%5coutside.txt", "/f/%2e%2e/secret", "/f/..", "/f/", "/f/incoming"):
+                status, body, _ = self.request("GET", path)
+                self.assertEqual(status, 404, path)
+                self.assertNotIn(b"private", body)
+        finally:
+            (self.data / "outside.txt").unlink()
+
+    def start_upload(self, name, size, first_bytes):
+        """Open an upload of `size` bytes and send only its first bytes; returns the socket."""
+        return self.raw_request((f"POST /up?name={name} HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+                                 f"Content-Length: {size}\r\n\r\n").encode() + b"x" * first_bytes)
+
+    def test_parallel_uploads_share_the_quota(self):
+        self.assertEqual(self.upload("a.bin", b"x" * MB)[0], 200)
+        sock = self.start_upload("b.bin", MB, 1000)
+        with sock:
+            self.wait_for(lambda: self.store.reserved == MB)
+            self.assertEqual(self.state()["limits"]["free"], 0)
+            # Without the reservation this second upload would fit too and overrun the quota.
+            self.assertEqual(self.upload("c.bin", b"x" * MB)[0], 507)
+            sock.sendall(b"x" * (MB - 1000))
+            self.assertIn(b"200 OK", sock.recv(65536))
+        self.assertEqual(self.store.reserved, 0)
+        self.assertEqual(sorted(f["n"] for f in self.state()["files"]), ["a.bin", "b.bin"])
+
+    def test_interrupted_upload_frees_its_reservation(self):
+        sock = self.start_upload("cut.bin", MB, 1000)
+        self.wait_for(lambda: self.store.reserved == MB)
+        sock.close()
+        self.wait_for(lambda: self.store.reserved == 0)
+        self.wait_for(lambda: not list(self.store.incoming.iterdir()))
+        self.assertEqual(self.upload("next.bin", b"x" * MB)[0], 200)
+
+    def test_files_expire(self):
+        self.request("POST", "/clip", b"old")
+        self.upload("old.txt", b"o")
+        self.store.clips[-1]["at"] -= 7200
+        os.utime(self.store.files / "old.txt", (self.store.clips[-1]["at"],) * 2)
+        self.request("POST", "/clip", b"new")
+        self.store.expire()
+        self.assertEqual([c["t"] for c in self.state()["clips"]], ["new"])
+        self.assertEqual(self.state()["files"], [])
+
+    def test_events_stream(self):
+        sock, received = self.open_stream()
+        with sock:
+            self.assertIn(b"text/event-stream", received)
+            self.request("POST", "/clip", b"live")
+            received = b""
+            while b"live" not in received:
+                received += sock.recv(65536)
+
+    def test_events_when_streams_are_full(self):
+        saved = self.server.streams
+        self.server.streams = threading.BoundedSemaphore(1)
+        try:
+            live, _ = self.open_stream()
+            with live:
+                # The next page still gets the state, then is told when to come back.
+                status, body, headers = self.request("GET", "/events")
+                self.assertEqual(status, 200)
+                self.assertIn("text/event-stream", headers["Content-Type"])
+                self.assertIn(f"retry: {STREAM_RETRY_MS}".encode(), body)
+                self.assertIn(b'data: {"clips"', body)
+                # Actions keep working while streams are full.
+                self.assertEqual(self.request("POST", "/clip", b"busy")[0], 200)
+        finally:
+            self.server.streams = saved
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import helpers  # noqa: F401  (puts the project on sys.path)
+
 from relais.storage import Store, safe_name, unique_path
 
 
