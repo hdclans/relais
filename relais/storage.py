@@ -1,0 +1,406 @@
+"""Shared commands and files on local disk, with quotas, a 10-minute bin and expiry.
+
+Layout of the data directory:
+    clips.json    shared commands
+    files/        shared files
+    incoming/     uploads in progress, moved into files/ once complete
+    deleted.json  commands in the bin
+    deleted/      files in the bin, named "<deleted at, ns>-<name>"
+    secret        signing key of the browser check (relais.check)
+
+Whatever is deleted, one by one or by "clear all", stays in the bin for UNDO_WINDOW:
+it can be restored (a command possibly edited first) or deleted for good.
+
+Every public method takes the store lock itself and calls notify() when the
+shared content changed, so open pages update.
+"""
+
+import contextlib
+import json
+import threading
+import time
+from pathlib import Path
+
+MAX_CLIP = 256 * 1024     # bytes per command
+MAX_CLIPS = 200           # commands kept on disk, in the list and in the bin
+API_CLIPS = 30            # commands sent to the UI
+API_BIN = 50              # bin entries sent to the UI
+UNDO_WINDOW = 600         # seconds a deleted command or file stays in the bin
+
+
+class Gone(Exception):
+    """Not in the bin: unknown id, or the 10 minutes have passed."""
+
+
+class StorageFull(Exception):
+    def __init__(self, used):
+        super().__init__(used)
+        self.used = used
+
+
+def safe_name(name):
+    """Reduce a client-supplied file name to a plain name inside files/."""
+    name = Path(name.replace("\\", "/")).name.strip()
+    return name if name not in ("", ".", "..") else "file"
+
+
+def unique_path(folder, name):
+    """`name` inside `folder`, suffixed " (2)", " (3)"... when it is already taken."""
+    target = folder / name
+    stem, suffix = target.stem, target.suffix
+    n = 2
+    while target.exists():
+        target = folder / f"{stem} ({n}){suffix}"
+        n += 1
+    return target
+
+
+def deleted_at(entry):
+    """Time a file of deleted/ was deleted, from its name "<ns>-<name>"."""
+    try:
+        return int(entry.name.split("-", 1)[0]) / 1e9
+    except ValueError:
+        return 0
+
+
+def clock(at):
+    return time.strftime("%H:%M", time.localtime(at))
+
+
+class Store:
+    def __init__(self, data, max_upload, max_storage, ttl):
+        self.data = Path(data)
+        self.max_upload = max_upload
+        self.max_storage = max_storage
+        self.ttl = ttl
+        self.files = self.data / "files"
+        self.incoming = self.data / "incoming"
+        self.deleted = self.data / "deleted"
+        self.clips_file = self.data / "clips.json"
+        self.bin_file = self.data / "deleted.json"
+
+        self.lock = threading.Lock()          # guards clips, files, the bin and reserved
+        self.changed = threading.Condition()  # wakes live UI streams
+        self.version = 0
+        self.reserved = 0                     # bytes of uploads in progress, counted against max_storage
+
+        for folder in (self.files, self.incoming, self.deleted):
+            folder.mkdir(parents=True, exist_ok=True)
+        for leftover in self.incoming.iterdir():
+            leftover.unlink(missing_ok=True)
+        self.clips = self.load_clips()
+        self.bin = self.load_bin()            # undo id "clip-<id>" -> (command, deleted at)
+
+    # -- live updates ----------------------------------------------------------
+
+    def notify(self):
+        """Tell every open UI that the shared content changed."""
+        with self.changed:
+            self.version += 1
+            self.changed.notify_all()
+
+    def wait_for_change(self, seen, timeout):
+        """The current version, as soon as it differs from `seen` or after `timeout` seconds."""
+        with self.changed:
+            self.changed.wait_for(lambda: self.version != seen, timeout=timeout)
+            return self.version
+
+    # -- reading ---------------------------------------------------------------
+
+    def load_clips(self):
+        """Read saved commands, tolerating a missing or corrupted file."""
+        try:
+            clips = json.loads(self.clips_file.read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            return []
+        now = time.time()
+        for i, clip in enumerate(clips):
+            clip.setdefault("id", str(i))
+            clip.setdefault("at", now)
+        return clips
+
+    def load_bin(self):
+        try:
+            entries = json.loads(self.bin_file.read_text(encoding="utf-8"))
+            return {token: (clip, at) for token, clip, at in entries}
+        except (FileNotFoundError, ValueError, TypeError):
+            return {}
+
+    def stored_files(self):
+        return [f for f in self.files.iterdir() if f.is_file()]
+
+    def list_files(self):
+        """Shared files, newest first."""
+        entries = []
+        for f in self.stored_files():
+            try:
+                st = f.stat()
+            except FileNotFoundError:  # removed while listing
+                continue
+            entries.append((st.st_mtime, {
+                "n": f.name,
+                "s": st.st_size,
+                "at": st.st_mtime,
+                "ts": time.strftime("%d/%m %H:%M", time.localtime(st.st_mtime)),
+            }))
+        return [e for _, e in sorted(entries, key=lambda x: x[0], reverse=True)]
+
+    def list_bin(self):
+        """The bin, most recently deleted first: commands {"k": "clip", "t"} and files {"k": "file", "n", "s"}."""
+        entries = [(at, {"id": token, "k": "clip", "t": clip["t"], "ts": clock(at)})
+                   for token, (clip, at) in list(self.bin.items())]
+        for f in list(self.deleted.iterdir()):
+            try:
+                size = f.stat().st_size
+            except FileNotFoundError:  # restored or purged while listing
+                continue
+            at = deleted_at(f)
+            entries.append((at, {"id": f.name, "k": "file", "n": f.name.split("-", 1)[-1], "s": size, "ts": clock(at)}))
+        entries.sort(key=lambda e: e[0], reverse=True)
+        return [e for _, e in entries[:API_BIN]]
+
+    def state_json(self):
+        """What the UI shows: latest commands, files, the bin and space left."""
+        files = self.list_files()
+        free = self.max_storage - self.reserved - sum(f["s"] for f in files)
+        return json.dumps({
+            "clips": self.clips[-API_CLIPS:][::-1],
+            "files": files,
+            "bin": self.list_bin(),
+            "limits": {"upload": self.max_upload, "free": max(0, free)},
+        }, ensure_ascii=False)
+
+    def latest(self):
+        return self.clips[-1]["t"] if self.clips else ""
+
+    def file_path(self, name):
+        return self.files / safe_name(name)
+
+    # -- writing, lock held ----------------------------------------------------
+
+    def save_clips(self):
+        """Write commands atomically so a crash never leaves a half-written file."""
+        self.write_json(self.clips_file, self.clips)
+
+    def save_bin(self):
+        self.write_json(self.bin_file, [[token, clip, at] for token, (clip, at) in self.bin.items()])
+
+    @staticmethod
+    def write_json(path, value):
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(path)
+
+    def new_clip(self, text):
+        return {"id": str(time.time_ns()), "t": text, "ts": time.strftime("%d/%m %H:%M:%S"), "at": time.time()}
+
+    def bin_clip(self, clip, at):
+        """Put a command in the bin; the oldest ones go beyond MAX_CLIPS."""
+        self.bin["clip-" + clip["id"]] = (clip, at)
+        for token in sorted(self.bin, key=lambda k: self.bin[k][1])[:-MAX_CLIPS]:
+            del self.bin[token]
+
+    def bin_file_entry(self, path, at_ns):
+        """Move a shared file into the bin; returns its undo id."""
+        token = f"{at_ns}-{path.name}"
+        path.replace(self.deleted / token)
+        return token
+
+    def cap_bin(self):
+        """Keep the files of the bin within the storage quota: the oldest deletions go first."""
+        entries = sorted(self.deleted.iterdir(), key=lambda f: f.name)
+        total = sum(f.stat().st_size for f in entries)
+        for f in entries[:-1]:
+            if total <= self.max_storage:
+                break
+            total -= f.stat().st_size
+            f.unlink(missing_ok=True)
+
+    def storage_used(self):
+        """Bytes taken by shared files plus uploads in progress."""
+        total = self.reserved
+        for f in self.stored_files():
+            with contextlib.suppress(FileNotFoundError):  # removed while counting
+                total += f.stat().st_size
+        return total
+
+    def restore_file(self, token):
+        source = self.deleted / token
+        used = self.storage_used()
+        if used + source.stat().st_size > self.max_storage:
+            raise StorageFull(used)
+        source.replace(unique_path(self.files, token.split("-", 1)[1]))
+
+    def restore_clip(self, clip, text=None):
+        """Back in place; an edited command comes back as a new one, on top."""
+        if text is not None and text != clip["t"]:
+            clip = self.new_clip(text)
+        self.clips.append(clip)
+        self.clips.sort(key=lambda c: c["at"])
+        del self.clips[:-MAX_CLIPS]
+
+    def file_token(self, token):
+        """True for an id that names a file of the bin, and nothing else."""
+        return (safe_name(token) == token and token[:1].isdigit() and "-" in token
+                and (self.deleted / token).is_file())
+
+    # -- commands --------------------------------------------------------------
+
+    def add_clip(self, text):
+        with self.lock:
+            self.clips.append(self.new_clip(text))
+            del self.clips[:-MAX_CLIPS]
+            self.save_clips()
+        self.notify()
+
+    def delete_clip(self, clip_id):
+        """Returns the undo id, or "" when there is no such command."""
+        with self.lock:
+            for i, clip in enumerate(self.clips):
+                if clip["id"] == clip_id:
+                    del self.clips[i]
+                    self.bin_clip(clip, time.time())
+                    self.save_clips()
+                    self.save_bin()
+                    break
+            else:
+                return ""
+        self.notify()
+        return "clip-" + clip_id
+
+    # -- files -----------------------------------------------------------------
+
+    def reserve(self, length):
+        """Count an upload against the quota before it starts; raises StorageFull.
+        Check and reservation happen under one lock, so parallel uploads cannot
+        overrun the quota together."""
+        with self.lock:
+            used = self.storage_used()
+            if used + length > self.max_storage:
+                raise StorageFull(used)
+            self.reserved += length
+
+    def release(self, length):
+        with self.lock:
+            self.reserved -= length
+
+    def incoming_path(self):
+        return self.incoming / f"{threading.get_ident()}-{time.time_ns()}"
+
+    def publish(self, tmp, name):
+        """Move a complete upload into files/ under a free name; returns its path."""
+        with self.lock:
+            target = unique_path(self.files, safe_name(name))
+            tmp.replace(target)
+        self.notify()
+        return target
+
+    def delete_file(self, name):
+        """Move a shared file into the bin; returns its undo id, or "" if it is gone."""
+        with self.lock:
+            try:
+                token = self.bin_file_entry(self.files / safe_name(name), time.time_ns())
+            except FileNotFoundError:
+                return ""
+            self.cap_bin()
+        self.notify()
+        return token
+
+    # -- the bin ---------------------------------------------------------------
+
+    def clear(self):
+        """Move every command and file into the bin."""
+        with self.lock:
+            now = time.time()
+            for clip in self.clips:
+                self.bin_clip(clip, now)
+            self.clips.clear()
+            at_ns = time.time_ns()
+            for f in self.stored_files():
+                self.bin_file_entry(f, at_ns)
+            self.cap_bin()
+            self.save_clips()
+            self.save_bin()
+        self.notify()
+
+    def restore(self, token, text=None):
+        """Put one command (with `text` if it was edited) or file back; raises Gone or StorageFull."""
+        with self.lock:
+            if token.startswith("clip-"):
+                entry = self.bin.pop(token, None)
+                if entry is None:
+                    raise Gone
+                self.restore_clip(entry[0], text)
+                self.save_clips()
+                self.save_bin()
+            elif self.file_token(token):
+                self.restore_file(token)
+            else:
+                raise Gone
+        self.notify()
+
+    def restore_all(self):
+        """Put the whole bin back; returns how many entries came back. Raises StorageFull when
+        some files do not fit: the others are back, those stay in the bin."""
+        with self.lock:
+            count = len(self.bin)
+            for clip, _ in self.bin.values():
+                self.restore_clip(clip)
+            self.bin.clear()
+            full = None
+            for f in sorted(self.deleted.iterdir(), key=lambda f: f.name):
+                try:
+                    self.restore_file(f.name)
+                    count += 1
+                except StorageFull as err:
+                    full = err
+            self.save_clips()
+            self.save_bin()
+        if count:
+            self.notify()
+        if full:
+            raise full
+        return count
+
+    def purge(self, token):
+        """Delete one entry of the bin for good; raises Gone."""
+        with self.lock:
+            if token.startswith("clip-") and token in self.bin:
+                del self.bin[token]
+                self.save_bin()
+            elif self.file_token(token):
+                (self.deleted / token).unlink()
+            else:
+                raise Gone
+        self.notify()
+
+    # -- expiry ----------------------------------------------------------------
+
+    def expire(self):
+        """Drop commands and files older than ttl, and bin entries older than UNDO_WINDOW."""
+        removed = False
+        now = time.time()
+        with self.lock:
+            if self.ttl > 0:
+                limit = now - self.ttl
+                kept = [c for c in self.clips if c["at"] >= limit]
+                if len(kept) != len(self.clips):
+                    self.clips[:] = kept
+                    self.save_clips()
+                    removed = True
+                for f in self.stored_files():
+                    if f.stat().st_mtime < limit:
+                        f.unlink(missing_ok=True)
+                        removed = True
+            for entry in self.deleted.iterdir():
+                if now - deleted_at(entry) > UNDO_WINDOW:
+                    entry.unlink(missing_ok=True)
+                    removed = True
+            stale = [token for token, (_, at) in self.bin.items() if now - at > UNDO_WINDOW]
+            for token in stale:
+                del self.bin[token]
+            if stale:
+                self.save_bin()
+                removed = True
+        if removed:
+            self.notify()
