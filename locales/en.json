@@ -1,0 +1,10 @@
+{
+  "server": {
+    "units": [
+      "B",
+      "KB",
+      "MB"
+    ],
+    "too_large": "too large (max {max})"
+  }
+}

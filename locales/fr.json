@@ -1,0 +1,10 @@
+{
+  "server": {
+    "units": [
+      "o",
+      "Ko",
+      "Mo"
+    ],
+    "too_large": "trop volumineux (max {max})"
+  }
+}

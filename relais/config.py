@@ -1,0 +1,66 @@
+"""Settings, read once at start from environment variables.
+
+    RELAIS_HOST        address to bind (default: 0.0.0.0)
+    RELAIS_PORT        port to listen on (default: 789)
+    RELAIS_DIR         data directory (default: ./data in the install folder)
+    RELAIS_MAX_UPLOAD  maximum size of one file, in MB (default: 200)
+    RELAIS_MAX_STORAGE maximum size of all files together, in MB (default: 2048)
+    RELAIS_TTL         hours before commands and files expire, 0 = never (default: 168)
+    RELAIS_LANG        interface language, "fr" or "en" (default: fr)
+"""
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent  # install folder: web/, locales/, data/
+WEB = ROOT / "web"
+LOCALES = ROOT / "locales"
+MB = 1024 * 1024
+LANGUAGES = ("fr", "en")
+
+
+class ConfigError(ValueError):
+    """A RELAIS_* variable holds a value Relais cannot use."""
+
+
+@dataclass(frozen=True)
+class Config:
+    host: str = "0.0.0.0"
+    port: int = 789
+    data: Path = ROOT / "data"
+    max_upload: int = 200 * MB
+    max_storage: int = 2048 * MB
+    ttl: float = 168 * 3600.0  # seconds, 0 = never
+    lang: str = "fr"
+
+    @classmethod
+    def from_env(cls, env=None):
+        """Read RELAIS_* variables; raises ConfigError with a message naming the variable."""
+        env = os.environ if env is None else env
+
+        def number(name, default, kind=int):
+            raw = env.get(name, default)
+            try:
+                value = kind(raw)
+            except ValueError:
+                raise ConfigError(f"{name} must be a number, not {raw!r}") from None
+            if value < 0:
+                raise ConfigError(f"{name} must not be negative")
+            return value
+
+        lang = env.get("RELAIS_LANG", "fr").strip().lower()
+        if lang not in LANGUAGES:
+            raise ConfigError(f"RELAIS_LANG must be one of: {', '.join(LANGUAGES)}")
+        port = number("RELAIS_PORT", "789")
+        if not 0 < port < 65536:
+            raise ConfigError("RELAIS_PORT must be between 1 and 65535")
+        return cls(
+            host=env.get("RELAIS_HOST", "0.0.0.0"),
+            port=port,
+            data=Path(env.get("RELAIS_DIR") or ROOT / "data"),
+            max_upload=number("RELAIS_MAX_UPLOAD", "200") * MB,
+            max_storage=number("RELAIS_MAX_STORAGE", "2048") * MB,
+            ttl=number("RELAIS_TTL", "168", float) * 3600,
+            lang=lang,
+        )
