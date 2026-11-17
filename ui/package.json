@@ -1,0 +1,19 @@
+{
+  "name": "relais-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web UI for Relais, bundled into ../web/static/app.js",
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild src/main.jsx --bundle --minify --format=iife --target=es2020 --jsx=automatic --define:process.env.NODE_ENV='\"production\"' --legal-comments=linked --outfile=../web/static/app.js",
+    "watch": "npm run build -- --watch"
+  },
+  "dependencies": {
+    "liquid-glass-react": "1.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

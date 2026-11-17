@@ -1,0 +1,514 @@
+/* Relais UI styles */
+
+@font-face {
+  font-family: Inter;
+  src: url(/static/fonts/inter.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url(/static/fonts/jetbrains-mono.woff2) format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  --bg: #202428;
+  --line: rgba(255, 255, 255, .09);
+  --text: #ece8ee;
+  --text-2: #d6d1dc;          /* secondary labels: tools, ghost buttons */
+  --muted: #a49fae;
+  --placeholder: #8b8694;     /* 5.3:1 on the fields */
+  --accent: #bb3b77;
+  --accent-hover: #d4508f;
+  --accent-light: #f08bb5;
+  --accent-soft: rgba(187, 59, 119, .22);
+  --accent-button-hover: #c4447f;  /* white text stays above 4.5:1, unlike --accent-hover */
+  --ghost: rgba(255, 255, 255, .08);
+  --ghost-border: rgba(255, 255, 255, .10);
+  --field: rgba(0, 0, 0, .38);
+  --sans: Inter, system-ui, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  accent-color: var(--accent);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+
+/* Always reserve the scrollbar gutter so the layout never shifts when it appears. */
+html {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(187, 59, 119, .55) transparent;
+}
+textarea, pre, .file-list { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .2) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(187, 59, 119, .5);
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(212, 80, 143, .75); background-clip: content-box; }
+
+body {
+  font: 15px/1.5 var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+::selection { background: rgba(187, 59, 119, .45); color: #fff; }
+
+#bg { position: fixed; inset: 0; z-index: 0; }
+main { position: relative; z-index: 1; max-width: 1440px; margin: auto; padding: 20px 16px 40px; }
+
+small { color: var(--muted); }
+a { color: var(--accent-light); text-decoration: none; }
+
+/* Header: title | actions | address */
+
+header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.2px; }
+h1 span { color: var(--accent-hover); }
+
+.tools {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: rgba(20, 22, 27, .6);
+  border: 1px solid rgba(255, 255, 255, .13);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
+}
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-2);
+  font: 500 14px var(--sans);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.tool:hover { background: rgba(255, 255, 255, .10); color: #fff; }
+.tool[aria-pressed="true"] { background: rgba(255, 255, 255, .06); }
+.tool[aria-pressed="true"] svg { color: var(--accent-hover); }
+.tool.danger:hover { background: var(--accent); }
+.tool { white-space: nowrap; }
+/* Narrow screens: Swap, Effects and Clear all show their icon only (names stay in the
+   tooltips); History keeps its name. The bar stays on one line down to 320 px. */
+@media (max-width: 640px) {
+  .tool:not(.tool-history) .tool-label { display: none; }
+  .tool { padding: 8px 12px; }
+}
+@media (max-width: 360px) {
+  .tool { padding: 8px 9px; }
+}
+
+.address {
+  justify-self: end;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, .25);
+  color: var(--muted);
+  font: 13px var(--mono);
+}
+.address[data-connection="offline"] {
+  color: var(--accent-light);
+  border-color: var(--accent-soft);
+  animation: offline 1.6s ease-in-out infinite;
+}
+@keyframes offline { 50% { opacity: .55; } }
+
+/* Below 900 px the tool bar no longer fits between the title and the address: it gets its own row. */
+@media (max-width: 900px) {
+  header { grid-template-columns: 1fr auto; grid-template-areas: "title address" "tools tools"; }
+  h1 { grid-area: title; }
+  .address { grid-area: address; }
+  .tools { grid-area: tools; justify-self: center; }
+}
+
+/* Layout: commands | files, swappable, single column on narrow screens */
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  column-gap: 16px;  /* panels carry their own 16 px below, so stacked columns keep the same rhythm */
+  align-items: start;
+}
+.swapped .columns { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.swapped .col-commands { order: 2; }
+.col-files { position: sticky; top: 16px; }
+
+@media (max-width: 860px) {
+  .columns, .swapped .columns { grid-template-columns: minmax(0, 1fr); }
+  .col-files { position: static; }
+}
+
+/* Glass panels (liquid-glass-react)
+   The library renders a floating, centered element made of stacked layers. Here the panel stays
+   in the document flow and every layer is pinned to it, so borders follow size changes instantly.
+   The SVG distortion is disabled on panels: behind an animated background it is re-rendered
+   every frame. Blur, saturation and rim highlights are kept. */
+
+/* Utility classes used internally by liquid-glass-react (normally provided by Tailwind). */
+.relative { position: relative; }
+.cursor-pointer { cursor: pointer; }
+.pointer-events-none { pointer-events: none; }
+.bg-black { background: #000; }
+.opacity-0 { opacity: 0; }
+.opacity-20 { opacity: .2; }
+.opacity-100 { opacity: 1; }
+.mix-blend-overlay { mix-blend-mode: overlay; }
+.text-white { color: #fff; }
+.transition-all { transition: all .15s ease-in-out; }
+
+.panel { position: relative; margin-bottom: 16px; }
+.panel .glass { background: rgba(20, 22, 27, .40); }
+.lite .panel .glass { background: rgba(20, 22, 27, .62); }
+
+.panel > div, .panel > span { transition: none !important; transform: none !important; }
+.panel > div:nth-child(3) { position: relative !important; top: 0 !important; left: 0 !important; }
+.panel > div:not(:nth-child(3)), .panel > span {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+.panel .glass { display: flex !important; transition: none !important; }
+.panel .glass > div { flex: 1 1 auto; min-width: 0; }
+.panel .glass__warp { filter: none !important; }
+.panel > span:nth-of-type(1) { opacity: .08 !important; }
+.panel > span:nth-of-type(2) { opacity: .35 !important; }
+
+.panel-body { font: 15px/1.5 var(--sans); color: var(--text); text-align: left; text-shadow: none; }
+
+/* Section titles */
+h2.section {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+h2.section .timestamp { font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+/* Buttons */
+
+button { font: 500 14px var(--sans); }
+
+.btn-ghost {
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ghost);
+  box-shadow: inset 0 0 0 1px var(--ghost-border);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.btn-ghost:hover { background: var(--accent-soft); box-shadow: inset 0 0 0 1px rgba(212, 80, 143, .35); color: #fff; }
+.btn-ghost--sm { height: 28px; padding: 0 10px; font-size: 12px; }
+
+/* Primary buttons (Send, Copy): flat accent, a thin glass rim and a soft highlight that follows
+   the pointer. Motion is written to `transform` by useMagnet, so it stays on the compositor. */
+.lbtn { position: relative; display: inline-flex; vertical-align: middle; border-radius: 8px; }
+.lbtn-face {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 18px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font: 600 14px/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    inset 0 0 0 1px rgba(255, 255, 255, .08),
+    0 1px 3px rgba(0, 0, 0, .3);
+  transition: background .15s;
+  will-change: transform;
+  backface-visibility: hidden;
+  --mx: 50%;
+  --my: 0%;
+}
+.lbtn-face:hover { background: var(--accent-button-hover); }
+.lbtn-face:focus-visible { outline-offset: 3px; }
+.lbtn-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(80px 40px at var(--mx) var(--my), rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 70%);
+  transition: opacity .3s ease;
+}
+.lbtn.near .lbtn-face::before { opacity: 1; }
+.lbtn-label { position: relative; z-index: 1; }
+.lbtn--sm .lbtn-face { height: 28px; padding: 0 12px; font-size: 12.5px; }
+/* Repeated on every row: tinted rather than filled, so the screen keeps a single filled action. */
+.lbtn--soft .lbtn-face {
+  background: rgba(187, 59, 119, .28);
+  color: var(--accent-light);
+  box-shadow: inset 0 0 0 1px rgba(212, 80, 143, .45);
+}
+.lbtn--soft .lbtn-face:hover { background: var(--accent); color: #fff; }
+
+/* Copy feedback: a short press, a ring around the button and a flash on the copied command.
+   Two identical animations (a/b) let the same feedback replay on every click. */
+.lbtn.pulse-a { animation: press-a .36s ease-out; }
+.lbtn.pulse-b { animation: press-b .36s ease-out; }
+.lbtn.pulse-a::after, .lbtn.pulse-b::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.lbtn.pulse-a::after { animation: ring-a .5s ease-out; }
+.lbtn.pulse-b::after { animation: ring-b .5s ease-out; }
+.clip.pulse-a > .clip-body > pre { animation: flash-a .6s ease-out; }
+.clip.pulse-b > .clip-body > pre { animation: flash-b .6s ease-out; }
+
+@keyframes press-a { 40% { transform: scale(.95); } }
+@keyframes press-b { 40% { transform: scale(.95); } }
+@keyframes ring-a { from { box-shadow: 0 0 0 0 rgba(212, 80, 143, .55); } to { box-shadow: 0 0 0 7px rgba(212, 80, 143, 0); } }
+@keyframes ring-b { from { box-shadow: 0 0 0 0 rgba(212, 80, 143, .55); } to { box-shadow: 0 0 0 7px rgba(212, 80, 143, 0); } }
+@keyframes flash-a { from { background: rgba(187, 59, 119, .2); border-color: rgba(212, 80, 143, .6); } }
+@keyframes flash-b { from { background: rgba(187, 59, 119, .2); border-color: rgba(212, 80, 143, .6); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lbtn.pulse-a, .lbtn.pulse-b, .notice, .address[data-connection="offline"] { animation: none; }
+}
+
+/* Composer: text field, "new line" switch, send button */
+
+textarea, pre {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--text);
+  font: 13.5px/1.6 var(--mono);
+}
+textarea {
+  display: block;
+  resize: vertical;
+  outline: none;
+  caret-color: var(--accent-hover);
+  transition: background-color .2s, border-color .2s;
+}
+/* Focus is shown inside the field (darker background, lighter neutral border), not with a colored ring. */
+textarea:focus, textarea:focus-visible { outline: none; background-color: rgba(0, 0, 0, .46); border-color: rgba(255, 255, 255, .16); }
+textarea::placeholder { color: var(--placeholder); font-family: var(--sans); transition: opacity .2s; }
+textarea:focus::placeholder { opacity: .35; }
+
+.composer-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.spacer { flex: 1; }
+
+/* The accent fades in through an opacity layer (gradients cannot be transitioned). */
+.switch {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 10px 5px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.switch:hover { background: rgba(255, 255, 255, .05); }
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .10);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+.switch-track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  background: linear-gradient(180deg, #d9579a, #bb3b77);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 0 0 1px rgba(255, 255, 255, .18);
+  transition: opacity .3s ease;
+  will-change: opacity;
+}
+.switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff, #e2dce7);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+  transition: transform .32s cubic-bezier(.34, 1.3, .5, 1);
+  will-change: transform;
+}
+.switch[aria-checked="true"] .switch-track::before { opacity: 1; }
+.switch[aria-checked="true"] .switch-knob { transform: translateX(20px); }
+.switch:active .switch-knob { transform: scale(1.08, .94); }
+.switch[aria-checked="true"]:active .switch-knob { transform: translateX(20px) scale(1.08, .94); }
+.switch-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.25; }
+.switch-label { font-size: 14px; font-weight: 600; }
+.switch-hint { color: var(--muted); font-size: 12.5px; transition: color .3s; }
+.switch[aria-checked="true"] .switch-hint { color: var(--accent-light); }
+
+/* Commands */
+
+pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.clip { margin: 0 0 8px; }
+.clip:last-child { margin-bottom: 0; }
+.clip-body { position: relative; }
+/* The actions sit over the right end of the box; --actions (set from their width) keeps the text clear. */
+.clip-body pre, .clip-body textarea { padding-right: calc(var(--actions, 140px) + 14px); }
+.clip-actions { position: absolute; top: 6px; right: 6px; display: flex; align-items: center; gap: 8px; }
+.clip-time { margin-right: 2px; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.clip--latest pre { min-height: 3.4em; padding: 14px calc(var(--actions, 160px) + 18px) 14px 14px; font-size: 16.5px; }
+/* Longer than one line: the first line only, until clicked or unfolded. The clipping sits on an
+   inner span so no second line shows through the padding. */
+.one-line { display: block; overflow: hidden; white-space: pre; text-overflow: ellipsis; max-height: 1.6em; }
+.clip--folded pre { cursor: pointer; }
+.fold { display: inline-flex; align-items: center; justify-content: center; width: 28px; padding: 0; }
+.clip--latest .fold { width: 40px; }
+.fold svg { transition: transform .2s ease-out; }
+.clip--open .fold svg { transform: rotate(180deg); }
+
+/* Narrow screens: actions move under the command so the text keeps the full width. */
+@media (max-width: 640px) {
+  .clip-body pre, .clip-body textarea, .clip--latest pre { padding-right: 12px; }
+  .clip--latest pre { font-size: 15px; }
+  .clip-actions { position: static; justify-content: flex-end; margin-top: 8px; }
+  .clip-time { margin-right: auto; }
+  .clip { margin-bottom: 14px; }
+  /* Finger-sized targets: row buttons grow to 36 px. */
+  .btn-ghost--sm, .lbtn--sm .lbtn-face { height: 36px; font-size: 13px; }
+  .clip-actions .fold, .clip-actions .btn-ghost.icon { width: 36px; }
+}
+
+/* Files */
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 22px 12px;
+  border: 1.5px dashed rgba(255, 255, 255, .18);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .18);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.drop:hover { background: rgba(187, 59, 119, .10); border-color: rgba(187, 59, 119, .55); color: var(--text); }
+.drop.dragging { background: rgba(187, 59, 119, .18); border-color: var(--accent-hover); color: var(--text); }
+.drop-title { font-size: 14.5px; font-weight: 600; }
+.drop small { font-size: 12.5px; }
+
+.upload-status { margin: 10px 0 0; color: var(--accent-light); font-size: 13px; }
+.empty { margin: 12px 0 0; }
+
+.file-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.file-list li, .bin-file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .25);
+}
+.file-list li:hover, .bin-file:hover { border-color: var(--line); }
+.file-list a { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); font-weight: 500; }
+.file-list a svg { flex: none; color: var(--accent-light); }
+.file-list a:hover .file-name { color: var(--accent-light); text-decoration: underline; }
+/* Name on the first line, size and time under it: names keep the whole width, even on phones. */
+.file-text { display: grid; min-width: 0; line-height: 1.35; }
+.file-text small { font-size: 12px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-actions { display: flex; align-items: center; gap: 8px; }
+
+/* Notices: failures and the undo offer after "Tout vider". */
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  transform: translateX(-50%);
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(20, 22, 26, .92);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  color: var(--text);
+  font-size: 14px;
+  animation: notice-in .22s ease-out;
+}
+
+.notice button {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font: 600 13px var(--sans);
+  cursor: pointer;
+  transition: background .15s;
+}
+.notice button:hover { background: var(--accent-button-hover); }
+@keyframes notice-in {
+  from { opacity: 0; transform: translateY(8px); }
+}

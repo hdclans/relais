@@ -13,6 +13,16 @@ from relais.storage import MAX_CLIP
 
 
 class ContentTest(ServerTestCase):
+    def test_page_and_static(self):
+        status, body, headers = self.request("GET", "/")
+        self.assertEqual(status, 200)
+        self.assertIn(b'id="root"', body)
+        self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
+        self.assertEqual(self.request("GET", "/static/style.css")[0], 200)
+        self.assertEqual(self.request("GET", "/static/../pyproject.toml")[0], 404)
+        self.assertEqual(self.request("GET", "/static/%2e%2e/pyproject.toml")[0], 404)
+        self.assertEqual(self.request("GET", "/static/%2e%2e/%2e%2e/locales/fr.json")[0], 404)
+
     def test_clip_roundtrip(self):
         self.request("POST", "/clip", b"ipconfig /all")
         self.request("POST", "/clip", "Get-Disk | où".encode())

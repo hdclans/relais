@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Relais logo: "R." drawn as paths so it renders without any font. -->
+  <defs>
+    <linearGradient id="fond" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2f35"/>
+      <stop offset="1" stop-color="#1a1d21"/>
+    </linearGradient>
+    <linearGradient id="rose" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e0609b"/>
+      <stop offset="1" stop-color="#bb3b77"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="url(#fond)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" fill="none" stroke="#ffffff" stroke-opacity=".12"/>
+  <path d="M17 49V15h12.5a9.75 9.75 0 0 1 0 19.5H17M28.5 34.5L38 49" fill="none" stroke="#f3eff5"
+        stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="48.5" cy="45.5" r="5" fill="url(#rose)"/>
+</svg>

@@ -1,0 +1,47 @@
+// Thin client for the Relais HTTP API (listed in relais/handler.py).
+
+import { t } from "./i18n.js";
+
+const RETRIES = 5;
+
+// POST and return the reply text. A 429 (the server's rate limit) is waited out and
+// retried, so a long batch of uploads slows down instead of failing.
+async function post(url, body) {
+  for (let attempt = 1; ; attempt++) {
+    let res;
+    try {
+      res = await fetch(url, { method: "POST", body });
+    } catch {
+      throw new Error(t("unreachable"));
+    }
+    const text = (await res.text()).trim();
+    if (res.status === 429 && attempt < RETRIES) {
+      const seconds = Math.min(Number(res.headers.get("Retry-After")) || 2, 30);
+      await new Promise(resolve => setTimeout(resolve, seconds * 1000));
+      continue;
+    }
+    if (!res.ok) throw new Error(text || t("error", { status: res.status }));
+    return text;
+  }
+}
+
+// Live state pushed by the server. onStatus receives "online", "offline" (retrying)
+// or "closed" (refused, e.g. the browser check expired).
+export function subscribe(onState, onStatus) {
+  const source = new EventSource("/events");
+  source.onopen = () => onStatus("online");
+  source.onmessage = e => {
+    onStatus("online");
+    onState(JSON.parse(e.data));
+  };
+  source.onerror = () => onStatus(source.readyState === EventSource.CLOSED ? "closed" : "offline");
+  return () => source.close();
+}
+
+export const sendClip = text => post("/clip", text);
+export const uploadFile = file => post("/up?name=" + encodeURIComponent(file.name), file);
+// Deleting moves to the bin for 10 minutes (state.bin), where entries are restored or purged.
+export const deleteClip = id => post("/del?clip=" + encodeURIComponent(id));
+export const deleteFile = name => post("/del?file=" + encodeURIComponent(name));
+export const clearAll = () => post("/clear");
+export const fileUrl = name => "/f/" + encodeURIComponent(name);

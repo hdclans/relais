@@ -18,7 +18,7 @@ PLACEHOLDER = re.compile(r"\{(\w+)\}")
 class TextsTest(unittest.TestCase):
     def test_both_languages_have_the_same_texts(self):
         fr, en = load("fr"), load("en")
-        self.assertEqual(sorted(fr), ["server"])
+        self.assertEqual(sorted(fr), ["server", "ui"])
         for part in fr:
             self.assertEqual(sorted(fr[part]), sorted(en[part]), part)
             for key, text in fr[part].items():
