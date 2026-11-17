@@ -1,0 +1,5 @@
+# Keep GitHub language statistics on the source code.
+web/static/app.js linguist-generated
+web/static/app.js.LEGAL.txt linguist-generated
+web/static/vendor/** linguist-vendored
+docs/** linguist-documentation

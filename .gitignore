@@ -1,0 +1,15 @@
+# Runtime data (shared commands and files)
+data/
+
+# UI build dependencies
+ui/node_modules/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
