@@ -123,7 +123,26 @@ export default function App() {
       return !on;
     });
 
+  // Ctrl+V with the pointer over the files column shares the clipboard files
+  // (screenshots, files copied in the file manager). Text pasted into a field stays text.
+  const overFiles = useRef(false);
+  const uploadRef = useRef(upload);
+  useEffect(() => { uploadRef.current = upload; });
+  useEffect(() => {
+    const onPaste = e => {
+      const data = e.clipboardData;
+      if (!overFiles.current || !data?.files.length) return;
+      if (e.target.closest?.("textarea, input") && data.types.includes("text/plain")) return;
+      e.preventDefault();
+      uploadRef.current(data.files);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, []);
+
   const dropHandlers = {
+    onPointerEnter: () => { overFiles.current = true; },
+    onPointerLeave: () => { overFiles.current = false; },
     onDragOver: e => { e.preventDefault(); setDragging(true); },
     onDragLeave: e => { if (!e.currentTarget.contains(e.relatedTarget)) setDragging(false); },
     onDrop: e => {
@@ -181,7 +200,8 @@ export default function App() {
         <section className="col-files">
           <div className="files-zone" {...dropHandlers}>
             <GlassPanel>
-              <FilesPanel files={state.files} dragging={dragging} status={uploadStatus} onPick={upload} onDelete={removeFile} />
+              <FilesPanel files={state.files} dragging={dragging} status={uploadStatus} onPick={upload} onDelete={removeFile}
+                onCopyFailed={() => setNotice({ text: t("copyFileFailed") })} />
             </GlassPanel>
           </div>
         </section>

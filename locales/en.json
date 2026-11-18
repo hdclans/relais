@@ -67,6 +67,7 @@
     "copy": "Copy",
     "unfold": "Show all",
     "fold": "Collapse",
+    "copyFileFailed": "Copy failed: download the file instead.",
     "binTitle": "History",
     "binWindow": "10 min",
     "restore": "Restore",

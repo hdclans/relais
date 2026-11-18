@@ -67,6 +67,7 @@
     "copy": "Copier",
     "unfold": "Afficher tout",
     "fold": "Réduire",
+    "copyFileFailed": "Copie impossible : télécharger le fichier.",
     "binTitle": "Historique",
     "binWindow": "10 min",
     "restore": "Restaurer",
