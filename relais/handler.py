@@ -25,6 +25,7 @@ import ipaddress
 import json
 import os
 import shutil
+import ssl
 import urllib.parse
 from http import HTTPStatus
 from http.cookies import SimpleCookie
@@ -40,6 +41,7 @@ STATIC = (WEB / "static").resolve()
 CHUNK = 256 * 1024
 DRAIN_LIMIT = 16 * 1024 * 1024  # refused bodies up to this size are read so the client gets the reply
 SOCKET_TIMEOUT = 60             # seconds of client silence before a connection is dropped
+HANDSHAKE_TIMEOUT = 10          # seconds a client gets to finish the TLS handshake
 STREAM_RETRY_MS = 10000         # when streams are full, a page reloads the state this often
 
 PAGE_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -74,13 +76,27 @@ class Handler(BaseHTTPRequestHandler):
         super().setup()
         # Bound once per connection, so a shield or store swapped meanwhile is released correctly.
         self.store, self.check, self.shield = self.server.store, self.server.check, self.server.shield
+        self.secure = isinstance(self.connection, ssl.SSLSocket)
+        self.handshake_failed = self.secure and not self.handshake()
         self.ip = client_ip(self.client_address[0])
         self.address = str(self.ip)
         self.shielded = self.shield.covers(self.ip)
         self.renew_pass = False
         self.counted = self.shielded and self.shield.acquire(self.address, "connection", self.shield.max_connections)
 
+    def handshake(self):
+        """TLS handshake in this connection's thread, so a silent client blocks no one else."""
+        self.connection.settimeout(HANDSHAKE_TIMEOUT)
+        try:
+            self.connection.do_handshake()
+        except (ssl.SSLError, OSError):  # plain HTTP on the HTTPS port, scanners, timeouts
+            return False
+        self.connection.settimeout(self.timeout)
+        return True
+
     def handle(self):
+        if self.handshake_failed:
+            return
         if self.shielded and not self.counted:
             return  # this address already holds its maximum of connections: just close
         super().handle()
@@ -88,7 +104,7 @@ class Handler(BaseHTTPRequestHandler):
     def finish(self):
         try:
             super().finish()
-        except OSError:  # the client is gone
+        except OSError:  # the client is gone or the handshake never completed
             pass
         finally:
             if self.counted:
@@ -130,7 +146,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
         if self.renew_pass:
-            self.send_header("Set-Cookie", self.check.cookie())
+            self.send_header("Set-Cookie", self.check.cookie(self.secure))
             self.renew_pass = False
 
     def send_page(self, name, **values):
@@ -473,7 +489,7 @@ class Handler(BaseHTTPRequestHandler):
             self.fail(HTTPStatus.FORBIDDEN, self.t("check_failed"))
             return
         self.log("browser check passed")
-        self.send("ok", headers=[("Set-Cookie", self.check.cookie())])
+        self.send("ok", headers=[("Set-Cookie", self.check.cookie(self.secure))])
 
     def receive_file(self, name):
         """Stream an upload to disk, then publish it under a free name."""

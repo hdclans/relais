@@ -11,6 +11,8 @@
     RELAIS_HOSTS       extra host names the UI is reached by, comma-separated
                        (IP addresses, localhost and this machine's name always work)
     RELAIS_LANG        interface language, "fr" or "en" (default: fr)
+    RELAIS_TLS_CERT    PEM certificate (chain): serve HTTPS instead of HTTP (default: unset)
+    RELAIS_TLS_KEY     PEM private key, when it is not in RELAIS_TLS_CERT
 """
 
 from __future__ import annotations
@@ -66,6 +68,8 @@ class Config:
     allowed_networks: tuple | None = field(default_factory=lambda: parse_networks("private"))
     host_names: frozenset = field(default_factory=known_host_names)
     lang: str = "fr"
+    tls_cert: str | None = None
+    tls_key: str | None = None
 
     @classmethod
     def from_env(cls, env=None):
@@ -102,4 +106,6 @@ class Config:
             allowed_networks=networks,
             host_names=known_host_names(env.get("RELAIS_HOSTS", "")),
             lang=lang,
+            tls_cert=env.get("RELAIS_TLS_CERT") or None,
+            tls_key=env.get("RELAIS_TLS_KEY") or None,
         )

@@ -1,10 +1,12 @@
-"""The threaded HTTP server: connection limits and the shared state."""
+"""The threaded HTTP(S) server: connection limits, optional TLS and the shared state."""
 
+import ssl
 import threading
 import time
 from http.server import ThreadingHTTPServer
 
 from .check import BrowserCheck
+from .config import ConfigError
 from .handler import Handler
 from .i18n import Texts
 from .shield import Shield
@@ -15,8 +17,15 @@ MAX_STREAMS = 150         # live UI streams, so some connections always stay fre
 MAINTENANCE_EVERY = 60    # seconds between expiry runs
 
 
+def tls_context(cert, key=None):
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.load_cert_chain(cert, key or None)
+    return context
+
+
 class Server(ThreadingHTTPServer):
-    """Refuses connections beyond MAX_CONNECTIONS.
+    """Refuses connections beyond MAX_CONNECTIONS; serves HTTPS when the config has a certificate.
 
     Holds what every request shares: config, store, browser check, shield and texts."""
 
@@ -29,12 +38,26 @@ class Server(ThreadingHTTPServer):
         self.shield = Shield()
         self.slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
         self.streams = threading.BoundedSemaphore(MAX_STREAMS)
+        self.tls = None
+        if config.tls_cert or config.tls_key:
+            try:
+                self.tls = tls_context(config.tls_cert, config.tls_key)
+            except (OSError, ssl.SSLError, TypeError) as err:
+                raise ConfigError(
+                    f"cannot load the TLS certificate (RELAIS_TLS_CERT / RELAIS_TLS_KEY): {err}") from None
         super().__init__(address or (config.host, config.port), Handler)
 
     @property
     def url(self):
         host, port = self.server_address[:2]
-        return f"http://{host}:{port}"
+        return f"{'https' if self.tls else 'http'}://{host}:{port}"
+
+    def get_request(self):
+        sock, address = super().get_request()
+        if self.tls is not None:
+            # The handshake runs later in the connection's thread (Handler.handshake).
+            sock = self.tls.wrap_socket(sock, server_side=True, do_handshake_on_connect=False)
+        return sock, address
 
     def process_request(self, request, client_address):
         if not self.slots.acquire(blocking=False):
