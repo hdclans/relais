@@ -92,6 +92,7 @@ class BinTest(ServerTestCase):
                 self.assertEqual(self.purge(token)[0], 410, token)
             self.assertEqual(self.purge("")[0], 410)
             self.assertTrue((self.data / "outside.txt").exists())
+            self.assertTrue((self.data / "secret").exists())
         finally:
             (self.data / "outside.txt").unlink()
 

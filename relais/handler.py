@@ -1,6 +1,6 @@
 """HTTP routes and access control.
 
-    GET  /                    web UI
+    GET  /                    web UI, or the one-time browser check
     GET  /static/<path>       UI assets
     GET  /api                 {"clips": [...], "files": [...], "bin": [...], "limits": {...}} (newest first)
     GET  /events              the same state as a Server-Sent Events stream
@@ -14,18 +14,23 @@
     POST /undo                restore the whole bin
     POST /undo?deleted=<id>   restore one bin entry; a non-empty body replaces the command's text
     POST /purge?deleted=<id>  delete one bin entry for good
+    POST /verify              {"challenge", "nonce"}: pass the browser check, sets the pass cookie
 
-The handler reaches shared state through its server: config, store, texts.
+Every route except /, /static and /verify needs the pass cookie (relais.check).
+The handler reaches shared state through its server: config, store, check, texts.
 """
 
 import ipaddress
+import json
 import os
 import shutil
 import urllib.parse
 from http import HTTPStatus
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler
 
 from . import __version__
+from .check import PASS_RENEW
 from .config import WEB
 from .storage import MAX_CLIP, Gone, StorageFull
 
@@ -61,8 +66,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def setup(self):
         super().setup()
-        self.store = self.server.store
+        self.store, self.check = self.server.store, self.server.check
         self.ip = client_ip(self.client_address[0])
+        self.renew_pass = False
 
     def t(self, key, **values):
         return self.server.texts(key, **values)
@@ -99,6 +105,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        if self.renew_pass:
+            self.send_header("Set-Cookie", self.check.cookie())
+            self.renew_pass = False
 
     def send_page(self, name, **values):
         """An HTML page from web/, with {{lang}} and the given {{placeholders}} filled in."""
@@ -185,11 +194,35 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
+    def pass_age(self):
+        cookie = SimpleCookie(self.headers.get("Cookie") or "").get("relais_pass")
+        return None if cookie is None else self.check.pass_age(cookie.value)
+
+    def gate(self, path, page=False):
+        """Run every access check; True when the request may proceed."""
+        self.renew_pass = False
+        if not self.check_access():
+            return False
+        if path.startswith("/static/") or path == "/verify":
+            return True
+        age = self.pass_age()
+        if age is not None:
+            self.renew_pass = age > PASS_RENEW
+            return True
+        if page:
+            bits = self.check.difficulty()
+            self.send_page("verify.html", challenge=self.check.new_challenge(bits), bits=str(bits),
+                           status=self.t("verify_status"), failed=self.t("verify_failed"),
+                           noscript=self.t("verify_noscript"))
+        else:
+            self.fail(HTTPStatus.FORBIDDEN, self.t("check_required"))
+        return False
+
     # -- GET ------------------------------------------------------------------
 
     def do_GET(self):
         path, _ = self.route()
-        if not self.check_access():
+        if not self.gate(path, page=path == "/"):
             return
         if path == "/":
             self.send_page("index.html")
@@ -274,7 +307,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path, query = self.route()
-        if not self.check_access():
+        if not self.gate(path):
             return
         if not self.same_origin():
             self.log(f"refused: cross-site request from {self.headers.get('Origin')!r}")
@@ -282,6 +315,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/up":
             self.receive_file(query.get("name", ["file"])[0])
+            return
+        if path == "/verify":
+            self.verify()
             return
         actions = {"/clip": self.add_clip, "/del": self.delete, "/clear": self.clear, "/undo": self.undo,
                    "/purge": self.purge}
@@ -352,6 +388,22 @@ class Handler(BaseHTTPRequestHandler):
             return HTTPStatus.GONE, self.t("gone")
         self.log("delete for good")
         return "ok"
+
+    def verify(self):
+        body = self.read_body(1024)
+        if body is None:
+            return
+        try:
+            proof = json.loads(body)
+            solved = self.check.solved(str(proof["challenge"]), str(proof["nonce"]))
+        except (ValueError, KeyError, TypeError):
+            solved = False
+        if not solved:
+            self.log("refused: browser check failed")
+            self.fail(HTTPStatus.FORBIDDEN, self.t("check_failed"))
+            return
+        self.log("browser check passed")
+        self.send("ok", headers=[("Set-Cookie", self.check.cookie())])
 
     def receive_file(self, name):
         """Stream an upload to disk, then publish it under a free name."""

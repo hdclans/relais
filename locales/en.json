@@ -15,8 +15,13 @@
     "storage_full": "shared space full ({used} / {total}), delete files",
     "network": "network not allowed (RELAIS_ALLOW)",
     "host": "unknown host name (add it to RELAIS_HOSTS)",
+    "check_required": "check required: open Relais in a browser",
+    "check_failed": "check failed, reload the page",
     "cross_site": "request from another site refused",
-    "nothing_to_restore": "nothing to restore"
+    "nothing_to_restore": "nothing to restore",
+    "verify_status": "Browser check",
+    "verify_failed": "The check failed. Reload the page.",
+    "verify_noscript": "JavaScript must be enabled to use Relais."
   },
   "ui": {
     "units": [

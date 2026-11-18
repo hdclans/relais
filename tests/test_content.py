@@ -56,8 +56,8 @@ class ContentTest(ServerTestCase):
         self.assertEqual(list(self.store.incoming.iterdir()), [])
 
     def test_upload_needs_a_length(self):
-        sock = self.raw_request(b"POST /up?name=x HTTP/1.1\r\nHost: 127.0.0.1\r\n"
-                                b"Transfer-Encoding: chunked\r\n\r\n0\r\n\r\n")
+        sock = self.raw_request(f"POST /up?name=x HTTP/1.1\r\nHost: 127.0.0.1\r\nCookie: {self.cookie}\r\n"
+                                "Transfer-Encoding: chunked\r\n\r\n0\r\n\r\n".encode())
         with sock:
             self.assertIn(b" 411 ", sock.recv(65536))
         status, _, _ = self.request("POST", "/clip", b"x", headers={"Content-Length": "-1"})
@@ -86,7 +86,7 @@ class ContentTest(ServerTestCase):
 
     def start_upload(self, name, size, first_bytes):
         """Open an upload of `size` bytes and send only its first bytes; returns the socket."""
-        return self.raw_request((f"POST /up?name={name} HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+        return self.raw_request((f"POST /up?name={name} HTTP/1.1\r\nHost: 127.0.0.1\r\nCookie: {self.cookie}\r\n"
                                  f"Content-Length: {size}\r\n\r\n").encode() + b"x" * first_bytes)
 
     def test_parallel_uploads_share_the_quota(self):

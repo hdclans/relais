@@ -1,6 +1,8 @@
 """Shared test setup: a real Relais server on a free port with its own data directory."""
 
+import hashlib
 import json
+import re
 import shutil
 import socket
 import sys
@@ -16,8 +18,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from relais.check import BrowserCheck  # noqa: E402
 from relais.config import MB, Config  # noqa: E402
 from relais.server import Server  # noqa: E402
+
+TEST_BITS = 8  # an easy browser check, solved instantly by the tests
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -32,6 +37,16 @@ def quiet(server):
     """Tests do not print the one-line-per-action log."""
     server.RequestHandlerClass = type("QuietHandler", (server.RequestHandlerClass,), {"log": lambda self, a: None})
     return server
+
+
+def proof_ok(challenge, nonce):
+    bits = int(challenge.split(".")[2])
+    digest = hashlib.sha256(f"{challenge}:{nonce}".encode()).digest()
+    return int.from_bytes(digest[:4], "big") >> (32 - bits) == 0
+
+
+def solve(challenge):
+    return str(next(n for n in range(10 ** 7) if proof_ok(challenge, n)))
 
 
 class ServerTestCase(unittest.TestCase):
@@ -54,13 +69,17 @@ class ServerTestCase(unittest.TestCase):
 
     def setUp(self):
         self.server.config = self.config
+        self.server.check = BrowserCheck.load(self.data, bits=TEST_BITS)
+        self.cookie = "relais_pass=" + self.server.check.new_pass()
         self.request("POST", "/clear")
         for entry in self.store.deleted.iterdir():
             entry.unlink()
         self.store.bin.clear()
 
-    def request(self, method, path, body=None, headers=None):
-        req = urllib.request.Request(self.base + path, data=body, method=method, headers=headers or {})
+    def request(self, method, path, body=None, headers=None, browser=True):
+        """`browser`: send the cookie a browser holds after passing the check."""
+        headers = {"Cookie": self.cookie, **(headers or {})} if browser else headers or {}
+        req = urllib.request.Request(self.base + path, data=body, method=method, headers=headers)
         try:
             with opener.open(req, timeout=5) as res:
                 return res.status, res.read(), res.headers
@@ -82,11 +101,21 @@ class ServerTestCase(unittest.TestCase):
 
     def open_stream(self):
         """A live page: a connection to /events that has received the state once."""
-        sock = self.raw_request(b"GET /events HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+        sock = self.raw_request(f"GET /events HTTP/1.1\r\nHost: 127.0.0.1\r\nCookie: {self.cookie}\r\n\r\n".encode())
         received = b""
         while b"data: " not in received:
             received += sock.recv(65536)
         return sock, received
+
+    def check_page_challenge(self):
+        status, body, _ = self.request("GET", "/", browser=False)
+        self.assertEqual(status, 200)
+        self.assertIn(b"/static/verify.js", body)
+        return re.search(rb'data-challenge="([^"]+)"', body).group(1).decode()
+
+    def verify(self, challenge, nonce):
+        body = json.dumps({"challenge": challenge, "nonce": nonce}).encode()
+        return self.request("POST", "/verify", body, browser=False)
 
     def wait_for(self, condition):
         deadline = time.time() + 5

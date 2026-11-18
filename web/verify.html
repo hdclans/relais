@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relais</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <style>
+    @font-face { font-family: Inter; src: url(/static/fonts/inter.woff2) format("woff2"); font-weight: 100 900; }
+    :root { color-scheme: dark; --accent: #bb3b77; --accent-light: #f08bb5; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; box-sizing: border-box;
+      background: #202428; color: #ece8ee; font: 15px/1.5 Inter, system-ui, sans-serif;
+    }
+    main { width: min(320px, 100%); display: grid; gap: 14px; text-align: center; }
+    h1 { margin: 0; font-size: 26px; font-weight: 700; }
+    h1 span { color: var(--accent); }
+    p { margin: 0; color: #a49fae; font-size: 14px; }
+    .track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+    #bar {
+      height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-light));
+      transform: scaleX(.04); transform-origin: left; transition: transform .25s ease-out;
+    }
+    noscript p { color: var(--accent-light); }
+  </style>
+</head>
+<body>
+  <main id="check" data-challenge="{{challenge}}" data-bits="{{bits}}" data-failed="{{failed}}">
+    <h1>Relais<span>.</span></h1>
+    <div class="track"><div id="bar"></div></div>
+    <p id="status">{{status}}</p>
+    <noscript><p>{{noscript}}</p></noscript>
+  </main>
+  <script src="/static/verify.js"></script>
+</body>
+</html>

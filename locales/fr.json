@@ -15,8 +15,13 @@
     "storage_full": "espace partagé plein ({used} / {total}), supprimer des fichiers",
     "network": "réseau non autorisé (RELAIS_ALLOW)",
     "host": "nom d'hôte inconnu (à ajouter dans RELAIS_HOSTS)",
+    "check_required": "vérification requise : ouvrir Relais dans un navigateur",
+    "check_failed": "vérification échouée, recharger la page",
     "cross_site": "requête d'un autre site refusée",
-    "nothing_to_restore": "rien à restaurer"
+    "nothing_to_restore": "rien à restaurer",
+    "verify_status": "Vérification navigateur",
+    "verify_failed": "La vérification a échoué. Recharger la page.",
+    "verify_noscript": "JavaScript doit être activé pour accéder à Relais."
   },
   "ui": {
     "units": [

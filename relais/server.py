@@ -4,6 +4,7 @@ import threading
 import time
 from http.server import ThreadingHTTPServer
 
+from .check import BrowserCheck
 from .handler import Handler
 from .i18n import Texts
 from .storage import Store
@@ -16,13 +17,14 @@ MAINTENANCE_EVERY = 60    # seconds between expiry runs
 class Server(ThreadingHTTPServer):
     """Refuses connections beyond MAX_CONNECTIONS.
 
-    Holds what every request shares: config, store and texts."""
+    Holds what every request shares: config, store, browser check and texts."""
 
     def __init__(self, config, address=None):
         self.config = config
         self.texts = Texts(config.lang)
         self.store = Store(config.data, max_upload=config.max_upload,
                            max_storage=config.max_storage, ttl=config.ttl)
+        self.check = BrowserCheck.load(config.data)
         self.slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
         self.streams = threading.BoundedSemaphore(MAX_STREAMS)
         super().__init__(address or (config.host, config.port), Handler)
@@ -49,8 +51,9 @@ class Server(ThreadingHTTPServer):
             self.slots.release()
 
     def maintain(self):
-        """Expire old content."""
+        """Expire old content and forget solved checks."""
         self.store.expire()
+        self.check.prune()
 
     def maintain_forever(self):
         while True:

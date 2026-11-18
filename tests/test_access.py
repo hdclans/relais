@@ -1,10 +1,13 @@
-"""Who may use Relais: networks, host names and origins."""
+"""Who may use Relais: networks, host names, origins and the one-time browser check."""
 
 import dataclasses
 import ipaddress
+import time
 import unittest
 
-from helpers import ServerTestCase
+from helpers import ServerTestCase, proof_ok, solve
+
+from relais.check import CHALLENGE_TTL, PASS_RENEW, PASS_TTL
 
 
 class AccessTest(ServerTestCase):
@@ -30,6 +33,76 @@ class AccessTest(ServerTestCase):
     def test_unknown_routes(self):
         self.assertEqual(self.request("GET", "/nope")[0], 404)
         self.assertEqual(self.request("POST", "/nope", b"")[0], 404)
+
+    def test_scripts_without_check_are_refused(self):
+        for path in ("/api", "/raw", "/events", "/f/x"):
+            self.assertEqual(self.request("GET", path, browser=False)[0], 403, path)
+        self.assertEqual(self.request("POST", "/clear", browser=False)[0], 403)
+        self.assertEqual(self.request("GET", "/static/verify.js", browser=False)[0], 200)
+        forged = {"Cookie": "relais_pass=9999999999.deadbeef"}
+        self.assertEqual(self.request("GET", "/api", headers=forged, browser=False)[0], 403)
+
+    def test_browser_check(self):
+        challenge = self.check_page_challenge()
+        nonce = solve(challenge)
+        status, _, headers = self.verify(challenge, nonce)
+        self.assertEqual(status, 200)
+        cookie = headers["Set-Cookie"]
+        self.assertIn("HttpOnly", cookie)
+        self.assertIn(f"Max-Age={PASS_TTL}", cookie)
+        self.assertNotIn("Secure", cookie)
+        passed = {"Cookie": cookie.split(";")[0]}
+        self.assertIn(b'id="root"', self.request("GET", "/", headers=passed, browser=False)[1])
+        self.assertEqual(self.request("GET", "/api", headers=passed, browser=False)[0], 200)
+        # A solved challenge works once.
+        self.assertEqual(self.verify(challenge, nonce)[0], 403)
+
+    def test_browser_check_rejects_bad_proofs(self):
+        challenge = self.check_page_challenge()
+        wrong = next(n for n in range(10 ** 6) if not proof_ok(challenge, n))
+        self.assertEqual(self.verify(challenge, str(wrong))[0], 403)
+        issued, rand, bits, sig = challenge.split(".")
+        forged = f"{issued}.{rand}.{bits}.{'0' * len(sig)}"
+        self.assertEqual(self.verify(forged, solve(forged))[0], 403)
+        easier = f"{issued}.{rand}.1.{sig}"  # lowering the difficulty breaks the signature
+        self.assertEqual(self.verify(easier, solve(easier))[0], 403)
+        old = f"{int(issued) - CHALLENGE_TTL - 5}.{rand}.{bits}"
+        old = f"{old}.{self.server.check.sign('challenge:' + old)}"
+        self.assertEqual(self.verify(old, solve(old))[0], 403)
+        self.assertEqual(self.verify("not.a.challenge", "1")[0], 403)
+        self.assertEqual(self.request("POST", "/verify", b"not json", browser=False)[0], 403)
+
+    def test_pass_renewed_silently(self):
+        check = self.server.check
+        issued = str(int(time.time()) - PASS_RENEW - 60)
+        aging = {"Cookie": f"relais_pass={issued}.{check.sign('pass:' + issued)}"}
+        status, _, headers = self.request("GET", "/api", headers=aging, browser=False)
+        self.assertEqual(status, 200)
+        renewed = headers["Set-Cookie"]
+        self.assertIn(f"Max-Age={PASS_TTL}", renewed)
+        self.assertEqual(check.pass_age(renewed.split(";")[0].split("=", 1)[1]) // 60, 0)
+        self.assertIsNone(self.request("GET", "/api")[2]["Set-Cookie"])
+
+    def test_check_gets_harder_under_load(self):
+        check = self.server.check
+        check.busy = 2
+        self.assertEqual([check.difficulty() for _ in range(8)], [8, 8, 9, 9, 10, 10, 10, 10])
+        challenge = self.check_page_challenge()
+        self.assertEqual(challenge.split(".")[2], "10")
+        self.assertEqual(self.verify(challenge, solve(challenge))[0], 200)
+
+    def test_expired_pass_refused(self):
+        issued = str(int(time.time()) - PASS_TTL - 1)
+        old = {"Cookie": f"relais_pass={issued}.{self.server.check.sign('pass:' + issued)}"}
+        self.assertEqual(self.request("GET", "/api", headers=old, browser=False)[0], 403)
+
+    def test_solved_challenges_are_forgotten_later(self):
+        challenge = self.check_page_challenge()
+        self.assertEqual(self.verify(challenge, solve(challenge))[0], 200)
+        check = self.server.check
+        check.used[challenge] -= CHALLENGE_TTL + 1
+        self.server.maintain()
+        self.assertNotIn(challenge, check.used)
 
 
 if __name__ == "__main__":
