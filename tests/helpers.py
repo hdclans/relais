@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 from relais.check import BrowserCheck  # noqa: E402
 from relais.config import MB, Config  # noqa: E402
 from relais.server import Server  # noqa: E402
+from relais.shield import Shield  # noqa: E402
 
 TEST_BITS = 8  # an easy browser check, solved instantly by the tests
 
@@ -69,6 +70,7 @@ class ServerTestCase(unittest.TestCase):
 
     def setUp(self):
         self.server.config = self.config
+        self.server.shield = Shield()
         self.server.check = BrowserCheck.load(self.data, bits=TEST_BITS)
         self.cookie = "relais_pass=" + self.server.check.new_pass()
         self.request("POST", "/clear")
@@ -122,3 +124,12 @@ class ServerTestCase(unittest.TestCase):
         while not condition():
             self.assertLess(time.time(), deadline, "timed out")
             time.sleep(0.01)
+
+
+class Shielded:
+    """Mixin: the loopback address is treated like any other client, so the shield applies.
+    Rerunning a whole suite with it proves normal use never trips the shield."""
+
+    def setUp(self):
+        super().setUp()
+        self.server.shield.exempt = []

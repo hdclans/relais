@@ -1,4 +1,4 @@
-"""HTTP routes and access control.
+"""HTTP routes, access control and the shield hooks.
 
     GET  /                    web UI, or the one-time browser check
     GET  /static/<path>       UI assets
@@ -17,7 +17,8 @@
     POST /verify              {"challenge", "nonce"}: pass the browser check, sets the pass cookie
 
 Every route except /, /static and /verify needs the pass cookie (relais.check).
-The handler reaches shared state through its server: config, store, check, texts.
+Every request goes through the shield (relais.shield) unless it comes from loopback.
+The handler reaches shared state through its server: config, store, check, shield, texts.
 """
 
 import ipaddress
@@ -32,6 +33,7 @@ from http.server import BaseHTTPRequestHandler
 from . import __version__
 from .check import PASS_RENEW
 from .config import WEB
+from .shield import BAN_SECONDS, strike_weight
 from .storage import MAX_CLIP, Gone, StorageFull
 
 STATIC = (WEB / "static").resolve()
@@ -60,15 +62,37 @@ def client_ip(address):
     return getattr(ip, "ipv4_mapped", None) or ip
 
 
+def minutes(seconds):
+    return f"{-(-seconds // 60)} min"
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = f"Relais/{__version__}"
     timeout = SOCKET_TIMEOUT
 
     def setup(self):
         super().setup()
-        self.store, self.check = self.server.store, self.server.check
+        # Bound once per connection, so a shield or store swapped meanwhile is released correctly.
+        self.store, self.check, self.shield = self.server.store, self.server.check, self.server.shield
         self.ip = client_ip(self.client_address[0])
+        self.address = str(self.ip)
+        self.shielded = self.shield.covers(self.ip)
         self.renew_pass = False
+        self.counted = self.shielded and self.shield.acquire(self.address, "connection", self.shield.max_connections)
+
+    def handle(self):
+        if self.shielded and not self.counted:
+            return  # this address already holds its maximum of connections: just close
+        super().handle()
+
+    def finish(self):
+        try:
+            super().finish()
+        except OSError:  # the client is gone
+            pass
+        finally:
+            if self.counted:
+                self.shield.release(self.address, "connection")
 
     def t(self, key, **values):
         return self.server.texts(key, **values)
@@ -117,7 +141,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send(html, CONTENT_TYPES[".html"], headers=[("Content-Security-Policy", PAGE_POLICY)])
 
     def fail(self, status, message, headers=()):
+        """Every refusal goes through here (or send_error), so the shield counts it."""
+        self.strike(status)
         self.send(message + "\n", status=status, headers=headers)
+
+    def send_error(self, code, message=None, explain=None):
+        """Malformed requests and unknown methods count as refusals too."""
+        self.strike(code)
+        super().send_error(code, message, explain)
+
+    def strike(self, status):
+        weight = strike_weight(status)
+        if self.shielded and weight and self.shield.strike(self.address, weight):
+            self.log(f"blocked for {minutes(BAN_SECONDS)} after too many refused requests")
 
     # -- request parsing ------------------------------------------------------
 
@@ -162,6 +198,14 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- access control -------------------------------------------------------
 
+    def limit(self, bucket):
+        """Apply one rate limit; False after replying 429."""
+        wait = self.shield.take(self.address, bucket) if self.shielded else 0
+        if wait:
+            self.fail(HTTPStatus.TOO_MANY_REQUESTS, self.t("too_many", wait=wait),
+                      headers=[("Retry-After", str(wait))])
+        return not wait
+
     def network_allowed(self):
         networks = self.server.config.allowed_networks
         return networks is None or any(self.ip in net for net in networks)
@@ -198,10 +242,20 @@ class Handler(BaseHTTPRequestHandler):
         cookie = SimpleCookie(self.headers.get("Cookie") or "").get("relais_pass")
         return None if cookie is None else self.check.pass_age(cookie.value)
 
+    def shield_allows(self):
+        if not self.shielded:
+            return True
+        left = self.shield.ban_left(self.address)
+        if left:
+            self.send(self.t("blocked", left=minutes(left)) + "\n",
+                      status=HTTPStatus.FORBIDDEN, headers=[("Retry-After", str(left))])
+            return False
+        return self.limit("request")
+
     def gate(self, path, page=False):
         """Run every access check; True when the request may proceed."""
         self.renew_pass = False
-        if not self.check_access():
+        if not self.shield_allows() or not self.check_access():
             return False
         if path.startswith("/static/") or path == "/verify":
             return True
@@ -210,6 +264,8 @@ class Handler(BaseHTTPRequestHandler):
             self.renew_pass = age > PASS_RENEW
             return True
         if page:
+            if not self.limit("check"):
+                return False
             bits = self.check.difficulty()
             self.send_page("verify.html", challenge=self.check.new_challenge(bits), bits=str(bits),
                            status=self.t("verify_status"), failed=self.t("verify_failed"),
@@ -269,10 +325,16 @@ class Handler(BaseHTTPRequestHandler):
         if not slot.acquire(blocking=False):
             self.send_state_once()
             return
+        if self.shielded and not self.shield.acquire(self.address, "stream", self.shield.max_streams):
+            slot.release()
+            self.send_state_once()
+            return
         try:
             self.push_events()
         finally:
             slot.release()
+            if self.shielded:
+                self.shield.release(self.address, "stream")
 
     def send_state_once(self):
         """Too many live pages: send the state once and let the browser come back later,
@@ -312,6 +374,14 @@ class Handler(BaseHTTPRequestHandler):
         if not self.same_origin():
             self.log(f"refused: cross-site request from {self.headers.get('Origin')!r}")
             self.fail(HTTPStatus.FORBIDDEN, self.t("cross_site"))
+            return
+        bucket = {"/verify": "check", "/up": "upload"}.get(path, "write")
+        wait = self.shield.take(self.address, bucket) if self.shielded else 0
+        if wait:
+            length = self.content_length()
+            if length is not None:
+                self.refuse_body(length, HTTPStatus.TOO_MANY_REQUESTS, self.t("too_many", wait=wait),
+                                 headers=[("Retry-After", str(wait))])
             return
         if path == "/up":
             self.receive_file(query.get("name", ["file"])[0])
