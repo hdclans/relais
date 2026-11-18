@@ -1,0 +1,52 @@
+[Unit]
+Description=Relais - LAN command and file sharing
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -m relais
+WorkingDirectory=/opt/relais
+Environment=RELAIS_DIR=/var/lib/relais
+# Interface language: fr or en.
+Environment=RELAIS_LANG=fr
+# Unprivileged throwaway user; shared data lives in /var/lib/relais, readable by the service only.
+DynamicUser=yes
+StateDirectory=relais
+UMask=0077
+# Port 789 is below 1024: grant only the right to bind it.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# No devices, no kernel or clock changes, no other processes in view.
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+# Network sockets only (IPv4, IPv6, local); no namespaces, realtime, setuid bits or personality changes.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+# The system calls an ordinary service needs, nothing else.
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+Restart=on-failure
+# HTTPS (optional): systemd reads the certificate and key, so the key can stay root-only.
+#LoadCredential=tls.crt:/etc/relais/relais.crt
+#LoadCredential=tls.key:/etc/relais/relais.key
+#Environment=RELAIS_TLS_CERT=%d/tls.crt RELAIS_TLS_KEY=%d/tls.key
+
+[Install]
+WantedBy=multi-user.target
