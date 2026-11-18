@@ -13,6 +13,9 @@
     "too_large": "trop volumineux (max {max})",
     "file_too_large": "fichier trop volumineux (max {max})",
     "storage_full": "espace partagé plein ({used} / {total}), supprimer des fichiers",
+    "network": "réseau non autorisé (RELAIS_ALLOW)",
+    "host": "nom d'hôte inconnu (à ajouter dans RELAIS_HOSTS)",
+    "cross_site": "requête d'un autre site refusée",
     "nothing_to_restore": "rien à restaurer"
   },
   "ui": {

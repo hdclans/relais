@@ -13,6 +13,9 @@
     "too_large": "too large (max {max})",
     "file_too_large": "file too large (max {max})",
     "storage_full": "shared space full ({used} / {total}), delete files",
+    "network": "network not allowed (RELAIS_ALLOW)",
+    "host": "unknown host name (add it to RELAIS_HOSTS)",
+    "cross_site": "request from another site refused",
     "nothing_to_restore": "nothing to restore"
   },
   "ui": {

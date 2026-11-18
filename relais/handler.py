@@ -1,4 +1,4 @@
-"""HTTP routes.
+"""HTTP routes and access control.
 
     GET  /                    web UI
     GET  /static/<path>       UI assets
@@ -18,6 +18,7 @@
 The handler reaches shared state through its server: config, store, texts.
 """
 
+import ipaddress
 import os
 import shutil
 import urllib.parse
@@ -48,6 +49,12 @@ CONTENT_TYPES = {
 }
 
 
+def client_ip(address):
+    """The client address, with IPv4-mapped IPv6 addresses reduced to IPv4."""
+    ip = ipaddress.ip_address(address)
+    return getattr(ip, "ipv4_mapped", None) or ip
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = f"Relais/{__version__}"
     timeout = SOCKET_TIMEOUT
@@ -55,6 +62,7 @@ class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
         self.store = self.server.store
+        self.ip = client_ip(self.client_address[0])
 
     def t(self, key, **values):
         return self.server.texts(key, **values)
@@ -143,10 +151,46 @@ class Handler(BaseHTTPRequestHandler):
             return None
         return self.rfile.read(length)
 
+    # -- access control -------------------------------------------------------
+
+    def network_allowed(self):
+        networks = self.server.config.allowed_networks
+        return networks is None or any(self.ip in net for net in networks)
+
+    def host_allowed(self):
+        """Reject unknown host names, which is how DNS-rebinding pages reach a LAN service."""
+        header = (self.headers.get("Host") or "").strip()
+        if not header:
+            return True
+        host = header[1:header.find("]")] if header.startswith("[") else header.rsplit(":", 1)[0]
+        try:
+            ipaddress.ip_address(host)
+            return True
+        except ValueError:
+            return host.lower().rstrip(".") in self.server.config.host_names
+
+    def same_origin(self):
+        """Browsers send Origin on cross-site POSTs; command-line clients send none."""
+        origin = self.headers.get("Origin")
+        return origin is None or urllib.parse.urlsplit(origin).netloc == self.headers.get("Host")
+
+    def check_access(self):
+        if not self.network_allowed():
+            self.log("refused: network not allowed")
+            self.fail(HTTPStatus.FORBIDDEN, self.t("network"))
+            return False
+        if not self.host_allowed():
+            self.log(f"refused: unknown host name {self.headers.get('Host')!r}")
+            self.fail(HTTPStatus.FORBIDDEN, self.t("host"))
+            return False
+        return True
+
     # -- GET ------------------------------------------------------------------
 
     def do_GET(self):
         path, _ = self.route()
+        if not self.check_access():
+            return
         if path == "/":
             self.send_page("index.html")
         elif path.startswith("/static/"):
@@ -230,6 +274,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path, query = self.route()
+        if not self.check_access():
+            return
+        if not self.same_origin():
+            self.log(f"refused: cross-site request from {self.headers.get('Origin')!r}")
+            self.fail(HTTPStatus.FORBIDDEN, self.t("cross_site"))
+            return
         if path == "/up":
             self.receive_file(query.get("name", ["file"])[0])
             return
