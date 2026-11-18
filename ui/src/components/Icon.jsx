@@ -4,6 +4,7 @@ export const ICONS = {
   upload: "M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
   download: "M12 4v12M7 11l5 5 5-5M4 20h16",
   swap: "M7 7h13l-4-4M17 17H4l4 4",
+  effects: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z",
   chevron: "M6 9l6 6 6-6",
   edit: "M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4",
   file: "M6 3h8l4 4v14H6zM14 3v4h4",

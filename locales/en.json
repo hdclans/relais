@@ -42,6 +42,8 @@
     "actions": "Actions",
     "swap": "Swap",
     "swapTitle": "Swap the commands and files sides",
+    "effects": "Effects",
+    "effectsTitle": "Turn the animated background and glass distortion on or off",
     "clearAll": "Clear all",
     "clearAllTitle": "Deletes every command and every file, for everyone",
     "offline": "Offline · ",

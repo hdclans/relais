@@ -42,6 +42,8 @@
     "actions": "Actions",
     "swap": "Inverser",
     "swapTitle": "Échanger les côtés commandes / fichiers",
+    "effects": "Effets",
+    "effectsTitle": "Activer / couper le fond animé et la déformation du verre",
     "clearAll": "Tout vider",
     "clearAllTitle": "Supprime toutes les commandes et tous les fichiers, pour tout le monde",
     "offline": "Hors ligne · ",

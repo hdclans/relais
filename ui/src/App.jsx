@@ -22,6 +22,7 @@ function describe(clips, files) {
 
 export default function App() {
   const [state, setState] = useState({ clips: [], files: [], bin: [] });
+  const [effects, setEffects] = useState(() => !!window.relaisEffects?.isOn());
   const [swapped, setSwapped] = useState(() => loadPref("relais-swap") === "1");
   const [dragging, setDragging] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
@@ -163,6 +164,10 @@ export default function App() {
         {page === "main" && <nav className="tools" aria-label={t("actions")}>
           <button className="tool" onClick={toggleSwap} title={t("swapTitle")}>
             <Icon name="swap" size={16} /> <span className="tool-label">{t("swap")}</span>
+          </button>
+          <button className="tool" aria-pressed={effects} onClick={() => setEffects(window.relaisEffects?.toggle() ?? false)}
+            title={t("effectsTitle")}>
+            <Icon name="effects" size={16} /> <span className="tool-label">{t("effects")}</span>
           </button>
           <button className="tool danger" onClick={clearAll} title={t("clearAllTitle")}>
             <Icon name="trash" size={16} /> <span className="tool-label">{t("clearAll")}</span>
