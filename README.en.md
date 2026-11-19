@@ -1,0 +1,120 @@
+<div align="center">
+  <img src="web/static/logo.svg" width="88" alt="Relais">
+  <h1>Relais</h1>
+  <p><strong>Instant command and file sharing on the internal network.</strong></p>
+  <p>
+    <img src="https://img.shields.io/badge/version-1.0.0-bb3b77" alt="version 1.0.0">
+    <img src="https://img.shields.io/badge/python-3.9%2B-3b3f46" alt="Python 3.9+">
+    <img src="https://img.shields.io/badge/license-MIT-3b3f46" alt="MIT license">
+  </p>
+  <p><a href="README.md">Français</a> · <strong>English</strong></p>
+  <img src="docs/demo.en.gif" alt="Demo: a command is typed, sent and copied, a file is dropped, then the columns are swapped" width="860">
+</div>
+
+## Why Relais
+
+- Text and files shared instantly
+- Live communication between workstations
+- Common to everyone, no accounts
+- Works even without Internet
+- Files dropped by drag and drop or Ctrl+V
+- Deletions can be undone for 10 minutes
+- Installed in a few commands
+
+<p align="center">
+  <img src="docs/screenshot.en.png" alt="Relais interface" height="380">
+  <img src="docs/screenshot-mobile.en.png" alt="Relais on mobile" height="380">
+</p>
+
+## Installation
+
+Requirements: a Linux server with Python 3.9 or later and systemd.
+
+```bash
+sudo git clone --branch v1.0.0 https://github.com/hdclans/relais.git /opt/relais
+sudo cp /opt/relais/deploy/relais.service /etc/systemd/system/
+sudo sed -i 's/RELAIS_LANG=fr/RELAIS_LANG=en/' /etc/systemd/system/relais.service   # English interface
+sudo systemctl daemon-reload
+sudo systemctl enable --now relais
+```
+
+The interface is then available at `http://<server-ip>:789` from any workstation on the network. On the first visit, an automatic check of about one second runs before the application opens.
+
+If the `ufw` firewall is active, open the port to the local network (adapt the subnet):
+
+```bash
+sudo ufw allow from 192.168.1.0/24 to any port 789 proto tcp
+```
+
+**Update** to a version listed in the [changelog](CHANGELOG.md):
+
+```bash
+sudo git -C /opt/relais fetch --tags
+sudo git -C /opt/relais checkout v1.0.0
+sudo systemctl restart relais
+```
+
+**Quick try**, without installing:
+
+```bash
+git clone https://github.com/hdclans/relais.git && cd relais
+RELAIS_LANG=en RELAIS_PORT=8080 python3 -m relais
+```
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `RELAIS_PORT` | `789` | Listening port |
+| `RELAIS_HOST` | `0.0.0.0` | Listening address |
+| `RELAIS_DIR` | `./data` (`/var/lib/relais` with the service) | Commands and files folder |
+| `RELAIS_MAX_UPLOAD` | `200` | Maximum size of one file, in MB |
+| `RELAIS_MAX_STORAGE` | `2048` | Total file space, in MB |
+| `RELAIS_TTL` | `168` | Hours before automatic deletion (`0` = never) |
+| `RELAIS_ALLOW` | `private` | Allowed networks: `private` (local and VPN ranges), CIDR list or `any` |
+| `RELAIS_HOSTS` | | Extra host names (IP addresses and the machine name are always accepted) |
+| `RELAIS_LANG` | `fr` | Interface language: `fr` or `en` |
+| `RELAIS_TLS_CERT` | | PEM certificate: turns on HTTPS ([setup](SECURITY.md#https)) |
+| `RELAIS_TLS_KEY` | | PEM private key, when it is not in the certificate |
+
+With the service, settings go in `sudo systemctl edit relais`, followed by `sudo systemctl restart relais`:
+
+```ini
+[Service]
+Environment=RELAIS_ALLOW=127.0.0.0/8,192.168.1.0/24
+```
+
+## Security
+
+Access limited to the local network, protected against bots and abuse. Without HTTPS, do not share passwords through it. Deployment advice (VLAN, firewall, HTTPS) and protections in detail: [SECURITY.md](SECURITY.md).
+
+## Stack
+
+<p>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB" alt="React">
+  <img src="https://img.shields.io/badge/three.js-r134-000000?logo=threedotjs&logoColor=white" alt="three.js">
+  <img src="https://img.shields.io/badge/Vanta.js-RINGS-bb3b77" alt="Vanta.js">
+  <img src="https://img.shields.io/badge/liquid--glass--react-1.1-3b3f46" alt="liquid-glass-react">
+  <img src="https://img.shields.io/badge/esbuild-0.28-FFCF00?logo=esbuild&logoColor=black" alt="esbuild">
+</p>
+
+## Contributing
+
+Development, tests and conventions: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits
+
+Relais builds on the following projects:
+
+- **Animated background**: [RINGS](https://www.vantajs.com/?effect=rings) effect from [Vanta.js](https://github.com/tengbao/vanta) by [Teng Bao](https://github.com/tengbao), with an adapted palette, on [three.js](https://github.com/mrdoob/three.js) by [Ricardo Cabello (mrdoob)](https://github.com/mrdoob) and contributors
+- **Glass panels**: [liquid-glass-react](https://github.com/rdev/liquid-glass-react) by [Max Rovensky](https://github.com/rdev)
+- **Interface**: [React](https://github.com/facebook/react) (Meta) and [esbuild](https://github.com/evanw/esbuild) by [Evan Wallace](https://github.com/evanw)
+- **Fonts**: [Inter](https://github.com/rsms/inter) by [Rasmus Andersson](https://github.com/rsms) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) by JetBrains
+- **README**: layout inspired by [dither-ts](https://github.com/lilianpichard/dither-ts) by [Lilian Pichard](https://github.com/lilianpichard)
+
+License details: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## License
+
+[MIT](LICENSE)
