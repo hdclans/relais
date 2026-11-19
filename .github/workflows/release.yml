@@ -1,0 +1,48 @@
+name: Release
+
+# A pushed tag vX.Y.Z gets its GitHub Release, with the matching CHANGELOG.md section as notes.
+# Run it by hand to publish the Release of a tag that has none yet.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish, for example v1.0.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+      - name: Notes from CHANGELOG.md
+        run: |
+          version="${TAG#v}"
+          awk -v v="$version" '$0 == "## " v { found = 1; next } /^## / { if (found) exit } found' CHANGELOG.md \
+            | sed '/./,$!d' > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no section \"## $version\""
+            exit 1
+          fi
+          printf '\n**Install or update:** see the [README](https://github.com/%s#installation). Full history: [CHANGELOG.md](https://github.com/%s/blob/%s/CHANGELOG.md).\n' \
+            "$GITHUB_REPOSITORY" "$GITHUB_REPOSITORY" "$TAG" >> notes.md
+      - name: Publish
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "The Release of $TAG already exists."
+            exit 0
+          fi
+          highest=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          latest=false
+          if [ "$TAG" = "$highest" ]; then latest=true; fi
+          gh release create "$TAG" --title "Relais ${TAG#v}" --notes-file notes.md --verify-tag --latest="$latest"

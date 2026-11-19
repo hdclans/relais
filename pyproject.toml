@@ -6,3 +6,27 @@ readme = "README.en.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"
 dependencies = []
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify, bandit-style security checks
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "S"]
+ignore = [
+  "S104",  # binding 0.0.0.0 is the point of a LAN service (RELAIS_HOST narrows it)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S108", "S310", "S603", "E402"]
+
+[tool.coverage.run]
+source = ["relais"]
+branch = true
+concurrency = ["thread"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true

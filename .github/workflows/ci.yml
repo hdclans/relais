@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    container: python:3.13-slim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: pip install --no-cache-dir -r requirements-dev.txt
+      - run: ruff check .
+
+  server:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.13"]
+    container: python:${{ matrix.python }}-slim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Oldest supported Python: the standard library alone, nothing installed.
+      - if: matrix.python == '3.9'
+        run: python -m unittest discover -s tests -v
+      # Newest: the same suite under coverage, which must stay above 90 %.
+      - if: matrix.python != '3.9'
+        run: |
+          pip install --no-cache-dir -r requirements-dev.txt
+          coverage run -m unittest discover -s tests -v
+          coverage report
+
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+        working-directory: ui
+      - name: Lint (ESLint, React hooks rules)
+        run: npm run lint
+        working-directory: ui
+      - name: Committed bundle matches the sources
+        run: git diff --exit-code web/static/
+      - name: No known vulnerability in the interface dependencies
+        run: npm audit --audit-level=high
+        working-directory: ui
+
+  e2e:
+    # Pinned: Playwright supports a given Ubuntu release only once it ships browsers for it.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: ui
+      # Two real servers (fr and en) started by playwright.config.js with the runner's Python 3.
+      - name: Browser tests (flows, layout from 320 to 1440 px, axe accessibility)
+        run: npm run e2e
+        working-directory: ui

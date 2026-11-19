@@ -7,6 +7,9 @@ ui/node_modules/
 # Python
 __pycache__/
 *.pyc
+.venv/
+.coverage
+.ruff_cache/
 
 # OS / editors
 .DS_Store
