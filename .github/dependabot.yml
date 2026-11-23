@@ -18,3 +18,9 @@ updates:
     groups:
       interface:
         patterns: ["*"]
+    ignore:
+      # eslint-plugin-react supports ESLint 9 at most: take ESLint majors once it does.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
