@@ -13,6 +13,8 @@
     RELAIS_LANG        interface language, "fr" or "en" (default: fr)
     RELAIS_TLS_CERT    PEM certificate (chain): serve HTTPS instead of HTTP (default: unset)
     RELAIS_TLS_KEY     PEM private key, when it is not in RELAIS_TLS_CERT
+    RELAIS_TOKEN       optional shared token for scripts and command-line tools, at least
+                       MIN_TOKEN characters, sent as "Authorization: Bearer <token>" (default: unset)
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ WEB = ROOT / "web"
 LOCALES = ROOT / "locales"
 MB = 1024 * 1024
 LANGUAGES = ("fr", "en")
+MIN_TOKEN = 16
 
 PRIVATE_NETWORKS = (
     "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16",
@@ -70,6 +73,7 @@ class Config:
     lang: str = "fr"
     tls_cert: str | None = None
     tls_key: str | None = None
+    token: str | None = field(default=None, repr=False)  # never printed with the config
 
     @classmethod
     def from_env(cls, env=None):
@@ -92,6 +96,10 @@ class Config:
         port = number("RELAIS_PORT", "789")
         if not 0 < port < 65536:
             raise ConfigError("RELAIS_PORT must be between 1 and 65535")
+        token = env.get("RELAIS_TOKEN", "").strip() or None
+        if token is not None and (len(token) < MIN_TOKEN or not token.isprintable() or " " in token):
+            raise ConfigError(f"RELAIS_TOKEN must be at least {MIN_TOKEN} characters, without spaces "
+                              "(for example: openssl rand -hex 16)")
         try:
             networks = parse_networks(env.get("RELAIS_ALLOW", "private"))
         except ValueError as err:
@@ -108,4 +116,5 @@ class Config:
             lang=lang,
             tls_cert=env.get("RELAIS_TLS_CERT") or None,
             tls_key=env.get("RELAIS_TLS_KEY") or None,
+            token=token,
         )

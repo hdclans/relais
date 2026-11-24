@@ -28,7 +28,7 @@
 
 ## Installation
 
-Prérequis : serveur Linux avec Python 3.9 ou plus récent et systemd.
+Prérequis : serveur Linux avec Python 3.9 ou plus récent et systemd. Le `python3` de toute distribution maintenue convient, celui de RHEL 9 et de ses dérivés compris.
 
 ```bash
 sudo git clone --branch v1.0.0 https://github.com/hdclans/relais.git /opt/relais
@@ -75,6 +75,7 @@ RELAIS_PORT=8080 python3 -m relais
 | `RELAIS_LANG` | `fr` | Langue de l'interface : `fr` ou `en` |
 | `RELAIS_TLS_CERT` | | Certificat PEM : active le HTTPS ([mise en place](SECURITY.md#https)) |
 | `RELAIS_TLS_KEY` | | Clé privée PEM, si elle n'est pas dans le certificat |
+| `RELAIS_TOKEN` | | Jeton facultatif pour les scripts, 16 caractères au moins ([usage](#en-ligne-de-commande)) |
 
 Avec le service, les réglages s'ajoutent par `sudo systemctl edit relais`, puis `sudo systemctl restart relais` :
 
@@ -82,6 +83,36 @@ Avec le service, les réglages s'ajoutent par `sudo systemctl edit relais`, puis
 [Service]
 Environment=RELAIS_ALLOW=127.0.0.0/8,192.168.1.0/24
 ```
+
+## En ligne de commande
+
+Pour un script ou un poste sans navigateur (PC fraîchement installé, serveur), Relais accepte un jeton à la place de la vérification du navigateur. Il est facultatif : sans lui, rien ne change. Le générer une fois, par exemple avec `openssl rand -hex 16`, puis l'ajouter par `sudo systemctl edit relais` :
+
+```ini
+[Service]
+Environment=RELAIS_TOKEN=<jeton>
+```
+
+PowerShell :
+
+```powershell
+$h = @{ Authorization = "Bearer <jeton>" }
+irm http://relais:789/raw -Headers $h                                   # dernière commande
+irm http://relais:789/clip -Method Post -Headers $h -Body "Get-Disk" -ContentType "text/plain; charset=utf-8"
+irm "http://relais:789/up?name=rapport.txt" -Method Post -Headers $h -InFile .\rapport.txt
+irm http://relais:789/f/rapport.txt -Headers $h -OutFile rapport.txt
+```
+
+curl :
+
+```bash
+curl -H "Authorization: Bearer <jeton>" http://relais:789/raw
+curl -H "Authorization: Bearer <jeton>" --data-binary @script.sh http://relais:789/clip
+curl -H "Authorization: Bearer <jeton>" --data-binary @rapport.txt "http://relais:789/up?name=rapport.txt"
+curl -H "Authorization: Bearer <jeton>" -O http://relais:789/f/rapport.txt
+```
+
+Le jeton donne le même accès que la page, depuis les réseaux autorisés seulement. Le garder hors des scripts partagés ; pour le changer, modifier la variable puis `sudo systemctl restart relais`. Sans HTTPS, il circule en clair.
 
 ## Sécurité
 

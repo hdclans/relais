@@ -16,12 +16,14 @@
     POST /purge?deleted=<id>  delete one bin entry for good
     POST /verify              {"challenge", "nonce"}: pass the browser check, sets the pass cookie
 
-Every route except /, /static and /verify needs the pass cookie (relais.check).
+Every route except /, /static and /verify needs the pass cookie (relais.check), or, for scripts,
+"Authorization: Bearer <RELAIS_TOKEN>" when a token is set.
 Every request goes through the shield (relais.shield) unless it comes from loopback.
 The handler reaches shared state through its server: config, store, check, shield, texts.
 """
 
 import contextlib
+import hmac
 import ipaddress
 import json
 import os
@@ -285,6 +287,13 @@ class Handler(BaseHTTPRequestHandler):
         cookie = SimpleCookie(self.headers.get("Cookie") or "").get("relais_pass")
         return None if cookie is None else self.check.pass_age(cookie.value)
 
+    def token_matches(self, header):
+        """True for "Bearer <RELAIS_TOKEN>"; never when no token is set."""
+        token = self.server.config.token
+        scheme, _, value = header.strip().partition(" ")
+        return bool(token) and scheme.lower() == "bearer" and hmac.compare_digest(
+            value.strip().encode(), token.encode())
+
     def shield_allows(self):
         if not self.shielded:
             return True
@@ -302,6 +311,13 @@ class Handler(BaseHTTPRequestHandler):
             return False
         if path.startswith("/static/") or path == "/verify":
             return True
+        authorization = self.headers.get("Authorization")
+        if authorization is not None:  # a script: the token replaces the browser check
+            if self.token_matches(authorization):
+                return True
+            self.log("refused: wrong token")
+            self.fail(HTTPStatus.FORBIDDEN, self.t("token_refused"))
+            return False
         age = self.pass_age()
         if age is not None:
             self.renew_pass = age > PASS_RENEW
