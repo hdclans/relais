@@ -9,8 +9,46 @@ from helpers import ServerTestCase, proof_ok, solve
 
 from relais.check import CHALLENGE_TTL, PASS_RENEW, PASS_TTL
 
+TOKEN = "0123456789abcdef0123"  # noqa: S105  (test value)
+
 
 class AccessTest(ServerTestCase):
+    def with_token(self):
+        self.server.config = dataclasses.replace(self.config, token=TOKEN)
+
+    def bearer(self, token=TOKEN):
+        return {"Authorization": f"Bearer {token}"}
+
+    def test_token_gives_scripts_access(self):
+        """With RELAIS_TOKEN set, a script reads, shares, uploads and downloads without the browser check."""
+        self.with_token()
+        auth = self.bearer()
+        self.assertEqual(self.request("POST", "/clip", "Get-Disk | où".encode(), headers=auth, browser=False)[0], 200)
+        self.assertEqual(self.request("GET", "/raw", headers=auth, browser=False)[1].decode(), "Get-Disk | où")
+        self.assertEqual(self.request("POST", "/up?name=log.txt", b"log", headers=auth, browser=False)[:2],
+                         (200, b"log.txt"))
+        self.assertEqual(self.request("GET", "/f/log.txt", headers=auth, browser=False)[:2], (200, b"log"))
+        self.assertEqual(self.request("GET", "/raw", headers={"Authorization": "bearer " + TOKEN}, browser=False)[0],
+                         200)
+
+    def test_wrong_or_unset_token_is_refused(self):
+        for auth in (self.bearer("0123456789abcdef0124"), self.bearer(""), {"Authorization": "Basic " + TOKEN}):
+            self.with_token()
+            self.assertEqual(self.request("GET", "/raw", headers=auth, browser=False)[0], 403)
+            # A wrong token is refused even next to a valid browser pass.
+            self.assertEqual(self.request("GET", "/raw", headers=auth)[0], 403)
+        self.server.config = self.config  # no token set: the header never opens anything
+        self.assertEqual(self.request("GET", "/raw", headers=self.bearer(), browser=False)[0], 403)
+        self.assertEqual(self.request("GET", "/raw")[0], 200)
+
+    def test_wrong_tokens_count_towards_a_block(self):
+        self.with_token()
+        self.server.shield.exempt = []
+        statuses = {self.request("GET", "/raw", headers=self.bearer("x" * 20), browser=False)[0] for _ in range(40)}
+        self.assertEqual(statuses, {403})
+        self.assertTrue(self.server.shield.ban_left("127.0.0.1"))
+        self.assertEqual(self.request("GET", "/raw", headers=self.bearer(), browser=False)[0], 403)
+
     def test_cross_site_post_refused(self):
         self.assertEqual(self.request("POST", "/clear", headers={"Origin": "http://evil.example"})[0], 403)
         self.assertEqual(self.request("POST", "/clear", headers={"Origin": "null"})[0], 403)

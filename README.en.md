@@ -28,7 +28,7 @@
 
 ## Installation
 
-Requirements: a Linux server with Python 3.9 or later and systemd.
+Requirements: a Linux server with Python 3.9 or later and systemd. The `python3` of any maintained distribution works, RHEL 9 and its derivatives included.
 
 ```bash
 sudo git clone --branch v1.0.0 https://github.com/hdclans/relais.git /opt/relais
@@ -76,6 +76,7 @@ RELAIS_LANG=en RELAIS_PORT=8080 python3 -m relais
 | `RELAIS_LANG` | `fr` | Interface language: `fr` or `en` |
 | `RELAIS_TLS_CERT` | | PEM certificate: turns on HTTPS ([setup](SECURITY.md#https)) |
 | `RELAIS_TLS_KEY` | | PEM private key, when it is not in the certificate |
+| `RELAIS_TOKEN` | | Optional token for scripts, at least 16 characters ([usage](#command-line)) |
 
 With the service, settings go in `sudo systemctl edit relais`, followed by `sudo systemctl restart relais`:
 
@@ -83,6 +84,36 @@ With the service, settings go in `sudo systemctl edit relais`, followed by `sudo
 [Service]
 Environment=RELAIS_ALLOW=127.0.0.0/8,192.168.1.0/24
 ```
+
+## Command line
+
+For a script or a workstation without a browser (a freshly installed PC, a server), Relais accepts a token in place of the browser check. It is optional: without it, nothing changes. Generate it once, for example with `openssl rand -hex 16`, then add it with `sudo systemctl edit relais`:
+
+```ini
+[Service]
+Environment=RELAIS_TOKEN=<token>
+```
+
+PowerShell:
+
+```powershell
+$h = @{ Authorization = "Bearer <token>" }
+irm http://relais:789/raw -Headers $h                                   # latest command
+irm http://relais:789/clip -Method Post -Headers $h -Body "Get-Disk" -ContentType "text/plain; charset=utf-8"
+irm "http://relais:789/up?name=report.txt" -Method Post -Headers $h -InFile .\report.txt
+irm http://relais:789/f/report.txt -Headers $h -OutFile report.txt
+```
+
+curl:
+
+```bash
+curl -H "Authorization: Bearer <token>" http://relais:789/raw
+curl -H "Authorization: Bearer <token>" --data-binary @script.sh http://relais:789/clip
+curl -H "Authorization: Bearer <token>" --data-binary @report.txt "http://relais:789/up?name=report.txt"
+curl -H "Authorization: Bearer <token>" -O http://relais:789/f/report.txt
+```
+
+The token gives the same access as the page, from allowed networks only. Keep it out of shared scripts; to change it, edit the variable, then `sudo systemctl restart relais`. Without HTTPS it travels in clear.
 
 ## Security
 

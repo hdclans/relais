@@ -15,8 +15,8 @@ The README covers usage and install; this file covers what the code does not say
 
 ## Conventions
 
-- Server stays dependency-free and Python 3.9 compatible.
-- Access stays friction-free: no accounts, no keys, no approval step. A browser passes a one-time automatic check (proof of work in `web/static/verify.js`, `relais_pass` cookie for 30 days, renewed while used); network allowlist, origin and host checks do the rest. New endpoints go through `Handler.gate`, and state-changing ones are POST so `same_origin` covers them.
+- Server stays dependency-free and Python 3.9 compatible: it is the `python3` of RHEL 9 and its derivatives, supported by Red Hat until 2032.
+- Access stays friction-free: no accounts, no keys, no approval step. A browser passes a one-time automatic check (proof of work in `web/static/verify.js`, `relais_pass` cookie for 30 days, renewed while used); network allowlist, origin and host checks do the rest. Scripts may use the optional `RELAIS_TOKEN` (`Authorization: Bearer`), checked in `Handler.gate` in place of the pass; the page never asks for it. New endpoints go through `Handler.gate`, and state-changing ones are POST so `same_origin` covers them.
 - `verify.js` carries its own SHA-256: `crypto.subtle` does not exist on plain `http://`. `POW_BITS` (`relais/check.py`) must stay around 16 so the check takes about a second.
 - Every state change calls `notify()` so open pages update; actions log one line with the client IP.
 - The shield (`relais/shield.py`) rates every request per client address and blocks an address after refused requests pile up. Limits sit far above human use: a refusal is a 403/404/400/405/414/501 (a 429 counts a tenth, since the UI waits it out). Reply through `fail()` so refusals are counted; new POST routes get a bucket in `do_POST`. Loopback is exempt (`Shield.exempt`); `tests/test_shield.py` reruns the content, undo and access suites with it shielded, so normal use is proven not to trip it.

@@ -19,6 +19,7 @@
     "blocked": "access blocked for a while after too many refused requests, try again in {left}",
     "check_required": "check required: open Relais in a browser",
     "check_failed": "check failed, reload the page",
+    "token_refused": "token refused",
     "cross_site": "request from another site refused",
     "nothing_to_restore": "nothing to restore",
     "empty_clip": "empty command",

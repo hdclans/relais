@@ -22,6 +22,7 @@ Relais is built for a **trusted internal network**: a team shares commands and f
 |---|---|
 | Devices outside the allowed networks (guest Wi-Fi, Internet) | `RELAIS_ALLOW`: private ranges by default, best set to the subnets actually used. Anything else gets 403 before any other processing. |
 | Scanners, worms and bots that do not target Relais | One-time browser check: a proof of work of about one second, then a signed pass cookie (`HttpOnly`, `SameSite=Lax`, 30 days, renewed while used). Every route except the page, its static files and the check itself needs the pass. It slows down untargeted traffic; it is not an authentication (see [Known limitations](#known-limitations)). |
+| Scripts holding a wrong token | `RELAIS_TOKEN` (optional, 16 characters or more) is compared in constant time; a wrong one is refused like any other request and counts towards a block, so it cannot be guessed. A request that carries an `Authorization` header never falls back to the browser pass. |
 | Malicious websites open in a user's browser (CSRF, DNS rebinding, clickjacking) | Origin check on every POST, host-name allowlist, Content-Security-Policy without inline scripts, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`. |
 | Floods, scanners and brute force | Shield, see below. |
 | Path traversal | Uploaded names are reduced to a base name; downloads come from the files folder only; static paths are resolved and checked against their folder. |
@@ -54,8 +55,9 @@ Loopback addresses are exempt.
 These are accepted trade-offs for an internal tool:
 
 - **No authentication.** Everyone on an allowed network shares one space. Relais is not meant for passwords or secrets.
+- **The token is shared.** Whoever holds `RELAIS_TOKEN` has the access of the page, from allowed networks. Over plain HTTP it can be read on the network: with a token, prefer HTTPS.
 - **Clear-text HTTP by default.** On a network that is not fully trusted, turn on HTTPS with a certificate the workstations trust.
-- **The browser check** stops scanners and simple bots, not a person with a browser on an allowed network, nor a script written for Relais: such a script solves it in a fraction of a second and gets a 30-day pass. The shield and the 10-minute bin limit what either can do. Command-line tools (`curl`, PowerShell) have no access of their own: share through the page.
+- **The browser check** stops scanners and simple bots, not a person with a browser on an allowed network, nor a script written for Relais: such a script solves it in a fraction of a second and gets a 30-day pass. The shield and the 10-minute bin limit what either can do. Command-line tools (`curl`, PowerShell) have access only through `RELAIS_TOKEN`, when it is set.
 - **Limits are per IP address.** Clients behind one NAT share them. Addresses cannot be spoofed over TCP, but an IPv6 workstation can hold many addresses: allow only the IPv6 prefixes you need, or none.
 - **`private` is broad.** It includes `100.64.0.0/10`, used by VPNs such as Tailscale and by carrier-grade NAT. On a server that sees operator addresses, list the real subnets in `RELAIS_ALLOW`.
 - **Disk use** can reach about twice `RELAIS_MAX_STORAGE` for up to 10 minutes: shared files and the bin are each capped at the quota. Restoring never brings shared files above the quota.

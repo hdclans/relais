@@ -18,6 +18,7 @@ class ConfigTest(unittest.TestCase):
         self.assertIn(ipaddress.ip_network("192.168.0.0/16"), config.allowed_networks)
         self.assertIn("localhost", config.host_names)
         self.assertIsNone(config.tls_cert)
+        self.assertIsNone(config.token)
 
     def test_values(self):
         config = Config.from_env({
@@ -33,6 +34,9 @@ class ConfigTest(unittest.TestCase):
         self.assertTrue({"relais.example.lan", "other", "localhost"} <= config.host_names)
         self.assertEqual((config.lang, config.tls_cert, config.tls_key), ("en", "/etc/c.pem", None))
         self.assertIsNone(Config.from_env({"RELAIS_ALLOW": "any"}).allowed_networks)
+        config = Config.from_env({"RELAIS_TOKEN": " 0123456789abcdef "})
+        self.assertEqual(config.token, "0123456789abcdef")
+        self.assertNotIn("0123456789abcdef", repr(config))
 
     def test_errors_name_the_variable(self):
         for env, message in (
@@ -42,6 +46,8 @@ class ConfigTest(unittest.TestCase):
             ({"RELAIS_TTL": "soon"}, "RELAIS_TTL must be a number"),
             ({"RELAIS_ALLOW": "10.0.0.300/8"}, "RELAIS_ALLOW"),
             ({"RELAIS_LANG": "de"}, "RELAIS_LANG must be one of: fr, en"),
+            ({"RELAIS_TOKEN": "short"}, "RELAIS_TOKEN must be at least 16"),
+            ({"RELAIS_TOKEN": "0123456789 abcdef"}, "RELAIS_TOKEN"),
         ):
             with self.assertRaisesRegex(ConfigError, message):
                 Config.from_env(env)
