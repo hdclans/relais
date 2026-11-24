@@ -26,15 +26,23 @@ async function post(url, body) {
 }
 
 // Live state pushed by the server. onStatus receives "online", "offline" (retrying)
-// or "closed" (refused, e.g. the browser check expired).
+// or "closed" (refused, e.g. the browser check expired). When the server has too many live
+// pages, it sends the state as a "once" event and closes: the page reconnects later, still online.
 export function subscribe(onState, onStatus) {
   const source = new EventSource("/events");
-  source.onopen = () => onStatus("online");
-  source.onmessage = e => {
+  let once = false;
+  const receive = e => {
     onStatus("online");
     onState(JSON.parse(e.data));
   };
-  source.onerror = () => onStatus(source.readyState === EventSource.CLOSED ? "closed" : "offline");
+  source.onopen = () => onStatus("online");
+  source.onmessage = e => { once = false; receive(e); };
+  source.addEventListener("once", e => { once = true; receive(e); });
+  source.onerror = () => {
+    if (source.readyState === EventSource.CLOSED) onStatus("closed");
+    else if (once) once = false;  // expected end of a one-off stream
+    else onStatus("offline");
+  };
   return () => source.close();
 }
 

@@ -42,6 +42,9 @@ SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources
 SystemCallErrorNumber=EPERM
+# Resource ceilings: one thread per connection (500 at most), shared contents bounded in memory.
+TasksMax=600
+MemoryMax=1G
 Restart=on-failure
 # HTTPS (optional): systemd reads the certificate and key, so the key can stay root-only.
 #LoadCredential=tls.crt:/etc/relais/relais.crt

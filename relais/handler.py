@@ -42,6 +42,7 @@ STATIC = (WEB / "static").resolve()
 CHUNK = 256 * 1024
 DRAIN_LIMIT = 16 * 1024 * 1024  # refused bodies up to this size are read so the client gets the reply
 SOCKET_TIMEOUT = 60             # seconds of client silence before a connection is dropped
+HEADER_TIMEOUT = 10             # the same while the request line and headers come in, so idle connections go quickly
 HANDSHAKE_TIMEOUT = 10          # seconds a client gets to finish the TLS handshake
 STREAM_RETRY_MS = 10000         # when streams are full, a page reloads the state this often
 
@@ -70,8 +71,11 @@ def minutes(seconds):
 
 
 class Handler(BaseHTTPRequestHandler):
+    """One request per connection (HTTP/1.0, the http.server default): an idle connection never
+    holds one of the server's slots, and every reply ends by closing it."""
+
     server_version = f"Relais/{__version__}"
-    timeout = SOCKET_TIMEOUT
+    timeout = HEADER_TIMEOUT   # until the headers are in (parse_request), then SOCKET_TIMEOUT
 
     def setup(self):
         super().setup()
@@ -129,13 +133,19 @@ class Handler(BaseHTTPRequestHandler):
         try:
             super().handle_one_request()
         except OSError:  # the client is gone
-            self.close_connection = True
+            pass
         except Exception as err:  # noqa: BLE001
-            self.close_connection = True
             self.log(f"error: {type(err).__name__}: {err}")
             if not self.replied:
                 with contextlib.suppress(OSError):
                     self.fail(HTTPStatus.INTERNAL_SERVER_ERROR, self.t("server_error"))
+
+    def parse_request(self):
+        """Headers are in: a body or a live stream may now take its time."""
+        if not super().parse_request():
+            return False
+        self.connection.settimeout(SOCKET_TIMEOUT)
+        return True
 
     def send_response(self, *args, **kwargs):
         self.replied = True
@@ -218,8 +228,6 @@ class Handler(BaseHTTPRequestHandler):
                 if not chunk:
                     break
                 length -= len(chunk)
-        else:
-            self.close_connection = True
         self.fail(status, message, headers)
 
     def read_body(self, limit):
@@ -331,12 +339,22 @@ class Handler(BaseHTTPRequestHandler):
             self.fail(HTTPStatus.NOT_FOUND, self.t("not_found"))
 
     def send_static(self, name):
+        """Assets are revalidated on every load: an unchanged one costs a 304, not its bytes."""
         target = (STATIC / name).resolve()
-        if target.is_relative_to(STATIC) and target.is_file():
-            ctype = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
-            self.send(target.read_bytes(), ctype, cache="no-cache")
-        else:
+        if not (target.is_relative_to(STATIC) and target.is_file()):
             self.fail(HTTPStatus.NOT_FOUND, self.t("not_found"))
+            return
+        st = target.stat()
+        etag = f'"{st.st_mtime_ns:x}-{st.st_size:x}"'
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(HTTPStatus.NOT_MODIFIED)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "no-cache")
+            self.send_common_headers()
+            self.end_headers()
+            return
+        ctype = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
+        self.send(target.read_bytes(), ctype, cache="no-cache", headers=[("ETag", etag)])
 
     def send_file(self, target):
         try:
@@ -373,9 +391,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_state_once(self):
         """Too many live pages: send the state once and let the browser come back later,
-        so the page keeps working (more slowly) and actions keep their connections."""
-        self.close_connection = True
-        self.send(f"retry: {STREAM_RETRY_MS}\ndata: {self.store.state_json()}\n\n",
+        so the page keeps working (more slowly) and actions keep their connections. The "once"
+        event tells the page that the end of this stream is expected, not a lost server."""
+        self.send(f"retry: {STREAM_RETRY_MS}\nevent: once\ndata: {self.store.state_json()}\n\n",
                   "text/event-stream; charset=utf-8")
 
     def push_events(self):
@@ -385,7 +403,6 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Accel-Buffering", "no")
         self.send_common_headers()
         self.end_headers()
-        self.close_connection = True
         seen = None
         try:
             self.wfile.write(b"retry: 2000\n\n")
@@ -543,7 +560,6 @@ class Handler(BaseHTTPRequestHandler):
                     remaining -= len(chunk)
             target = store.publish(tmp, name, length)
         except (OSError, ConnectionError):  # client gone, disk full
-            self.close_connection = True
             return
         finally:
             if target is None:  # whatever went wrong, nothing stays outside the quota

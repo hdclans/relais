@@ -114,6 +114,7 @@ class Store:
         self.changed = threading.Condition()  # wakes live UI streams
         self.version = 0
         self.reserved = 0                     # bytes of uploads in progress, counted against max_storage
+        self.state_cache = (None, "")         # ((version, reserved), state_json) of the last state built
 
         for folder in (self.files, self.incoming, self.deleted):
             folder.mkdir(parents=True, exist_ok=True)
@@ -200,15 +201,22 @@ class Store:
         return [e for _, e in entries[:API_BIN]]
 
     def state_json(self):
-        """What the UI shows: latest commands, files, the bin and space left."""
-        files = self.list_files()
-        free = self.max_storage - self.reserved - sum(f["s"] for f in files)
-        return json.dumps({
-            "clips": self.clips[-API_CLIPS:][::-1],
-            "files": files,
-            "bin": self.list_bin(),
-            "limits": {"upload": self.max_upload, "free": max(0, free)},
-        }, ensure_ascii=False)
+        """What the UI shows: latest commands, files, the bin and space left. Built under the lock
+        once per change and shared by every open page, however many there are."""
+        with self.lock:
+            key = (self.version, self.reserved)
+            if self.state_cache[0] == key:
+                return self.state_cache[1]
+            files = self.list_files()
+            free = self.max_storage - self.reserved - sum(f["s"] for f in files)
+            state = json.dumps({
+                "clips": self.clips[-API_CLIPS:][::-1],
+                "files": files,
+                "bin": self.list_bin(),
+                "limits": {"upload": self.max_upload, "free": max(0, free)},
+            }, ensure_ascii=False)
+            self.state_cache = (key, state)
+            return state
 
     def latest(self):
         return self.clips[-1]["t"] if self.clips else ""

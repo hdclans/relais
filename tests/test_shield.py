@@ -98,7 +98,7 @@ class ShieldTest(Shielded, ServerTestCase):
         with live:
             status, body, _ = self.request("GET", "/events")
             self.assertEqual(status, 200)
-            self.assertIn(f"retry: {STREAM_RETRY_MS}".encode(), body)
+            self.assertIn(f"retry: {STREAM_RETRY_MS}\nevent: once\n".encode(), body)
 
     def test_connections_per_address(self):
         self.shield.max_connections = 2

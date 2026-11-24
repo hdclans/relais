@@ -77,6 +77,7 @@ class ServerTestCase(unittest.TestCase):
         for entry in self.store.deleted.iterdir():
             entry.unlink()
         self.store.bin.clear()
+        self.store.notify()  # tests edit the store directly: drop the shared state built before
 
     def request(self, method, path, body=None, headers=None, browser=True):
         """`browser`: send the cookie a browser holds after passing the check."""

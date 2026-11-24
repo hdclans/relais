@@ -94,6 +94,7 @@ class BinTest(ServerTestCase):
         (self.store.deleted / file_token).replace(self.store.deleted / stale)
         command, _ = self.store.bin[clip_token]
         self.store.bin[clip_token] = (command, time.time() - UNDO_WINDOW - 5)
+        self.store.notify()
         self.assertEqual(self.bin(), [])
         for token in (stale, clip_token):
             self.assertEqual(self.undo(token)[0], 410)
