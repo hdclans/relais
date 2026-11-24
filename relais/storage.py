@@ -17,6 +17,7 @@ shared content changed, so open pages update.
 
 import contextlib
 import json
+import os
 import threading
 import time
 from pathlib import Path
@@ -26,6 +27,7 @@ MAX_CLIPS = 200           # commands kept on disk, in the list and in the bin
 API_CLIPS = 30            # commands sent to the UI
 API_BIN = 50              # bin entries sent to the UI
 UNDO_WINDOW = 600         # seconds a deleted command or file stays in the bin
+MAX_NAME = 200            # bytes of a file name: room left for " (n)" and the bin prefix within 255
 
 
 class Gone(Exception):
@@ -39,9 +41,29 @@ class StorageFull(Exception):
 
 
 def safe_name(name):
-    """Reduce a client-supplied file name to a plain name inside files/."""
+    """Reduce a client-supplied file name to a plain name inside files/: no folder, no control
+    character (a NUL makes the file system calls fail), at most MAX_NAME bytes."""
+    name = "".join(c for c in name if c >= " " and c != "\x7f")
     name = Path(name.replace("\\", "/")).name.strip()
-    return name if name not in ("", ".", "..") else "file"
+    return shorten(name) if name not in ("", ".", "..") else "file"
+
+
+def shorten(name):
+    """Cut a long name to MAX_NAME bytes of UTF-8, keeping a short extension."""
+    if len(name.encode()) <= MAX_NAME:
+        return name
+    stem, dot, ext = name.rpartition(".")
+    suffix = (dot + ext) if stem and len((dot + ext).encode()) <= 16 else ""
+    room = MAX_NAME - len(suffix.encode())
+    return name[:len(name) - len(suffix)].encode()[:room].decode("utf-8", "ignore").rstrip() + suffix
+
+
+def valid_clip(clip):
+    return isinstance(clip, dict) and isinstance(clip.get("t"), str)
+
+
+def number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def unique_path(folder, name):
@@ -107,24 +129,32 @@ class Store:
 
     # -- reading ---------------------------------------------------------------
 
-    def load_clips(self):
-        """Read saved commands, tolerating a missing or corrupted file."""
+    @staticmethod
+    def read_json(path):
+        """A saved list, or [] when the file is missing, corrupted or not a list."""
         try:
-            clips = json.loads(self.clips_file.read_text(encoding="utf-8"))
+            value = json.loads(path.read_text(encoding="utf-8"))
         except (FileNotFoundError, ValueError):
             return []
+        return value if isinstance(value, list) else []
+
+    def load_clips(self):
+        """Read saved commands; entries of the wrong shape are dropped, so the server always starts."""
         now = time.time()
+        clips = [clip for clip in self.read_json(self.clips_file) if valid_clip(clip)]
         for i, clip in enumerate(clips):
-            clip.setdefault("id", str(i))
-            clip.setdefault("at", now)
-        return clips
+            clip["id"] = str(clip.get("id", i))
+            if not number(clip.get("at")):
+                clip["at"] = now
+        return clips[-MAX_CLIPS:]
 
     def load_bin(self):
-        try:
-            entries = json.loads(self.bin_file.read_text(encoding="utf-8"))
-            return {token: (clip, at) for token, clip, at in entries}
-        except (FileNotFoundError, ValueError, TypeError):
-            return {}
+        kept = {}
+        for entry in self.read_json(self.bin_file):
+            if (isinstance(entry, list) and len(entry) == 3 and isinstance(entry[0], str)
+                    and entry[0].startswith("clip-") and valid_clip(entry[1]) and number(entry[2])):
+                kept[entry[0]] = (entry[1], entry[2])
+        return kept
 
     def stored_files(self):
         return [f for f in self.files.iterdir() if f.is_file()]
@@ -187,8 +217,12 @@ class Store:
 
     @staticmethod
     def write_json(path, value):
+        """Flushed to disk before it replaces the old file, so a power cut keeps one of the two."""
         tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+        with tmp.open("w", encoding="utf-8") as out:
+            out.write(json.dumps(value, ensure_ascii=False))
+            out.flush()
+            os.fsync(out.fileno())
         tmp.replace(path)
 
     def new_clip(self, text):
@@ -287,11 +321,13 @@ class Store:
     def incoming_path(self):
         return self.incoming / f"{threading.get_ident()}-{time.time_ns()}"
 
-    def publish(self, tmp, name):
-        """Move a complete upload into files/ under a free name; returns its path."""
+    def publish(self, tmp, name, reserved):
+        """Move a complete upload into files/ under a free name and end its reservation, so open
+        pages see the right free space at once; returns its path."""
         with self.lock:
             target = unique_path(self.files, safe_name(name))
             tmp.replace(target)
+            self.reserved -= reserved
         self.notify()
         return target
 

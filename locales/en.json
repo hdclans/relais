@@ -21,6 +21,9 @@
     "check_failed": "check failed, reload the page",
     "cross_site": "request from another site refused",
     "nothing_to_restore": "nothing to restore",
+    "empty_clip": "empty command",
+    "bad_request": "incomplete request",
+    "server_error": "internal server error, try again",
     "verify_status": "Browser check",
     "verify_failed": "The check failed. Reload the page.",
     "verify_noscript": "JavaScript must be enabled to use Relais."

@@ -86,5 +86,5 @@ class Server(ThreadingHTTPServer):
             time.sleep(MAINTENANCE_EVERY)
             try:
                 self.maintain()
-            except OSError as err:
-                print(f"expiry failed: {err}", flush=True)
+            except Exception as err:  # noqa: BLE001  (the thread must survive any error)
+                print(f"expiry failed: {type(err).__name__}: {err}", flush=True)

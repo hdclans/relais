@@ -7,6 +7,7 @@ import urllib.parse
 
 from helpers import ServerTestCase
 
+from relais import server as server_module
 from relais.config import MB
 from relais.handler import STREAM_RETRY_MS
 from relais.storage import MAX_CLIP
@@ -47,6 +48,51 @@ class ContentTest(ServerTestCase):
         self.assertEqual({f["n"] for f in self.state()["files"]}, {name, "rapport été (2).txt"})
         self.request("POST", "/del?file=" + urllib.parse.quote(name))
         self.assertEqual(self.request("GET", "/f/" + urllib.parse.quote(name))[0], 404)
+
+    def test_hostile_file_names(self):
+        status, stored, _ = self.upload("a\x00b.txt", b"x")
+        self.assertEqual((status, stored), (200, b"ab.txt"))
+        status, stored, _ = self.upload("n" * 300 + ".txt", b"x")
+        self.assertEqual(status, 200)
+        self.assertTrue(stored.endswith(b".txt") and len(stored) <= 200)
+        self.assertEqual(self.request("GET", "/f/a%00b.txt")[:2], (200, b"x"))
+        self.assertEqual(self.request("GET", "/f/zz%00.txt")[0], 404)
+        self.assertTrue(self.request("POST", "/del?file=a%00b.txt")[1].endswith(b"-ab.txt"))
+        self.assertEqual(self.request("POST", "/del?file=zz%00.txt")[:2], (200, b""))
+        self.assertEqual(list(self.store.incoming.iterdir()), [])
+
+    def test_failed_upload_leaves_nothing_behind(self):
+        publish = self.store.publish
+        self.store.publish = lambda *args: (_ for _ in ()).throw(RuntimeError("boom"))
+        try:
+            self.assertEqual(self.upload("a.bin", b"x" * 1000)[0], 500)
+        finally:
+            self.store.publish = publish
+        self.assertEqual(list(self.store.incoming.iterdir()), [])
+        self.assertEqual(self.store.reserved, 0)
+        self.assertEqual(self.upload("b.bin", b"x")[0], 200)
+
+    def test_empty_command_and_incomplete_delete_are_refused(self):
+        self.assertEqual(self.request("POST", "/clip", b"")[0], 400)
+        self.assertEqual(self.request("POST", "/clip", b" \n\t")[0], 400)
+        self.assertEqual(self.request("POST", "/del")[0], 400)
+        self.assertEqual(self.state()["clips"], [])
+
+    def test_maintenance_survives_any_error(self):
+        calls = []
+
+        def failing():
+            calls.append(1)
+            raise RuntimeError("boom")
+
+        every, server_module.MAINTENANCE_EVERY = server_module.MAINTENANCE_EVERY, 0.01
+        self.server.maintain = failing
+        try:
+            threading.Thread(target=self.server.maintain_forever, daemon=True).start()
+            self.wait_for(lambda: len(calls) >= 2)
+        finally:
+            server_module.MAINTENANCE_EVERY = every
+            del self.server.maintain
 
     def test_upload_limits(self):
         self.assertEqual(self.upload("big.bin", b"x" * (MB + 1))[0], 413)
