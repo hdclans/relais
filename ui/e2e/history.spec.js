@@ -28,7 +28,13 @@ test("deleted items wait in History: restore, edit then restore, delete for good
   const after = await restore.boundingBox();
   // Restore keeps its place (sub-pixel rounding aside) when the text turns into a field.
   expect(Math.abs(after.x + after.width - before.x - before.width)).toBeLessThanOrEqual(0.5);
+  // An emptied field cannot be restored.
+  await page.locator(".bin-entry.editing textarea").fill("  ");
+  await expect(page.locator(".bin-entry.editing .lbtn-face")).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Control+Enter");
+  await expect(page.locator(".bin-entry.editing")).toHaveCount(1);
   await page.locator(".bin-entry.editing textarea").fill("hostname /fqdn");
+  await expect(page.locator(".bin-entry.editing .lbtn-face")).not.toHaveAttribute("aria-disabled");
   await page.keyboard.press("Control+Enter");
   await expect(page.locator(".bin-entry")).toHaveCount(0);
 

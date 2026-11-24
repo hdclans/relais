@@ -263,6 +263,8 @@ button { font: 500 14px var(--sans); }
 }
 .lbtn-face:hover { background: var(--accent-button-hover); }
 .lbtn-face:focus-visible { outline-offset: 3px; }
+.lbtn--disabled .lbtn-face { opacity: .45; cursor: not-allowed; }
+.lbtn--disabled .lbtn-face:hover { background: var(--accent); }
 .lbtn-face::before {
   content: "";
   position: absolute;

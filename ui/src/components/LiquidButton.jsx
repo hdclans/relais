@@ -90,22 +90,25 @@ function useMagnet(faceRef, wrapRef) {
 
 // Primary action button. `pulse` is a counter: each increment replays the "copied" feedback.
 // `soft`: tinted instead of filled, for actions repeated on every row (the screen keeps one filled button).
-export default function LiquidButton({ children, onClick, small = false, soft = false, pulse = 0, title }) {
+// `disabled`: shown dimmed, ignores clicks and keys.
+export default function LiquidButton({ children, onClick, small = false, soft = false, disabled = false, pulse = 0, title }) {
   const wrap = useRef(null);
   const face = useRef(null);
   useMagnet(face, wrap);
 
-  const classes = ["lbtn", small && "lbtn--sm", soft && "lbtn--soft", pulse && (pulse % 2 ? "pulse-a" : "pulse-b")].filter(Boolean).join(" ");
+  const classes = ["lbtn", small && "lbtn--sm", soft && "lbtn--soft", disabled && "lbtn--disabled", pulse && (pulse % 2 ? "pulse-a" : "pulse-b")].filter(Boolean).join(" ");
+  const press = () => { if (!disabled) onClick?.(); };
   const onKeyDown = e => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      onClick?.();
+      press();
     }
   };
 
   return (
     <span ref={wrap} className={classes}>
-      <span ref={face} className="lbtn-face" role="button" tabIndex={0} title={title} onClick={onClick} onKeyDown={onKeyDown}>
+      <span ref={face} className="lbtn-face" role="button" tabIndex={0} title={title} aria-disabled={disabled || undefined}
+        onClick={press} onKeyDown={onKeyDown}>
         <span className="lbtn-label">{children}</span>
       </span>
     </span>

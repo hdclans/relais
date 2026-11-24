@@ -3,7 +3,7 @@ import GlassPanel from "./GlassPanel.jsx";
 import Icon from "./Icon.jsx";
 import LiquidButton from "./LiquidButton.jsx";
 import { FoldButton, FoldText, useActionsWidth, useFold } from "./Fold.jsx";
-import { formatSize } from "../lib/browser.js";
+import { formatSize, formatTime } from "../lib/browser.js";
 import { t } from "../lib/i18n.js";
 
 const SMALL = "btn-ghost btn-ghost--sm";
@@ -59,7 +59,9 @@ function BinClip({ entry, onRestore, onPurge }) {
   const editing = draft !== null;
   const [foldRef, fold] = useFold(entry.t, !editing);
   const actions = useActionsWidth();
-  const restore = () => onRestore(entry.id, editing ? draft : undefined);
+  // An emptied field cannot be restored: the command would come back unchanged.
+  const blank = editing && !draft.trim();
+  const restore = () => { if (!blank) onRestore(entry.id, editing ? draft : undefined); };
 
   return (
     <div className={["clip", "bin-entry", editing ? "editing" : fold.className].filter(Boolean).join(" ")}>
@@ -74,7 +76,7 @@ function BinClip({ entry, onRestore, onPurge }) {
             }} />
         ) : <FoldText fold={fold} textRef={foldRef}>{entry.t}</FoldText>}
         <div className="clip-actions" ref={actions}>
-          <small className="clip-time">{t("deletedAt", { time: entry.ts })}</small>
+          <small className="clip-time">{t("deletedAt", { time: formatTime(entry.at) })}</small>
           {editing ? (
             <button className={SMALL} onClick={() => setDraft(null)}>{t("cancel")}</button>
           ) : (
@@ -85,7 +87,7 @@ function BinClip({ entry, onRestore, onPurge }) {
               </button>
             </>
           )}
-          <LiquidButton small onClick={restore}>{t("restore")}</LiquidButton>
+          <LiquidButton small disabled={blank} onClick={restore}>{t("restore")}</LiquidButton>
           <button className={SMALL} title={t("purge")} onClick={() => onPurge(entry.id)}>✕</button>
         </div>
       </div>
@@ -100,7 +102,7 @@ function BinFile({ entry, onRestore, onPurge }) {
         <Icon name="file" size={16} />
         <span className="file-text">
           <span className="file-name">{entry.n}</span>
-          <small>{[formatSize(entry.s), t("deletedAt", { time: entry.ts })].join(" · ")}</small>
+          <small>{[formatSize(entry.s), t("deletedAt", { time: formatTime(entry.at) })].join(" · ")}</small>
         </span>
       </span>
       <div className="file-actions">
