@@ -85,7 +85,7 @@ Environment=RELAIS_ALLOW=127.0.0.0/8,192.168.1.0/24
 
 ## Sécurité
 
-Accès limité au réseau local, protégé contre les robots et les abus. Sans HTTPS, ne pas y partager de mots de passe. Conseils de déploiement (VLAN, pare-feu, HTTPS) et détail des protections : [SECURITY.md](SECURITY.md).
+Accès limité au réseau local, protégé contre les robots de passage et les abus. Sans HTTPS, ne pas y partager de mots de passe. Conseils de déploiement (VLAN, pare-feu, HTTPS) et détail des protections : [SECURITY.md](SECURITY.md).
 
 ## Stack
 
