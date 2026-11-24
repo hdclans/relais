@@ -2,6 +2,7 @@
 
 import os
 import threading
+import time
 import unittest
 import urllib.parse
 
@@ -9,7 +10,7 @@ from helpers import ServerTestCase
 
 from relais import server as server_module
 from relais.config import MB
-from relais.handler import STREAM_RETRY_MS
+from relais.handler import STREAM_RETRY_MS, Handler
 from relais.storage import MAX_CLIP
 
 
@@ -175,6 +176,52 @@ class ContentTest(ServerTestCase):
             while b"live" not in received:
                 received += sock.recv(65536)
 
+    def test_state_is_built_once_per_change(self):
+        first = self.store.state_json()
+        self.assertIs(self.store.state_json(), first)
+        self.request("POST", "/clip", b"next")
+        self.assertIsNot(self.store.state_json(), first)
+        self.assertIn('"next"', self.store.state_json())
+
+    def test_static_files_are_revalidated(self):
+        status, body, headers = self.request("GET", "/static/style.css")
+        etag = headers["ETag"]
+        self.assertTrue(body and etag)
+        status, body, headers = self.request("GET", "/static/style.css", headers={"If-None-Match": etag})
+        self.assertEqual((status, body, headers["ETag"]), (304, b"", etag))
+        self.assertEqual(self.request("GET", "/static/style.css", headers={"If-None-Match": '"old"'})[0], 200)
+
+    def test_idle_connections_are_dropped_quickly(self):
+        """A connection that sends no request goes after HEADER_TIMEOUT; a slow body still gets SOCKET_TIMEOUT."""
+        saved, Handler.timeout = Handler.timeout, 0.3
+        try:
+            idle = self.raw_request(b"")
+            with idle:
+                idle.settimeout(3)
+                self.assertEqual(idle.recv(100), b"")
+            slow = self.raw_request(f"POST /clip HTTP/1.1\r\nHost: 127.0.0.1\r\nCookie: {self.cookie}\r\n"
+                                    "Content-Length: 4\r\n\r\n".encode())
+            with slow:
+                time.sleep(0.6)
+                slow.sendall(b"slow")
+                self.assertIn(b" 200 ", slow.recv(100))
+        finally:
+            Handler.timeout = saved
+        self.assertEqual(self.state()["clips"][0]["t"], "slow")
+
+    def test_connections_beyond_the_limit_are_closed(self):
+        saved = self.server.slots
+        self.server.slots = threading.BoundedSemaphore(1)
+        try:
+            holder = self.raw_request(b"")
+            with holder:
+                self.wait_for(lambda: not self.server.slots._value)
+                extra = self.raw_request(b"GET /raw HTTP/1.1\r\n\r\n")
+                with extra:
+                    self.assertEqual(extra.recv(100), b"")
+        finally:
+            self.server.slots = saved
+
     def test_events_when_streams_are_full(self):
         saved = self.server.streams
         self.server.streams = threading.BoundedSemaphore(1)
@@ -185,7 +232,7 @@ class ContentTest(ServerTestCase):
                 status, body, headers = self.request("GET", "/events")
                 self.assertEqual(status, 200)
                 self.assertIn("text/event-stream", headers["Content-Type"])
-                self.assertIn(f"retry: {STREAM_RETRY_MS}".encode(), body)
+                self.assertIn(f"retry: {STREAM_RETRY_MS}\nevent: once\n".encode(), body)
                 self.assertIn(b'data: {"clips"', body)
                 # Actions keep working while streams are full.
                 self.assertEqual(self.request("POST", "/clip", b"busy")[0], 200)
