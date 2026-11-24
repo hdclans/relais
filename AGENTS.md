@@ -6,7 +6,7 @@ The README covers usage and install; this file covers what the code does not say
 ## Layout
 
 - `relais/` — the server package, stdlib only: `config` (RELAIS_* settings), `i18n`, `storage`, `shield`, `check` (browser check), `handler` (routes, HTTP API in its docstring), `server`, `__main__` (`python3 -m relais`).
-- `locales/` — `fr.json` and `en.json`, each with a `server` and a `ui` part; the interface bundle imports them.
+- `locales/` — `fr.json` and `en.json`, each with a `server` and a `ui` part; the interface bundle imports them whole, so a new server text needs a rebuild of `app.js` too.
 - `web/` — what the server serves. `web/static/app.js` is a **build artifact** of `ui/`, committed so the server runs without Node.
 - `ui/` — React source. After any change in `ui/src`, run `npm ci && npm run build` in `ui/` and commit the rebuilt `app.js` with it.
 - `deploy/relais.service` — systemd unit (install path `/opt/relais`, data in `/var/lib/relais`).
@@ -38,7 +38,11 @@ The README covers usage and install; this file covers what the code does not say
 - **Copying files** (`copyKind`, `copyFile` in `ui/src/lib/browser.js`): browsers only hold text and images in the clipboard, images only over https. Text files are decoded by BOM, then UTF-8, then windows-1252; on plain http they go through a hidden textarea and execCommand.
 - **Copy** falls back to `document.execCommand("copy")`: on plain `http://` LAN addresses `navigator.clipboard` is unavailable.
 - **429 and the UI**: `post()` in `ui/src/lib/api.js` waits out `Retry-After` and retries, so a large batch of uploads slows down instead of failing.
-- **Uploads** stream into `data/incoming/` and are moved into `data/files/` when complete; never read a whole file into memory.
+- **Uploads** stream into `data/incoming/` and are moved into `data/files/` when complete; never read a whole file into memory. Whatever fails before the move, `receive_file` removes the temporary file and its reservation.
+- **File names** go through `safe_name` (no folder, no control character, 200 bytes at most) before any file system call; bin files are named and read by `bin_file_name` / `split_bin_file_name` only.
+- **The shared state** (`Store.state_json`) is built once per `(version, reserved)` and reused by every page: a change that skips `notify()` stays invisible. Tests that edit the store directly call `notify()`.
+- **Connections** get `HEADER_TIMEOUT` (10 s) for the request line and headers, then `SOCKET_TIMEOUT` (60 s). The server speaks HTTP/1.0 on purpose: one request per connection, so no idle keep-alive holds a slot.
+- **A stream beyond the limit** gets the state as an `event: once` and is closed; the page reconnects later without showing "Hors ligne".
 - **Content-Security-Policy** on the page forbids inline scripts: keep scripts in files under `web/static/`.
 - **Effects** (Vanta background + glass distortion) start off on software WebGL renderers; `web/static/background.js` owns that switch and exposes `window.relaisEffects`.
 - `web/static/vendor/vanta.rings.min.js` is patched (ring palette). Re-apply the palette after upgrading Vanta.

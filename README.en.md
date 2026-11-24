@@ -86,7 +86,7 @@ Environment=RELAIS_ALLOW=127.0.0.0/8,192.168.1.0/24
 
 ## Security
 
-Access limited to the local network, protected against bots and abuse. Without HTTPS, do not share passwords through it. Deployment advice (VLAN, firewall, HTTPS) and protections in detail: [SECURITY.md](SECURITY.md).
+Access limited to the local network, protected against passing bots and abuse. Without HTTPS, do not share passwords through it. Deployment advice (VLAN, firewall, HTTPS) and protections in detail: [SECURITY.md](SECURITY.md).
 
 ## Stack
 
