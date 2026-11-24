@@ -8,6 +8,7 @@ once it is older than PASS_RENEW. Scripts that do not run the page never get one
 
 import hashlib
 import hmac
+import os
 import secrets
 import threading
 import time
@@ -18,17 +19,27 @@ POW_BUSY = 30             # checks started in a minute that add one bit
 CHALLENGE_TTL = 300       # seconds to solve a check
 PASS_TTL = 30 * 86400     # seconds a passed check is remembered without a visit
 PASS_RENEW = 86400        # a pass older than this is renewed silently on the next visit
+SECRET_BYTES = 32         # signing key length
 
 
 def load_secret(path):
-    """Signing key, kept in the data directory so passes survive restarts."""
+    """Signing key, kept in the data directory so passes survive restarts. A missing, empty or
+    truncated key is replaced: an empty key would let anyone sign a pass."""
     try:
-        return bytes.fromhex(path.read_text().strip())
+        secret = bytes.fromhex(path.read_text().strip())
+        if len(secret) == SECRET_BYTES:
+            return secret
     except (FileNotFoundError, ValueError):
-        secret = secrets.token_bytes(32)
-        path.write_text(secret.hex())
-        path.chmod(0o600)
-        return secret
+        pass
+    secret = secrets.token_bytes(SECRET_BYTES)
+    tmp = path.with_suffix(".tmp")
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as out:
+        os.fchmod(out.fileno(), 0o600)
+        out.write(secret.hex())
+        out.flush()
+        os.fsync(out.fileno())
+    tmp.replace(path)
+    return secret
 
 
 class BrowserCheck:

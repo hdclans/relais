@@ -21,6 +21,7 @@ Every request goes through the shield (relais.shield) unless it comes from loopb
 The handler reaches shared state through its server: config, store, check, shield, texts.
 """
 
+import contextlib
 import ipaddress
 import json
 import os
@@ -121,6 +122,24 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_error(self, fmt, *args):
         self.log(fmt % args)
+
+    def handle_one_request(self):
+        """A safety net: an unexpected error answers 500 and logs one line instead of a traceback."""
+        self.replied = False
+        try:
+            super().handle_one_request()
+        except OSError:  # the client is gone
+            self.close_connection = True
+        except Exception as err:  # noqa: BLE001
+            self.close_connection = True
+            self.log(f"error: {type(err).__name__}: {err}")
+            if not self.replied:
+                with contextlib.suppress(OSError):
+                    self.fail(HTTPStatus.INTERNAL_SERVER_ERROR, self.t("server_error"))
+
+    def send_response(self, *args, **kwargs):
+        self.replied = True
+        super().send_response(*args, **kwargs)
 
     def log(self, action):
         """One line per action with the client address, never contents (journalctl -u relais)."""
@@ -422,21 +441,22 @@ class Handler(BaseHTTPRequestHandler):
     # Actions reply with a text, or with (status, message) when they are refused.
 
     def add_clip(self, query, body):
+        if not body.strip():
+            return HTTPStatus.BAD_REQUEST, self.t("empty_clip")
         self.store.add_clip(body.decode("utf-8", "replace"))
         self.log(f"clip {self.size(len(body))}")
         return "ok"
 
     def delete(self, query, body):
-        """Replies with the undo id, empty when there was nothing to delete."""
-        token = ""
+        """?clip=<id> or ?file=<name>; replies with the undo id, empty when it was already gone."""
         if "clip" in query:
-            token = self.store.delete_clip(query["clip"][0])
             self.log("delete clip")
+            return self.store.delete_clip(query["clip"][0])
         if "file" in query:
             name = query["file"][0]
-            token = self.store.delete_file(name)
             self.log(f"delete file {self.store.file_path(name).name!r}")
-        return token
+            return self.store.delete_file(name)
+        return HTTPStatus.BAD_REQUEST, self.t("bad_request")
 
     def clear(self, query, body):
         self.store.clear()
@@ -511,6 +531,7 @@ class Handler(BaseHTTPRequestHandler):
                              self.t("storage_full", used=self.size(full.used), total=self.size(store.max_storage)))
             return
         tmp = store.incoming_path()
+        target = None
         try:
             with tmp.open("wb") as out:
                 remaining = length
@@ -520,12 +541,13 @@ class Handler(BaseHTTPRequestHandler):
                         raise ConnectionError("upload interrupted")
                     out.write(chunk)
                     remaining -= len(chunk)
-            target = store.publish(tmp, name)
-        except (OSError, ConnectionError):
-            tmp.unlink(missing_ok=True)
+            target = store.publish(tmp, name, length)
+        except (OSError, ConnectionError):  # client gone, disk full
             self.close_connection = True
             return
         finally:
-            store.release(length)
+            if target is None:  # whatever went wrong, nothing stays outside the quota
+                tmp.unlink(missing_ok=True)
+                store.release(length)
         self.log(f"upload {target.name!r} {self.size(length)}")
         self.send(target.name)
