@@ -2,13 +2,14 @@
   <img src="web/static/logo.svg" width="88" alt="Relais">
   <h1>Relais</h1>
   <p><strong>Instant command and file sharing on the internal network.</strong></p>
+  <p>Python standard library only, zero dependencies, no account, no telemetry: nothing is loaded from the Internet.</p>
   <p>
     <img src="https://img.shields.io/badge/version-1.0.0-bb3b77" alt="version 1.0.0">
     <img src="https://img.shields.io/badge/python-3.9%2B-3b3f46" alt="Python 3.9+">
     <img src="https://img.shields.io/badge/license-MIT-3b3f46" alt="MIT license">
   </p>
   <p><a href="README.md">Français</a> · <strong>English</strong></p>
-  <img src="docs/demo.en.gif" alt="Demo: a command is typed, sent and copied, a file is dropped, then the columns are swapped" width="860">
+  <img src="docs/demo.en.avif" alt="Demo: a command is typed, sent and copied, a file is dropped, then the columns are swapped" width="860">
 </div>
 
 ## Why Relais
