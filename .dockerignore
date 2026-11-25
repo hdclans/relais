@@ -1,0 +1,6 @@
+# The image needs the server, its texts and the web files, nothing else.
+*
+!relais/
+!locales/
+!web/
+**/__pycache__

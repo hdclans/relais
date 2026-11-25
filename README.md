@@ -28,7 +28,7 @@
 
 ## Installation
 
-Prérequis : serveur Linux avec Python 3.9 ou plus récent et systemd. Le `python3` de toute distribution maintenue convient, celui de RHEL 9 et de ses dérivés compris.
+Prérequis : serveur Linux avec Python 3.9 ou plus récent et systemd, ou Docker. Le `python3` de toute distribution maintenue convient, celui de RHEL 9 et de ses dérivés compris.
 
 ```bash
 sudo git clone --branch v1.0.0 https://github.com/hdclans/relais.git /opt/relais
@@ -52,6 +52,17 @@ sudo git -C /opt/relais fetch --tags
 sudo git -C /opt/relais checkout v1.0.0
 sudo systemctl restart relais
 ```
+
+**Avec Docker**, à la place du service :
+
+```bash
+git clone --branch v1.0.0 https://github.com/hdclans/relais.git && cd relais
+docker compose up -d
+```
+
+Les réglages vont dans un fichier `.env` à côté de `compose.yaml`, par exemple `RELAIS_LANG=en` ou `RELAIS_HOSTS=relais,relais.lan` : dans le conteneur, le nom de la machine n'est pas celui du serveur, donc les noms tapés dans la barre d'adresse sont à déclarer (les adresses IP marchent toujours). Les données restent dans le volume `relais-data`. Mise à jour : `git checkout <version>` puis `docker compose up -d --build`.
+
+Relais filtre et protège par adresse de poste. Docker classique la transmet ; en mode *rootless* ou avec Podman sans privilèges, tous les postes arrivent sous une même adresse et le bouclier les traiterait ensemble : y préférer le service systemd.
 
 **Essai rapide**, sans installation :
 

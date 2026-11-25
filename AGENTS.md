@@ -10,6 +10,7 @@ The README covers usage and install; this file covers what the code does not say
 - `web/` — what the server serves. `web/static/app.js` is a **build artifact** of `ui/`, committed so the server runs without Node.
 - `ui/` — React source. After any change in `ui/src`, run `npm ci && npm run build` in `ui/` and commit the rebuilt `app.js` with it.
 - `deploy/relais.service` — systemd unit (install path `/opt/relais`, data in `/var/lib/relais`).
+- `Dockerfile`, `compose.yaml` — container image (non-root, data in the `/data` volume, port 789); the `docker` CI job builds and checks it. A new top-level folder the server needs must also be copied in the Dockerfile and allowed in `.dockerignore`.
 - `tests/` — stdlib `unittest` suite that runs a real server on a free port.
 - `ui/e2e/` — Playwright browser tests (two servers, fr and en, started by `ui/playwright.config.js`), with axe accessibility checks. Measure `.lbtn`, not `.lbtn-face`: the face drifts towards the pointer.
 

@@ -1,9 +1,13 @@
-# Monthly update pull requests for the CI actions, the development tools and the interface
-# dependencies. An interface update changes web/static/app.js: rebuild it in the pull request
-# (cd ui && npm ci && npm run build) before merging.
+# Monthly update pull requests for the CI actions, the container base image, the development tools
+# and the interface dependencies. An interface update changes web/static/app.js: rebuild it in the
+# pull request (cd ui && npm ci && npm run build) before merging.
 version: 2
 updates:
   - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker
     directory: /
     schedule:
       interval: monthly

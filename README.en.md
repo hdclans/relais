@@ -28,7 +28,7 @@
 
 ## Installation
 
-Requirements: a Linux server with Python 3.9 or later and systemd. The `python3` of any maintained distribution works, RHEL 9 and its derivatives included.
+Requirements: a Linux server with Python 3.9 or later and systemd, or Docker. The `python3` of any maintained distribution works, RHEL 9 and its derivatives included.
 
 ```bash
 sudo git clone --branch v1.0.0 https://github.com/hdclans/relais.git /opt/relais
@@ -53,6 +53,17 @@ sudo git -C /opt/relais fetch --tags
 sudo git -C /opt/relais checkout v1.0.0
 sudo systemctl restart relais
 ```
+
+**With Docker**, instead of the service:
+
+```bash
+git clone --branch v1.0.0 https://github.com/hdclans/relais.git && cd relais
+docker compose up -d
+```
+
+Settings go in a `.env` file next to `compose.yaml`, for example `RELAIS_LANG=en` or `RELAIS_HOSTS=relais,relais.lan`: inside the container the machine name is not the server's, so the names typed in the address bar must be listed (IP addresses always work). Data stays in the `relais-data` volume. Update: `git checkout <version>`, then `docker compose up -d --build`.
+
+Relais filters and protects by workstation address. Standard Docker passes it through; in *rootless* mode or with unprivileged Podman, every workstation arrives under one address and the shield would treat them as one: prefer the systemd service there.
 
 **Quick try**, without installing:
 
