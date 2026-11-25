@@ -26,6 +26,7 @@ First public release.
 - Optional token for scripts and command-line tools (`RELAIS_TOKEN`, sent as `Authorization: Bearer`).
 - Per-address shield: rate limits far above human use, a 15-minute block after repeated refusals, caps on connections and live pages.
 - Optional HTTPS (TLS 1.2 or later).
+- Docker image and Compose file: unprivileged user, read-only system, no capabilities, health check.
 - Hardened systemd unit: throwaway user, read-only system, no devices or kernel access, system call filter (`systemd-analyze security`: 1.4).
 
 **Quality**

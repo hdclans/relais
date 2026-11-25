@@ -68,3 +68,28 @@ jobs:
       - name: Browser tests (flows, layout from 320 to 1440 px, axe accessibility)
         run: npm run e2e
         working-directory: ui
+
+  docker:
+    runs-on: ubuntu-latest
+    env:
+      RELAIS_TOKEN: ci-token-0123456789abcdef
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and start with Compose, until the health check passes
+        run: docker compose up -d --build --wait --wait-timeout 60
+      - name: Page, token, unprivileged user
+        run: |
+          h="Authorization: Bearer $RELAIS_TOKEN"
+          curl -fsS -o /dev/null http://127.0.0.1:789/
+          curl -fsS -H "$h" --data-binary 'echo bonjour' http://127.0.0.1:789/clip
+          test "$(curl -fsS -H "$h" http://127.0.0.1:789/raw)" = "echo bonjour"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer wrong-token-0123456789' http://127.0.0.1:789/raw)" = 403
+          test "$(docker compose exec relais id -u)" = 10001
+      - name: Data kept across a restart, quick stop
+        run: |
+          docker compose restart
+          docker compose up -d --wait --wait-timeout 60
+          test "$(curl -fsS -H "Authorization: Bearer $RELAIS_TOKEN" http://127.0.0.1:789/raw)" = "echo bonjour"
+          start=$(date +%s); docker compose stop; test $(( $(date +%s) - start )) -lt 5
+      - if: always()
+        run: docker compose logs
