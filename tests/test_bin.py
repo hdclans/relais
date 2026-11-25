@@ -7,7 +7,7 @@ import urllib.parse
 from helpers import ServerTestCase
 
 from relais.config import MB
-from relais.storage import UNDO_WINDOW, Store
+from relais.storage import MAX_CLIPS, UNDO_WINDOW, Store
 
 
 class BinTest(ServerTestCase):
@@ -83,6 +83,48 @@ class BinTest(ServerTestCase):
         self.assertEqual((list(self.store.deleted.iterdir()), self.bin()), ([], []))
         for token in (stale, clip_token):
             self.assertEqual(self.undo(token)[0], 410)
+
+    def test_nothing_comes_back_after_the_window(self):
+        """Between the end of the window and the next expiry run, entries can no longer be restored."""
+        self.upload("late.txt", b"l")
+        self.request("POST", "/clip", b"late")
+        file_token = self.request("POST", "/del?file=late.txt")[1].decode()
+        clip_token = self.request("POST", "/del?clip=" + self.state()["clips"][0]["id"])[1].decode()
+        stale = f"{time.time_ns() - (UNDO_WINDOW + 5) * 10 ** 9}-late.txt"
+        (self.store.deleted / file_token).replace(self.store.deleted / stale)
+        command, _ = self.store.bin[clip_token]
+        self.store.bin[clip_token] = (command, time.time() - UNDO_WINDOW - 5)
+        self.store.notify()
+        self.assertEqual(self.bin(), [])
+        for token in (stale, clip_token):
+            self.assertEqual(self.undo(token)[0], 410)
+            self.assertEqual(self.purge(token)[0], 410)
+        self.assertEqual(self.request("POST", "/undo")[1].decode(), "rien à restaurer")
+        self.assertEqual(self.state()["clips"], [])
+
+    def test_bin_times_are_sent_as_seconds(self):
+        self.upload("t.txt", b"t")
+        self.request("POST", "/clip", b"t")
+        self.request("POST", "/clear")
+        for entry in self.bin():
+            self.assertNotIn("ts", entry)
+            self.assertLess(abs(entry["at"] - time.time()), 60)
+
+    def test_restore_all_never_loses_commands(self):
+        """With the list nearly full, "restore all" brings back what fits and keeps the rest in the bin."""
+        with self.store.lock:
+            for i in range(MAX_CLIPS):
+                self.store.clips.append(self.store.new_clip(f"c{i}"))
+        for clip in list(self.store.clips[-5:]):
+            self.request("POST", "/del?clip=" + clip["id"])
+        for i in range(3):
+            self.request("POST", "/clip", f"new{i}".encode())
+        self.assertEqual(self.request("POST", "/undo")[0], 200)
+        texts = [c["t"] for c in self.store.clips]
+        self.assertEqual(len(texts), MAX_CLIPS)
+        self.assertIn("c199", texts)
+        self.assertNotIn("c195", texts)
+        self.assertEqual(sorted(e["t"] for e in self.bin()), ["c195", "c196", "c197"])
 
     def test_bad_ids(self):
         (self.data / "outside.txt").write_text("x")

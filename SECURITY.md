@@ -21,12 +21,13 @@ Relais is built for a **trusted internal network**: a team shares commands and f
 | Threat | Protection |
 |---|---|
 | Devices outside the allowed networks (guest Wi-Fi, Internet) | `RELAIS_ALLOW`: private ranges by default, best set to the subnets actually used. Anything else gets 403 before any other processing. |
-| Scripts, bots and worms on the network | One-time browser check: a proof of work of about one second, then a signed pass cookie (`HttpOnly`, `SameSite=Lax`, 30 days, renewed while used). Every route except the page, its static files and the check itself needs the pass. |
+| Scanners, worms and bots that do not target Relais | One-time browser check: a proof of work of about one second, then a signed pass cookie (`HttpOnly`, `SameSite=Lax`, 30 days, renewed while used). Every route except the page, its static files and the check itself needs the pass. It slows down untargeted traffic; it is not an authentication (see [Known limitations](#known-limitations)). |
+| Scripts holding a wrong token | `RELAIS_TOKEN` (optional, 16 characters or more) is compared in constant time; a wrong one is refused like any other request and counts towards a block, so it cannot be guessed. A request that carries an `Authorization` header never falls back to the browser pass. |
 | Malicious websites open in a user's browser (CSRF, DNS rebinding, clickjacking) | Origin check on every POST, host-name allowlist, Content-Security-Policy without inline scripts, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`. |
 | Floods, scanners and brute force | Shield, see below. |
 | Path traversal | Uploaded names are reduced to a base name; downloads come from the files folder only; static paths are resolved and checked against their folder. |
 | Malicious files | Served as `application/octet-stream` attachments with `nosniff`: never rendered or executed by Relais. |
-| Disk and memory exhaustion | Per-file and total quotas, reserved when an upload starts; uploads and downloads streamed in 256 KB chunks; content expires after 7 days; connection limits. |
+| Disk and memory exhaustion | Per-file and total quotas, reserved when an upload starts and released on any failure; file names stripped of control characters and capped at 200 bytes; uploads and downloads streamed in 256 KB chunks; content expires after 7 days; connection limits. |
 | Accidental or malicious deletion | Everything deleted, one by one or with "Clear all", waits 10 minutes in the "Historique" ("History") page: it can be restored, or deleted for good. |
 | Eavesdropping on the network | Optional HTTPS (TLS 1.2 or later); the pass cookie is then marked `Secure`. |
 | Compromise of the service | Python standard library only, no shell or code evaluation. The provided systemd unit runs it as a throwaway user (`DynamicUser`) with only `CAP_NET_BIND_SERVICE`, a read-only system (`ProtectSystem=strict`), private data (`UMask=0077`), no devices, no kernel or clock access, network sockets only and a system call filter: `systemd-analyze security relais` rates it 1.4 (OK). |
@@ -43,6 +44,7 @@ Limits apply per client address and sit far above human use. Beyond a rate limit
 | Browser checks | 10 at once, then 1 every 6 seconds |
 | Live pages | 10 (beyond: the page refreshes every 10 seconds) |
 | Connections | 40 |
+| Whole server | 500 connections and 150 live pages; a connection that sends no request within 10 seconds is closed |
 | Block | 30 refused requests within a minute (403, 404, 400, 405, 414, 501; a 429 counts a tenth) block the address for 15 minutes |
 | Browser check difficulty | About 1 second, up to about 4 seconds while many checks are requested |
 
@@ -53,9 +55,11 @@ Loopback addresses are exempt.
 These are accepted trade-offs for an internal tool:
 
 - **No authentication.** Everyone on an allowed network shares one space. Relais is not meant for passwords or secrets.
+- **The token is shared.** Whoever holds `RELAIS_TOKEN` has the access of the page, from allowed networks. Over plain HTTP it can be read on the network: with a token, prefer HTTPS.
 - **Clear-text HTTP by default.** On a network that is not fully trusted, turn on HTTPS with a certificate the workstations trust.
-- **The browser check** stops scanners and simple bots, not a person with a browser on an allowed network. The shield and the 10-minute bin limit what such a person can do.
-- **Limits are per IP address.** Clients behind one NAT share them. Addresses cannot be spoofed over TCP.
+- **The browser check** stops scanners and simple bots, not a person with a browser on an allowed network, nor a script written for Relais: such a script solves it in a fraction of a second and gets a 30-day pass. The shield and the 10-minute bin limit what either can do. Command-line tools (`curl`, PowerShell) have access only through `RELAIS_TOKEN`, when it is set.
+- **Limits are per IP address.** Clients behind one NAT share them. Addresses cannot be spoofed over TCP, but an IPv6 workstation can hold many addresses: allow only the IPv6 prefixes you need, or none.
+- **`private` is broad.** It includes `100.64.0.0/10`, used by VPNs such as Tailscale and by carrier-grade NAT. On a server that sees operator addresses, list the real subnets in `RELAIS_ALLOW`.
 - **Disk use** can reach about twice `RELAIS_MAX_STORAGE` for up to 10 minutes: shared files and the bin are each capped at the quota. Restoring never brings shared files above the quota.
 - **Delete for good** removes an entry from Relais at once; the disk blocks are not overwritten.
 - **Logs** hold one line per action with the client address, file names and sizes, never contents (`journalctl -u relais`).
@@ -82,3 +86,5 @@ The address becomes `https://<server-name>:789`. A self-signed certificate raise
 5. **HTTPS:** recommended as soon as workstations connect over Wi-Fi, with a certificate from the internal certificate authority for that DNS name (see [HTTPS](#https)).
 6. **Service:** run Relais with the provided unit `deploy/relais.service`: unprivileged, read-only system, private data.
 7. **Updates:** install a release tag and update tag by tag.
+8. **No reverse proxy on the same machine:** every client would then come from `127.0.0.1`, which the network allowlist accepts and the shield exempts. A proxy that rewrites `Host` also makes every action fail the origin check. Relais serves HTTPS itself: a proxy is not needed.
+9. **Backup:** everything lives in the data directory (`/var/lib/relais`): `clips.json` and `deleted.json` are replaced atomically, so a copy at any time is consistent. `secret` only keeps browser passes valid: without it, each browser passes the one-second check again.

@@ -3,9 +3,29 @@
 // Effects = animated rings + glass distortion. They start off on machines without
 // hardware graphics (software WebGL renderer) or when the OS asks for reduced motion.
 // The user's choice is remembered per browser and exposed to the UI as window.relaisEffects.
+// three.js and Vanta (about 680 KB) are only downloaded once effects are on.
 (function () {
   const STORAGE_KEY = "relais-effects";
+  const LIBRARIES = ["/static/vendor/three.min.js", "/static/vendor/vanta.rings.min.js"];
   let effect = null;
+  let wanted = false;
+  let loading = null;
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+
+  // In order: Vanta needs three.js. A failed download leaves the page without effects.
+  function loadLibraries() {
+    if (!loading) loading = LIBRARIES.reduce((chain, src) => chain.then(() => loadScript(src)), Promise.resolve());
+    return loading;
+  }
 
   function softwareRendering() {
     try {
@@ -19,7 +39,7 @@
     }
   }
 
-  function apply(on) {
+  function render(on) {
     if (effect) {
       effect.destroy();
       effect = null;
@@ -45,7 +65,13 @@
       }
     }
     document.documentElement.classList.toggle("lite", !effect);
-    return !!effect;
+  }
+
+  // Effects show once the libraries are in; the page stays in its light look until then.
+  function apply(on) {
+    wanted = on;
+    if (!on) return render(false);
+    loadLibraries().then(() => { if (wanted) render(true); }, () => render(false));
   }
 
   function readPreference() {
@@ -58,16 +84,17 @@
 
   const saved = readPreference();
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.documentElement.classList.add("lite");
   apply(saved ? saved === "on" : !reducedMotion && !softwareRendering());
 
   window.relaisEffects = {
-    isOn: () => !!effect,
+    isOn: () => wanted,
     toggle() {
-      const on = apply(!effect);
+      apply(!wanted);
       try {
-        localStorage.setItem(STORAGE_KEY, on ? "on" : "off");
+        localStorage.setItem(STORAGE_KEY, wanted ? "on" : "off");
       } catch {}
-      return on;
+      return wanted;
     },
   };
 })();

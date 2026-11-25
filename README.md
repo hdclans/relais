@@ -2,13 +2,14 @@
   <img src="web/static/logo.svg" width="88" alt="Relais">
   <h1>Relais</h1>
   <p><strong>Partage instantané de commandes et de fichiers sur le réseau interne.</strong></p>
+  <p>Python seul, sans dépendance, sans compte ni télémétrie : rien n'est chargé depuis Internet.</p>
   <p>
     <img src="https://img.shields.io/badge/version-1.0.0-bb3b77" alt="version 1.0.0">
     <img src="https://img.shields.io/badge/python-3.9%2B-3b3f46" alt="Python 3.9+">
     <img src="https://img.shields.io/badge/licence-MIT-3b3f46" alt="Licence MIT">
   </p>
   <p><strong>Français</strong> · <a href="README.en.md">English</a></p>
-  <img src="docs/demo.gif" alt="Démonstration : une commande est saisie, envoyée et copiée, un fichier est déposé, puis les colonnes sont inversées" width="860">
+  <img src="docs/demo.avif" alt="Démonstration : une commande est saisie, envoyée et copiée, un fichier est déposé, puis les colonnes sont inversées" width="860">
 </div>
 
 ## Pourquoi Relais
@@ -28,7 +29,7 @@
 
 ## Installation
 
-Prérequis : serveur Linux avec Python 3.9 ou plus récent et systemd.
+Prérequis : serveur Linux avec Python 3.9 ou plus récent et systemd, ou Docker. Le `python3` de toute distribution maintenue convient, celui de RHEL 9 et de ses dérivés compris.
 
 ```bash
 sudo git clone --branch v1.0.0 https://github.com/hdclans/relais.git /opt/relais
@@ -53,6 +54,17 @@ sudo git -C /opt/relais checkout v1.0.0
 sudo systemctl restart relais
 ```
 
+**Avec Docker**, à la place du service :
+
+```bash
+git clone --branch v1.0.0 https://github.com/hdclans/relais.git && cd relais
+docker compose up -d
+```
+
+Les réglages vont dans un fichier `.env` à côté de `compose.yaml`, par exemple `RELAIS_LANG=en` ou `RELAIS_HOSTS=relais,relais.lan` : dans le conteneur, le nom de la machine n'est pas celui du serveur, donc les noms tapés dans la barre d'adresse sont à déclarer (les adresses IP marchent toujours). Les données restent dans le volume `relais-data`. Mise à jour : `git checkout <version>` puis `docker compose up -d --build`.
+
+Relais filtre et protège par adresse de poste. Docker classique la transmet ; en mode *rootless* ou avec Podman sans privilèges, tous les postes arrivent sous une même adresse et le bouclier les traiterait ensemble : y préférer le service systemd.
+
 **Essai rapide**, sans installation :
 
 ```bash
@@ -75,6 +87,7 @@ RELAIS_PORT=8080 python3 -m relais
 | `RELAIS_LANG` | `fr` | Langue de l'interface : `fr` ou `en` |
 | `RELAIS_TLS_CERT` | | Certificat PEM : active le HTTPS ([mise en place](SECURITY.md#https)) |
 | `RELAIS_TLS_KEY` | | Clé privée PEM, si elle n'est pas dans le certificat |
+| `RELAIS_TOKEN` | | Jeton facultatif pour les scripts, 16 caractères au moins ([usage](#en-ligne-de-commande)) |
 
 Avec le service, les réglages s'ajoutent par `sudo systemctl edit relais`, puis `sudo systemctl restart relais` :
 
@@ -83,9 +96,39 @@ Avec le service, les réglages s'ajoutent par `sudo systemctl edit relais`, puis
 Environment=RELAIS_ALLOW=127.0.0.0/8,192.168.1.0/24
 ```
 
+## En ligne de commande
+
+Pour un script ou un poste sans navigateur (PC fraîchement installé, serveur), Relais accepte un jeton à la place de la vérification du navigateur. Il est facultatif : sans lui, rien ne change. Le générer une fois, par exemple avec `openssl rand -hex 16`, puis l'ajouter par `sudo systemctl edit relais` :
+
+```ini
+[Service]
+Environment=RELAIS_TOKEN=<jeton>
+```
+
+PowerShell :
+
+```powershell
+$h = @{ Authorization = "Bearer <jeton>" }
+irm http://relais:789/raw -Headers $h                                   # dernière commande
+irm http://relais:789/clip -Method Post -Headers $h -Body "Get-Disk" -ContentType "text/plain; charset=utf-8"
+irm "http://relais:789/up?name=rapport.txt" -Method Post -Headers $h -InFile .\rapport.txt
+irm http://relais:789/f/rapport.txt -Headers $h -OutFile rapport.txt
+```
+
+curl :
+
+```bash
+curl -H "Authorization: Bearer <jeton>" http://relais:789/raw
+curl -H "Authorization: Bearer <jeton>" --data-binary @script.sh http://relais:789/clip
+curl -H "Authorization: Bearer <jeton>" --data-binary @rapport.txt "http://relais:789/up?name=rapport.txt"
+curl -H "Authorization: Bearer <jeton>" -O http://relais:789/f/rapport.txt
+```
+
+Le jeton donne le même accès que la page, depuis les réseaux autorisés seulement. Le garder hors des scripts partagés ; pour le changer, modifier la variable puis `sudo systemctl restart relais`. Sans HTTPS, il circule en clair.
+
 ## Sécurité
 
-Accès limité au réseau local, protégé contre les robots et les abus. Sans HTTPS, ne pas y partager de mots de passe. Conseils de déploiement (VLAN, pare-feu, HTTPS) et détail des protections : [SECURITY.md](SECURITY.md).
+Accès limité au réseau local, protégé contre les robots de passage et les abus. Sans HTTPS, ne pas y partager de mots de passe. Conseils de déploiement (VLAN, pare-feu, HTTPS) et détail des protections : [SECURITY.md](SECURITY.md).
 
 ## Stack
 

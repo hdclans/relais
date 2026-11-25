@@ -16,11 +16,14 @@
     POST /purge?deleted=<id>  delete one bin entry for good
     POST /verify              {"challenge", "nonce"}: pass the browser check, sets the pass cookie
 
-Every route except /, /static and /verify needs the pass cookie (relais.check).
+Every route except /, /static and /verify needs the pass cookie (relais.check), or, for scripts,
+"Authorization: Bearer <RELAIS_TOKEN>" when a token is set.
 Every request goes through the shield (relais.shield) unless it comes from loopback.
 The handler reaches shared state through its server: config, store, check, shield, texts.
 """
 
+import contextlib
+import hmac
 import ipaddress
 import json
 import os
@@ -41,6 +44,7 @@ STATIC = (WEB / "static").resolve()
 CHUNK = 256 * 1024
 DRAIN_LIMIT = 16 * 1024 * 1024  # refused bodies up to this size are read so the client gets the reply
 SOCKET_TIMEOUT = 60             # seconds of client silence before a connection is dropped
+HEADER_TIMEOUT = 10             # the same while the request line and headers come in, so idle connections go quickly
 HANDSHAKE_TIMEOUT = 10          # seconds a client gets to finish the TLS handshake
 STREAM_RETRY_MS = 10000         # when streams are full, a page reloads the state this often
 
@@ -69,8 +73,11 @@ def minutes(seconds):
 
 
 class Handler(BaseHTTPRequestHandler):
+    """One request per connection (HTTP/1.0, the http.server default): an idle connection never
+    holds one of the server's slots, and every reply ends by closing it."""
+
     server_version = f"Relais/{__version__}"
-    timeout = SOCKET_TIMEOUT
+    timeout = HEADER_TIMEOUT   # until the headers are in (parse_request), then SOCKET_TIMEOUT
 
     def setup(self):
         super().setup()
@@ -121,6 +128,30 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_error(self, fmt, *args):
         self.log(fmt % args)
+
+    def handle_one_request(self):
+        """A safety net: an unexpected error answers 500 and logs one line instead of a traceback."""
+        self.replied = False
+        try:
+            super().handle_one_request()
+        except OSError:  # the client is gone
+            pass
+        except Exception as err:  # noqa: BLE001
+            self.log(f"error: {type(err).__name__}: {err}")
+            if not self.replied:
+                with contextlib.suppress(OSError):
+                    self.fail(HTTPStatus.INTERNAL_SERVER_ERROR, self.t("server_error"))
+
+    def parse_request(self):
+        """Headers are in: a body or a live stream may now take its time."""
+        if not super().parse_request():
+            return False
+        self.connection.settimeout(SOCKET_TIMEOUT)
+        return True
+
+    def send_response(self, *args, **kwargs):
+        self.replied = True
+        super().send_response(*args, **kwargs)
 
     def log(self, action):
         """One line per action with the client address, never contents (journalctl -u relais)."""
@@ -199,8 +230,6 @@ class Handler(BaseHTTPRequestHandler):
                 if not chunk:
                     break
                 length -= len(chunk)
-        else:
-            self.close_connection = True
         self.fail(status, message, headers)
 
     def read_body(self, limit):
@@ -258,6 +287,13 @@ class Handler(BaseHTTPRequestHandler):
         cookie = SimpleCookie(self.headers.get("Cookie") or "").get("relais_pass")
         return None if cookie is None else self.check.pass_age(cookie.value)
 
+    def token_matches(self, header):
+        """True for "Bearer <RELAIS_TOKEN>"; never when no token is set."""
+        token = self.server.config.token
+        scheme, _, value = header.strip().partition(" ")
+        return bool(token) and scheme.lower() == "bearer" and hmac.compare_digest(
+            value.strip().encode(), token.encode())
+
     def shield_allows(self):
         if not self.shielded:
             return True
@@ -275,6 +311,13 @@ class Handler(BaseHTTPRequestHandler):
             return False
         if path.startswith("/static/") or path == "/verify":
             return True
+        authorization = self.headers.get("Authorization")
+        if authorization is not None:  # a script: the token replaces the browser check
+            if self.token_matches(authorization):
+                return True
+            self.log("refused: wrong token")
+            self.fail(HTTPStatus.FORBIDDEN, self.t("token_refused"))
+            return False
         age = self.pass_age()
         if age is not None:
             self.renew_pass = age > PASS_RENEW
@@ -312,12 +355,22 @@ class Handler(BaseHTTPRequestHandler):
             self.fail(HTTPStatus.NOT_FOUND, self.t("not_found"))
 
     def send_static(self, name):
+        """Assets are revalidated on every load: an unchanged one costs a 304, not its bytes."""
         target = (STATIC / name).resolve()
-        if target.is_relative_to(STATIC) and target.is_file():
-            ctype = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
-            self.send(target.read_bytes(), ctype, cache="no-cache")
-        else:
+        if not (target.is_relative_to(STATIC) and target.is_file()):
             self.fail(HTTPStatus.NOT_FOUND, self.t("not_found"))
+            return
+        st = target.stat()
+        etag = f'"{st.st_mtime_ns:x}-{st.st_size:x}"'
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(HTTPStatus.NOT_MODIFIED)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "no-cache")
+            self.send_common_headers()
+            self.end_headers()
+            return
+        ctype = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
+        self.send(target.read_bytes(), ctype, cache="no-cache", headers=[("ETag", etag)])
 
     def send_file(self, target):
         try:
@@ -354,9 +407,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_state_once(self):
         """Too many live pages: send the state once and let the browser come back later,
-        so the page keeps working (more slowly) and actions keep their connections."""
-        self.close_connection = True
-        self.send(f"retry: {STREAM_RETRY_MS}\ndata: {self.store.state_json()}\n\n",
+        so the page keeps working (more slowly) and actions keep their connections. The "once"
+        event tells the page that the end of this stream is expected, not a lost server."""
+        self.send(f"retry: {STREAM_RETRY_MS}\nevent: once\ndata: {self.store.state_json()}\n\n",
                   "text/event-stream; charset=utf-8")
 
     def push_events(self):
@@ -366,7 +419,6 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Accel-Buffering", "no")
         self.send_common_headers()
         self.end_headers()
-        self.close_connection = True
         seen = None
         try:
             self.wfile.write(b"retry: 2000\n\n")
@@ -422,21 +474,22 @@ class Handler(BaseHTTPRequestHandler):
     # Actions reply with a text, or with (status, message) when they are refused.
 
     def add_clip(self, query, body):
+        if not body.strip():
+            return HTTPStatus.BAD_REQUEST, self.t("empty_clip")
         self.store.add_clip(body.decode("utf-8", "replace"))
         self.log(f"clip {self.size(len(body))}")
         return "ok"
 
     def delete(self, query, body):
-        """Replies with the undo id, empty when there was nothing to delete."""
-        token = ""
+        """?clip=<id> or ?file=<name>; replies with the undo id, empty when it was already gone."""
         if "clip" in query:
-            token = self.store.delete_clip(query["clip"][0])
             self.log("delete clip")
+            return self.store.delete_clip(query["clip"][0])
         if "file" in query:
             name = query["file"][0]
-            token = self.store.delete_file(name)
             self.log(f"delete file {self.store.file_path(name).name!r}")
-        return token
+            return self.store.delete_file(name)
+        return HTTPStatus.BAD_REQUEST, self.t("bad_request")
 
     def clear(self, query, body):
         self.store.clear()
@@ -511,6 +564,7 @@ class Handler(BaseHTTPRequestHandler):
                              self.t("storage_full", used=self.size(full.used), total=self.size(store.max_storage)))
             return
         tmp = store.incoming_path()
+        target = None
         try:
             with tmp.open("wb") as out:
                 remaining = length
@@ -520,12 +574,12 @@ class Handler(BaseHTTPRequestHandler):
                         raise ConnectionError("upload interrupted")
                     out.write(chunk)
                     remaining -= len(chunk)
-            target = store.publish(tmp, name)
-        except (OSError, ConnectionError):
-            tmp.unlink(missing_ok=True)
-            self.close_connection = True
+            target = store.publish(tmp, name, length)
+        except (OSError, ConnectionError):  # client gone, disk full
             return
         finally:
-            store.release(length)
+            if target is None:  # whatever went wrong, nothing stays outside the quota
+                tmp.unlink(missing_ok=True)
+                store.release(length)
         self.log(f"upload {target.name!r} {self.size(length)}")
         self.send(target.name)

@@ -32,10 +32,10 @@ test("long commands are folded to one line until opened", async ({ page }) => {
 test("older commands keep their text clear of the buttons", async ({ page }) => {
   await send(page, "robocopy C:\\Users\\Public\\Documents \\\\serveur\\partage\\sauvegarde /E /Z /R:2 /W:5 /LOG:C:\\temp\\log.txt");
   await send(page, "hostname");
-  const overlap = await page.$$eval(".clip", clips => clips.some(clip => {
+  // The right padding (--actions) is set by a ResizeObserver after render: poll instead of measuring once.
+  await expect.poll(() => page.$$eval(".clip", clips => clips.some(clip => {
     const text = clip.querySelector(".one-line").getBoundingClientRect();
     const actions = clip.querySelector(".clip-actions").getBoundingClientRect();
     return text.right > actions.left + 1 && text.bottom > actions.top;
-  }));
-  expect(overlap).toBe(false);
+  }))).toBe(false);
 });

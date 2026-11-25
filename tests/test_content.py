@@ -1,14 +1,22 @@
 """Sharing commands and files, downloads, quotas and live updates."""
 
+import dataclasses
 import os
+import shutil
+import socket
+import tempfile
 import threading
+import time
 import unittest
 import urllib.parse
+from pathlib import Path
 
-from helpers import ServerTestCase
+from helpers import ServerTestCase, quiet
 
+from relais import server as server_module
 from relais.config import MB
-from relais.handler import STREAM_RETRY_MS
+from relais.handler import STREAM_RETRY_MS, Handler
+from relais.server import Server
 from relais.storage import MAX_CLIP
 
 
@@ -47,6 +55,51 @@ class ContentTest(ServerTestCase):
         self.assertEqual({f["n"] for f in self.state()["files"]}, {name, "rapport été (2).txt"})
         self.request("POST", "/del?file=" + urllib.parse.quote(name))
         self.assertEqual(self.request("GET", "/f/" + urllib.parse.quote(name))[0], 404)
+
+    def test_hostile_file_names(self):
+        status, stored, _ = self.upload("a\x00b.txt", b"x")
+        self.assertEqual((status, stored), (200, b"ab.txt"))
+        status, stored, _ = self.upload("n" * 300 + ".txt", b"x")
+        self.assertEqual(status, 200)
+        self.assertTrue(stored.endswith(b".txt") and len(stored) <= 200)
+        self.assertEqual(self.request("GET", "/f/a%00b.txt")[:2], (200, b"x"))
+        self.assertEqual(self.request("GET", "/f/zz%00.txt")[0], 404)
+        self.assertTrue(self.request("POST", "/del?file=a%00b.txt")[1].endswith(b"-ab.txt"))
+        self.assertEqual(self.request("POST", "/del?file=zz%00.txt")[:2], (200, b""))
+        self.assertEqual(list(self.store.incoming.iterdir()), [])
+
+    def test_failed_upload_leaves_nothing_behind(self):
+        publish = self.store.publish
+        self.store.publish = lambda *args: (_ for _ in ()).throw(RuntimeError("boom"))
+        try:
+            self.assertEqual(self.upload("a.bin", b"x" * 1000)[0], 500)
+        finally:
+            self.store.publish = publish
+        self.assertEqual(list(self.store.incoming.iterdir()), [])
+        self.assertEqual(self.store.reserved, 0)
+        self.assertEqual(self.upload("b.bin", b"x")[0], 200)
+
+    def test_empty_command_and_incomplete_delete_are_refused(self):
+        self.assertEqual(self.request("POST", "/clip", b"")[0], 400)
+        self.assertEqual(self.request("POST", "/clip", b" \n\t")[0], 400)
+        self.assertEqual(self.request("POST", "/del")[0], 400)
+        self.assertEqual(self.state()["clips"], [])
+
+    def test_maintenance_survives_any_error(self):
+        calls = []
+
+        def failing():
+            calls.append(1)
+            raise RuntimeError("boom")
+
+        every, server_module.MAINTENANCE_EVERY = server_module.MAINTENANCE_EVERY, 0.01
+        self.server.maintain = failing
+        try:
+            threading.Thread(target=self.server.maintain_forever, daemon=True).start()
+            self.wait_for(lambda: len(calls) >= 2)
+        finally:
+            server_module.MAINTENANCE_EVERY = every
+            del self.server.maintain
 
     def test_upload_limits(self):
         self.assertEqual(self.upload("big.bin", b"x" * (MB + 1))[0], 413)
@@ -129,6 +182,57 @@ class ContentTest(ServerTestCase):
             while b"live" not in received:
                 received += sock.recv(65536)
 
+    def test_state_is_built_once_per_change(self):
+        first = self.store.state_json()
+        self.assertIs(self.store.state_json(), first)
+        self.request("POST", "/clip", b"next")
+        self.assertIsNot(self.store.state_json(), first)
+        self.assertIn('"next"', self.store.state_json())
+
+    def test_static_files_are_revalidated(self):
+        status, body, headers = self.request("GET", "/static/style.css")
+        etag = headers["ETag"]
+        self.assertTrue(body and etag)
+        status, body, headers = self.request("GET", "/static/style.css", headers={"If-None-Match": etag})
+        self.assertEqual((status, body, headers["ETag"]), (304, b"", etag))
+        self.assertEqual(self.request("GET", "/static/style.css", headers={"If-None-Match": '"old"'})[0], 200)
+
+    def test_idle_connections_are_dropped_quickly(self):
+        """A connection that sends no request goes after HEADER_TIMEOUT; a slow body still gets SOCKET_TIMEOUT."""
+        saved, Handler.timeout = Handler.timeout, 0.3
+        try:
+            idle = self.raw_request(b"")
+            with idle:
+                idle.settimeout(3)
+                self.assertEqual(idle.recv(100), b"")
+            slow = self.raw_request(f"POST /clip HTTP/1.1\r\nHost: 127.0.0.1\r\nCookie: {self.cookie}\r\n"
+                                    "Content-Length: 4\r\n\r\n".encode())
+            with slow:
+                time.sleep(0.6)
+                slow.sendall(b"slow")
+                self.assertIn(b" 200 ", slow.recv(100))
+        finally:
+            Handler.timeout = saved
+        self.assertEqual(self.state()["clips"][0]["t"], "slow")
+
+    def test_connections_beyond_the_limit_are_closed(self):
+        # A server of its own, limited to one connection from the start: on the shared one,
+        # connections of earlier tests still finishing would free slots at any moment.
+        data = Path(tempfile.mkdtemp(prefix="relais-slots-"))
+        self.addCleanup(shutil.rmtree, data, True)
+        server = quiet(Server(dataclasses.replace(self.config, data=data), ("127.0.0.1", 0)))
+        server.slots = threading.BoundedSemaphore(1)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        holder = socket.create_connection(server.server_address, timeout=5)
+        with holder:
+            self.wait_for(lambda: not server.slots._value)
+            extra = socket.create_connection(server.server_address, timeout=5)
+            with extra:
+                extra.sendall(b"GET /raw HTTP/1.1\r\n\r\n")
+                self.assertEqual(extra.recv(100), b"")
+
     def test_events_when_streams_are_full(self):
         saved = self.server.streams
         self.server.streams = threading.BoundedSemaphore(1)
@@ -139,7 +243,7 @@ class ContentTest(ServerTestCase):
                 status, body, headers = self.request("GET", "/events")
                 self.assertEqual(status, 200)
                 self.assertIn("text/event-stream", headers["Content-Type"])
-                self.assertIn(f"retry: {STREAM_RETRY_MS}".encode(), body)
+                self.assertIn(f"retry: {STREAM_RETRY_MS}\nevent: once\n".encode(), body)
                 self.assertIn(b'data: {"clips"', body)
                 # Actions keep working while streams are full.
                 self.assertEqual(self.request("POST", "/clip", b"busy")[0], 200)

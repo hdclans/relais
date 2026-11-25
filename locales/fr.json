@@ -19,8 +19,12 @@
     "blocked": "accès bloqué temporairement après trop de requêtes refusées, réessayer dans {left}",
     "check_required": "vérification requise : ouvrir Relais dans un navigateur",
     "check_failed": "vérification échouée, recharger la page",
+    "token_refused": "jeton refusé",
     "cross_site": "requête d'un autre site refusée",
     "nothing_to_restore": "rien à restaurer",
+    "empty_clip": "commande vide",
+    "bad_request": "requête incomplète",
+    "server_error": "erreur interne du serveur, réessayer",
     "verify_status": "Vérification navigateur",
     "verify_failed": "La vérification a échoué. Recharger la page.",
     "verify_noscript": "JavaScript doit être activé pour accéder à Relais."

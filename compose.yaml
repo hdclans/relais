@@ -1,0 +1,36 @@
+# Relais with Docker Compose: docker compose up -d
+# Settings go in a .env file next to this one (see the README), for example RELAIS_LANG=en.
+services:
+  relais:
+    build: .
+    image: relais
+    restart: unless-stopped
+    ports:
+      - "789:789"
+    environment:
+      RELAIS_LANG: ${RELAIS_LANG:-fr}
+      RELAIS_ALLOW: ${RELAIS_ALLOW:-private}
+      # Names the server is reached by (IP addresses always work), for example relais,relais.lan
+      RELAIS_HOSTS: ${RELAIS_HOSTS:-}
+      RELAIS_TTL: ${RELAIS_TTL:-168}
+      RELAIS_MAX_UPLOAD: ${RELAIS_MAX_UPLOAD:-200}
+      RELAIS_MAX_STORAGE: ${RELAIS_MAX_STORAGE:-2048}
+      # Optional token for scripts, at least 16 characters (openssl rand -hex 16)
+      RELAIS_TOKEN: ${RELAIS_TOKEN:-}
+    volumes:
+      - relais-data:/data
+    # Port 789 without root; read-only system, no capabilities, bounded resources.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 600
+    mem_limit: 1g
+
+volumes:
+  relais-data:

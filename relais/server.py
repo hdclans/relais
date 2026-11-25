@@ -12,7 +12,7 @@ from .i18n import Texts
 from .shield import Shield
 from .storage import Store
 
-MAX_CONNECTIONS = 200     # simultaneous connections, live UI streams included
+MAX_CONNECTIONS = 500     # simultaneous connections, live UI streams included (a thread each)
 MAX_STREAMS = 150         # live UI streams, so some connections always stay free for actions
 MAINTENANCE_EVERY = 60    # seconds between expiry runs
 
@@ -86,5 +86,5 @@ class Server(ThreadingHTTPServer):
             time.sleep(MAINTENANCE_EVERY)
             try:
                 self.maintain()
-            except OSError as err:
-                print(f"expiry failed: {err}", flush=True)
+            except Exception as err:  # noqa: BLE001  (the thread must survive any error)
+                print(f"expiry failed: {type(err).__name__}: {err}", flush=True)

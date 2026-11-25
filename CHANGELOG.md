@@ -23,10 +23,12 @@ First public release.
 
 - No account: access from allowed networks only (`RELAIS_ALLOW`), host-name allowlist, origin check on every change, strict Content-Security-Policy.
 - One-time automatic browser check (a proof of work of about a second) with a signed pass renewed while used.
+- Optional token for scripts and command-line tools (`RELAIS_TOKEN`, sent as `Authorization: Bearer`).
 - Per-address shield: rate limits far above human use, a 15-minute block after repeated refusals, caps on connections and live pages.
 - Optional HTTPS (TLS 1.2 or later).
+- Docker image and Compose file: unprivileged user, read-only system, no capabilities, health check.
 - Hardened systemd unit: throwaway user, read-only system, no devices or kernel access, system call filter (`systemd-analyze security`: 1.4).
 
 **Quality**
 
-- Python standard library only on the server; 97 unit tests with 97 % coverage, 15 browser tests, ruff and ESLint, all in the CI.
+- Python standard library only on the server; 128 unit tests with 97 % coverage, 15 browser tests, ruff and ESLint, all in the CI.

@@ -7,7 +7,8 @@ from pathlib import Path
 
 import helpers  # noqa: F401  (puts the project on sys.path)
 
-from relais.storage import Store, safe_name, unique_path
+from relais.check import load_secret
+from relais.storage import MAX_NAME, Store, safe_name, unique_path
 
 
 class StorageTest(unittest.TestCase):
@@ -22,6 +23,14 @@ class StorageTest(unittest.TestCase):
         for name, expected in (("a.txt", "a.txt"), ("..\\..\\x.txt", "x.txt"), ("dir/", "dir"),
                                ("  ", "file"), (".", "file"), ("..", "file")):
             self.assertEqual(safe_name(name), expected, name)
+
+    def test_control_characters_and_long_names(self):
+        self.assertEqual(safe_name("a\x00b\n\x7f.txt"), "ab.txt")
+        self.assertEqual(safe_name("\x00"), "file")
+        long = safe_name("é" * 300 + ".log")
+        self.assertTrue(long.endswith("é.log"))
+        self.assertLessEqual(len(long.encode()), MAX_NAME)
+        self.assertLessEqual(len(safe_name("x" * 400).encode()), MAX_NAME)
 
     def test_unique_paths(self):
         (self.data / "a.txt").write_text("")
@@ -39,6 +48,24 @@ class StorageTest(unittest.TestCase):
         self.assertEqual(self.store().clips, [])
         (self.data / "clips.json").write_text('[{"t": "old"}]')
         self.assertEqual(self.store().clips[0]["id"], "0")
+
+    def test_saved_data_of_the_wrong_shape_is_skipped(self):
+        for clips in ('{"t": "x"}', '[1, "x", {"id": 3}, {"t": 5}, {"t": "kept", "at": "soon"}]'):
+            (self.data / "clips.json").write_text(clips)
+            (self.data / "deleted.json").write_text('[["clip-1", {"t": "old"}, 5], ["clip-2", "x", 5], [1, 2], 3]')
+            store = self.store()
+            self.assertEqual([c["t"] for c in store.clips], [] if clips.startswith("{") else ["kept"])
+            self.assertEqual(list(store.bin), ["clip-1"])
+            store.state_json()
+
+    def test_empty_or_truncated_signing_key_is_replaced(self):
+        path = self.data / "secret"
+        for content in ("", "abcd", "zz"):
+            path.write_text(content)
+            secret = load_secret(path)
+            self.assertEqual(len(secret), 32)
+            self.assertEqual(load_secret(path), secret)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
 
     def test_leftover_uploads_are_removed_at_start(self):
         (self.data / "incoming").mkdir()

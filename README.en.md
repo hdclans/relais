@@ -2,13 +2,14 @@
   <img src="web/static/logo.svg" width="88" alt="Relais">
   <h1>Relais</h1>
   <p><strong>Instant command and file sharing on the internal network.</strong></p>
+  <p>Python standard library only, zero dependencies, no account, no telemetry: nothing is loaded from the Internet.</p>
   <p>
     <img src="https://img.shields.io/badge/version-1.0.0-bb3b77" alt="version 1.0.0">
     <img src="https://img.shields.io/badge/python-3.9%2B-3b3f46" alt="Python 3.9+">
     <img src="https://img.shields.io/badge/license-MIT-3b3f46" alt="MIT license">
   </p>
   <p><a href="README.md">Français</a> · <strong>English</strong></p>
-  <img src="docs/demo.en.gif" alt="Demo: a command is typed, sent and copied, a file is dropped, then the columns are swapped" width="860">
+  <img src="docs/demo.en.avif" alt="Demo: a command is typed, sent and copied, a file is dropped, then the columns are swapped" width="860">
 </div>
 
 ## Why Relais
@@ -28,7 +29,7 @@
 
 ## Installation
 
-Requirements: a Linux server with Python 3.9 or later and systemd.
+Requirements: a Linux server with Python 3.9 or later and systemd, or Docker. The `python3` of any maintained distribution works, RHEL 9 and its derivatives included.
 
 ```bash
 sudo git clone --branch v1.0.0 https://github.com/hdclans/relais.git /opt/relais
@@ -54,6 +55,17 @@ sudo git -C /opt/relais checkout v1.0.0
 sudo systemctl restart relais
 ```
 
+**With Docker**, instead of the service:
+
+```bash
+git clone --branch v1.0.0 https://github.com/hdclans/relais.git && cd relais
+docker compose up -d
+```
+
+Settings go in a `.env` file next to `compose.yaml`, for example `RELAIS_LANG=en` or `RELAIS_HOSTS=relais,relais.lan`: inside the container the machine name is not the server's, so the names typed in the address bar must be listed (IP addresses always work). Data stays in the `relais-data` volume. Update: `git checkout <version>`, then `docker compose up -d --build`.
+
+Relais filters and protects by workstation address. Standard Docker passes it through; in *rootless* mode or with unprivileged Podman, every workstation arrives under one address and the shield would treat them as one: prefer the systemd service there.
+
 **Quick try**, without installing:
 
 ```bash
@@ -76,6 +88,7 @@ RELAIS_LANG=en RELAIS_PORT=8080 python3 -m relais
 | `RELAIS_LANG` | `fr` | Interface language: `fr` or `en` |
 | `RELAIS_TLS_CERT` | | PEM certificate: turns on HTTPS ([setup](SECURITY.md#https)) |
 | `RELAIS_TLS_KEY` | | PEM private key, when it is not in the certificate |
+| `RELAIS_TOKEN` | | Optional token for scripts, at least 16 characters ([usage](#command-line)) |
 
 With the service, settings go in `sudo systemctl edit relais`, followed by `sudo systemctl restart relais`:
 
@@ -84,9 +97,39 @@ With the service, settings go in `sudo systemctl edit relais`, followed by `sudo
 Environment=RELAIS_ALLOW=127.0.0.0/8,192.168.1.0/24
 ```
 
+## Command line
+
+For a script or a workstation without a browser (a freshly installed PC, a server), Relais accepts a token in place of the browser check. It is optional: without it, nothing changes. Generate it once, for example with `openssl rand -hex 16`, then add it with `sudo systemctl edit relais`:
+
+```ini
+[Service]
+Environment=RELAIS_TOKEN=<token>
+```
+
+PowerShell:
+
+```powershell
+$h = @{ Authorization = "Bearer <token>" }
+irm http://relais:789/raw -Headers $h                                   # latest command
+irm http://relais:789/clip -Method Post -Headers $h -Body "Get-Disk" -ContentType "text/plain; charset=utf-8"
+irm "http://relais:789/up?name=report.txt" -Method Post -Headers $h -InFile .\report.txt
+irm http://relais:789/f/report.txt -Headers $h -OutFile report.txt
+```
+
+curl:
+
+```bash
+curl -H "Authorization: Bearer <token>" http://relais:789/raw
+curl -H "Authorization: Bearer <token>" --data-binary @script.sh http://relais:789/clip
+curl -H "Authorization: Bearer <token>" --data-binary @report.txt "http://relais:789/up?name=report.txt"
+curl -H "Authorization: Bearer <token>" -O http://relais:789/f/report.txt
+```
+
+The token gives the same access as the page, from allowed networks only. Keep it out of shared scripts; to change it, edit the variable, then `sudo systemctl restart relais`. Without HTTPS it travels in clear.
+
 ## Security
 
-Access limited to the local network, protected against bots and abuse. Without HTTPS, do not share passwords through it. Deployment advice (VLAN, firewall, HTTPS) and protections in detail: [SECURITY.md](SECURITY.md).
+Access limited to the local network, protected against passing bots and abuse. Without HTTPS, do not share passwords through it. Deployment advice (VLAN, firewall, HTTPS) and protections in detail: [SECURITY.md](SECURITY.md).
 
 ## Stack
 

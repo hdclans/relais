@@ -88,14 +88,16 @@ export default function App() {
 
   const upload = async list => {
     const files = [...list];
+    // Checked here too: the server refuses large bodies without reading them. The free space
+    // is counted down along the batch, since the state may not have caught up between files.
+    let { upload: max, free } = state.limits ?? {};
     try {
       for (const [i, file] of files.entries()) {
-        // Checked here too: the server refuses large bodies without reading them.
-        const { upload: max, free } = state.limits ?? {};
         if (max != null && file.size > max) throw new Error(t("tooBig", { name: file.name, max: formatSize(max) }));
         if (free != null && file.size > free) throw new Error(t("storageFull"));
         setUploadStatus(t("uploading", { n: i + 1, total: files.length, name: file.name }));
         await api.uploadFile(file);
+        if (free != null) free -= file.size;
       }
       setUploadStatus("");
     } catch (err) {

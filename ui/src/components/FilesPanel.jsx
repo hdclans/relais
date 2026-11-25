@@ -47,7 +47,7 @@ function FileRow({ file, onDelete, onCopyFailed }) {
         <Icon name="download" size={16} />
         <span className="file-text">
           <span className="file-name">{file.n}</span>
-          <small>{[formatSize(file.s), file.at ? formatTime(file.at) : file.ts].filter(Boolean).join(" · ")}</small>
+          <small>{[formatSize(file.s), formatTime(file.at)].filter(Boolean).join(" · ")}</small>
         </span>
       </a>
       <div className="file-actions">
