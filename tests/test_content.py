@@ -1,16 +1,22 @@
 """Sharing commands and files, downloads, quotas and live updates."""
 
+import dataclasses
 import os
+import shutil
+import socket
+import tempfile
 import threading
 import time
 import unittest
 import urllib.parse
+from pathlib import Path
 
-from helpers import ServerTestCase
+from helpers import ServerTestCase, quiet
 
 from relais import server as server_module
 from relais.config import MB
 from relais.handler import STREAM_RETRY_MS, Handler
+from relais.server import Server
 from relais.storage import MAX_CLIP
 
 
@@ -210,17 +216,22 @@ class ContentTest(ServerTestCase):
         self.assertEqual(self.state()["clips"][0]["t"], "slow")
 
     def test_connections_beyond_the_limit_are_closed(self):
-        saved = self.server.slots
-        self.server.slots = threading.BoundedSemaphore(1)
-        try:
-            holder = self.raw_request(b"")
-            with holder:
-                self.wait_for(lambda: not self.server.slots._value)
-                extra = self.raw_request(b"GET /raw HTTP/1.1\r\n\r\n")
-                with extra:
-                    self.assertEqual(extra.recv(100), b"")
-        finally:
-            self.server.slots = saved
+        # A server of its own, limited to one connection from the start: on the shared one,
+        # connections of earlier tests still finishing would free slots at any moment.
+        data = Path(tempfile.mkdtemp(prefix="relais-slots-"))
+        self.addCleanup(shutil.rmtree, data, True)
+        server = quiet(Server(dataclasses.replace(self.config, data=data), ("127.0.0.1", 0)))
+        server.slots = threading.BoundedSemaphore(1)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        holder = socket.create_connection(server.server_address, timeout=5)
+        with holder:
+            self.wait_for(lambda: not server.slots._value)
+            extra = socket.create_connection(server.server_address, timeout=5)
+            with extra:
+                extra.sendall(b"GET /raw HTTP/1.1\r\n\r\n")
+                self.assertEqual(extra.recv(100), b"")
 
     def test_events_when_streams_are_full(self):
         saved = self.server.streams
