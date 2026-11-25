@@ -2,13 +2,14 @@
   <img src="web/static/logo.svg" width="88" alt="Relais">
   <h1>Relais</h1>
   <p><strong>Partage instantané de commandes et de fichiers sur le réseau interne.</strong></p>
+  <p>Python seul, sans dépendance, sans compte ni télémétrie : rien n'est chargé depuis Internet.</p>
   <p>
     <img src="https://img.shields.io/badge/version-1.0.0-bb3b77" alt="version 1.0.0">
     <img src="https://img.shields.io/badge/python-3.9%2B-3b3f46" alt="Python 3.9+">
     <img src="https://img.shields.io/badge/licence-MIT-3b3f46" alt="Licence MIT">
   </p>
   <p><strong>Français</strong> · <a href="README.en.md">English</a></p>
-  <img src="docs/demo.gif" alt="Démonstration : une commande est saisie, envoyée et copiée, un fichier est déposé, puis les colonnes sont inversées" width="860">
+  <img src="docs/demo.avif" alt="Démonstration : une commande est saisie, envoyée et copiée, un fichier est déposé, puis les colonnes sont inversées" width="860">
 </div>
 
 ## Pourquoi Relais
