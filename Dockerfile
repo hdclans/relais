@@ -1,6 +1,6 @@
 # Relais in a container: the same standard-library server, nothing installed, no build step
 # (the interface bundle web/static/app.js is committed). Start it with: docker compose up -d
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
