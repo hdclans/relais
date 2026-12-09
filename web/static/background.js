@@ -39,6 +39,12 @@
     }
   }
 
+  // The rings are drawn on the page's own background, light or dark (--bg-grouped in style.css).
+  function pageColor() {
+    const value = getComputedStyle(document.documentElement).getPropertyValue("--bg-grouped").trim();
+    return /^#[0-9a-f]{6}$/i.test(value) ? parseInt(value.slice(1), 16) : 0x000000;
+  }
+
   function render(on) {
     if (effect) {
       effect.destroy();
@@ -57,7 +63,7 @@
           minWidth: 200,
           scale,
           scaleMobile: scale,
-          backgroundColor: 0x202428,
+          backgroundColor: pageColor(),
           backgroundAlpha: 1,
         });
       } catch {
@@ -86,6 +92,9 @@
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.documentElement.classList.add("lite");
   apply(saved ? saved === "on" : !reducedMotion && !softwareRendering());
+
+  // Follow a light / dark switch of the system while the page is open.
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (effect) render(true); });
 
   window.relaisEffects = {
     isOn: () => wanted,
