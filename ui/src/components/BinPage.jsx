@@ -1,51 +1,72 @@
 import { useState } from "react";
-import GlassPanel from "./GlassPanel.jsx";
+import Surface from "./Surface.jsx";
+import Button from "./Button.jsx";
 import Icon from "./Icon.jsx";
-import LiquidButton from "./LiquidButton.jsx";
+import Row from "./Row.jsx";
+import { usePresence } from "./usePresence.js";
+import { FileMeta } from "./FilesPanel.jsx";
 import { FoldButton, FoldText, useActionsWidth, useFold } from "./Fold.jsx";
 import { formatSize, formatTime } from "../lib/browser.js";
 import { t } from "../lib/i18n.js";
 
-const SMALL = "btn-ghost btn-ghost--sm";
+const byId = e => e.id;
 
 // Everything deleted in the last 10 minutes, laid out like the main screen: commands on the
-// left, files on the right, the main action (Restore) as the pink button where Copy usually is.
-export default function BinPage({ entries, onBack, onRestore, onRestoreAll, onPurge }) {
+// left, files on the right. Restore is the row's tinted action, where Copy usually is.
+// A restored or purged entry folds away; one deleted from another page meanwhile unfolds.
+export default function BinPage({ entries, animate, onBack, onRestore, onRestoreAll, onPurge }) {
   const clips = entries.filter(e => e.k === "clip");
   const files = entries.filter(e => e.k === "file");
+  const clipRows = usePresence(clips, byId, { animate });
+  const fileRows = usePresence(files, byId, { animate });
   return (
     <>
-      <GlassPanel>
+      <Surface>
         <div className="bin-head">
-          <button className="back" onClick={onBack}>
-            <Icon name="back" size={20} /> {t("back")}
-          </button>
-          <h2 className="bin-title">{t("binTitle")}<span className="timestamp"> · {t("binWindow")}</span></h2>
+          <Button variant="quiet" icon className="back glass glass--interactive" title={t("back")} onClick={onBack}>
+            <Icon name="back" size={22} />
+          </Button>
+          <div>
+            <h2 className="bin-title">{t("binTitle")}</h2>
+            <p className="bin-subtitle">{t("binWindow")}</p>
+          </div>
           {entries.length > 0 && (
-            <button className="btn-ghost restore-all" onClick={onRestoreAll}>
-              <Icon name="history" size={16} /> {t("restoreAll")}
-            </button>
+            <Button variant="gray" className="restore-all" onClick={onRestoreAll}>
+              <Icon name="restore" size={16} /> {t("restoreAll")}
+            </Button>
           )}
         </div>
-      </GlassPanel>
+      </Surface>
       <div className="columns">
         <section className="col-commands">
-          <GlassPanel>
+          <Surface>
             <h3>{t("binCommands")}</h3>
-            {clips.length
-              ? clips.map(e => <BinClip key={e.id} entry={e} onRestore={onRestore} onPurge={onPurge} />)
-              : <small>{t("empty")}</small>}
-          </GlassPanel>
+            {clipRows.length > 0 && (
+              <div className="rows">
+                {clipRows.map(r => (
+                  <Row key={r.key} entry={r}>
+                    <BinClip entry={r.item} ghost={r.phase === "leave"} onRestore={onRestore} onPurge={onPurge} />
+                  </Row>
+                ))}
+              </div>
+            )}
+            {!clips.length && <small className="empty-note">{t("empty")}</small>}
+          </Surface>
         </section>
         <section className="col-files">
-          <GlassPanel>
+          <Surface>
             <h3>{t("filesTitle")}</h3>
-            {files.length ? (
-              <ul className="file-list">
-                {files.map(e => <BinFile key={e.id} entry={e} onRestore={onRestore} onPurge={onPurge} />)}
+            {fileRows.length > 0 && (
+              <ul className="file-list rows">
+                {fileRows.map(r => (
+                  <Row key={r.key} entry={r} as="li" className={r.phase === "leave" ? undefined : "bin-entry bin-file"}>
+                    <BinFile entry={r.item} ghost={r.phase === "leave"} onRestore={onRestore} onPurge={onPurge} />
+                  </Row>
+                ))}
               </ul>
-            ) : <p className="empty"><small>{t("noFiles")}</small></p>}
-          </GlassPanel>
+            )}
+            {!files.length && <p className="empty"><small>{t("noFiles")}</small></p>}
+          </Surface>
         </section>
       </div>
     </>
@@ -54,7 +75,7 @@ export default function BinPage({ entries, onBack, onRestore, onRestoreAll, onPu
 
 // A deleted command. Editing swaps the text for a field of the same size and the pencil for
 // Cancel, so Restore and Delete stay in place; Restore then brings the edited text back as the latest command.
-function BinClip({ entry, onRestore, onPurge }) {
+function BinClip({ entry, ghost, onRestore, onPurge }) {
   const [draft, setDraft] = useState(null);
   const editing = draft !== null;
   const [foldRef, fold] = useFold(entry.t, !editing);
@@ -64,7 +85,7 @@ function BinClip({ entry, onRestore, onPurge }) {
   const restore = () => { if (!blank) onRestore(entry.id, editing ? draft : undefined); };
 
   return (
-    <div className={["clip", "bin-entry", editing ? "editing" : fold.className].filter(Boolean).join(" ")}>
+    <div className={[ghost ? "clip-ghost" : "clip bin-entry", "bin-clip", editing ? "editing" : fold.className].filter(Boolean).join(" ")}>
       <div className="clip-body">
         {editing ? (
           <textarea value={draft} autoFocus spellCheck={false} aria-label={t("edit")}
@@ -78,37 +99,41 @@ function BinClip({ entry, onRestore, onPurge }) {
         <div className="clip-actions" ref={actions}>
           <small className="clip-time">{t("deletedAt", { time: formatTime(entry.at) })}</small>
           {editing ? (
-            <button className={SMALL} onClick={() => setDraft(null)}>{t("cancel")}</button>
+            <Button variant="quiet" small onClick={() => setDraft(null)}>{t("cancel")}</Button>
           ) : (
             <>
-              <FoldButton fold={fold} className={SMALL} />
-              <button className={SMALL + " icon"} title={t("edit")} onClick={() => setDraft(entry.t)}>
-                <Icon name="edit" size={14} />
-              </button>
+              <FoldButton fold={fold} small ghost={ghost} />
+              <Button variant="quiet" small icon ghost={ghost} className="icon" title={t("edit")} onClick={() => setDraft(entry.t)}>
+                <Icon name="edit" size={15} />
+              </Button>
             </>
           )}
-          <LiquidButton small disabled={blank} onClick={restore}>{t("restore")}</LiquidButton>
-          <button className={SMALL} title={t("purge")} onClick={() => onPurge(entry.id)}>✕</button>
+          <Button variant="tinted" small ghost={ghost} disabled={blank} onClick={restore}>{t("restore")}</Button>
+          <Button variant="quiet" small icon destructive ghost={ghost} title={t("purge")} onClick={() => onPurge(entry.id)}>
+            <Icon name="trash" size={15} />
+          </Button>
         </div>
       </div>
     </div>
   );
 }
 
-function BinFile({ entry, onRestore, onPurge }) {
+function BinFile({ entry, ghost, onRestore, onPurge }) {
   return (
-    <li className="bin-entry bin-file">
+    <div className="file-row">
       <span className="bin-file-name">
-        <Icon name="file" size={16} />
+        <Icon name="file" size={18} />
         <span className="file-text">
           <span className="file-name">{entry.n}</span>
-          <small>{[formatSize(entry.s), t("deletedAt", { time: formatTime(entry.at) })].join(" · ")}</small>
+          <FileMeta parts={[formatSize(entry.s), t("deletedAt", { time: formatTime(entry.at) })]} />
         </span>
       </span>
       <div className="file-actions">
-        <LiquidButton small onClick={() => onRestore(entry.id)}>{t("restore")}</LiquidButton>
-        <button className={SMALL} title={t("purge")} onClick={() => onPurge(entry.id)}>✕</button>
+        <Button variant="tinted" small ghost={ghost} onClick={() => onRestore(entry.id)}>{t("restore")}</Button>
+        <Button variant="quiet" small icon destructive ghost={ghost} title={t("purge")} onClick={() => onPurge(entry.id)}>
+          <Icon name="trash" size={15} />
+        </Button>
       </div>
-    </li>
+    </div>
   );
 }

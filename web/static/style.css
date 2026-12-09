@@ -1,4 +1,458 @@
-/* Relais UI styles */
+/* Relais UI styles: tokens, Liquid Glass (functional layer only), components. */
+
+/*
+ * Design tokens (copied from the kit's design-tokens/tokens.css, Relais accent).
+ * iOS / iPadOS 27 language for the web.
+ * Source of truth for every screen. Components never hard-code a color, radius, size or easing.
+ *
+ * Values: Apple system colors and type ramp as published for iOS 26/27 (light and dark),
+ * Liquid Glass recipe rebuilt without refraction (see docs/02-ios27-design-language.md).
+ * Exact values can be re-synced from the "iOS and iPadOS 27" Figma library (docs/06-figma-sync.md).
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* ---------- Accent (one accent only, see skills/ios27-glass-ui) ---------- */
+  /* System blue (#0088ff) carries white text at 3.5:1 only: the fill is tuned to pass WCAG AA (4.7:1),
+     and text in the accent colour uses --accent-text (5.6:1 on white, 8:1 on black in dark). */
+  --accent: #b8336f;          /* Relais framboise: white text 5.6:1 */
+  --accent-text: #a8306a;     /* 5.7:1 on gray-6 */
+  --accent-pressed: color-mix(in oklab, var(--accent) 82%, black);
+  --accent-tint: color-mix(in oklab, var(--accent) 14%, transparent);   /* tinted buttons, selection */
+  --accent-tint-strong: color-mix(in oklab, var(--accent) 24%, transparent);
+  --on-accent: #fff;
+
+  /* ---------- System colors (light) ---------- */
+  --system-red: #ff383c;
+  --system-orange: #ff8d28;
+  --system-yellow: #ffcc00;
+  --system-green: #34c759;
+  --system-mint: #00c8b3;
+  --system-teal: #00c3d0;
+  --system-cyan: #00c0e8;
+  --system-blue: #0088ff;
+  --system-indigo: #6155f5;
+  --system-purple: #cb30e0;
+  --system-pink: #ff2d55;
+  --system-brown: #ac7f5e;
+  --system-gray: #8e8e93;
+  --system-gray-2: #aeaeb2;
+  --system-gray-3: #c7c7cc;
+  --system-gray-4: #d1d1d6;
+  --system-gray-5: #e5e5ea;
+  --system-gray-6: #f2f2f7;
+
+  /* Semantic roles. Red = destructive and errors, green = success, nothing else. */
+  --danger: var(--system-red);          /* fills, icons, large text */
+  --danger-text: #d70015;               /* small red text: 5.4:1 on white (iOS accessible red) */
+  --success: var(--system-green);
+  --warning: var(--system-orange);
+
+  /* ---------- Labels ---------- */
+  --label: #000;
+  /* Apple's secondaryLabel is rgb(60 60 67 / .6), 3.4:1 on white: too low for small web text.
+     The solid value keeps the look and passes 4.5:1 on white and on gray-6. */
+  --label-2: #6b6b70;
+  --label-3: rgb(60 60 67 / .3);
+  --label-4: rgb(60 60 67 / .18);
+  /* Body text that must pass 4.5:1 on every background (label-2 is fine on white, not on gray-6). */
+  --label-2-solid: #6b6b70;
+
+  /* ---------- Backgrounds ---------- */
+  --bg: #fff;                    /* systemBackground */
+  --bg-2: #f2f2f7;               /* secondarySystemBackground */
+  --bg-3: #fff;                  /* tertiarySystemBackground */
+  --bg-grouped: #f2f2f7;         /* systemGroupedBackground */
+  --bg-grouped-2: #fff;          /* cells on grouped background */
+  --bg-grouped-3: #f2f2f7;
+  --bg-elevated: #fff;           /* sheets, popovers in dark mode get lighter, not darker */
+
+  /* ---------- Fills (for controls, thin shapes) ---------- */
+  --fill: rgb(120 120 128 / .20);
+  --fill-2: rgb(120 120 128 / .16);
+  --fill-3: rgb(118 118 128 / .12);
+  --fill-4: rgb(116 116 128 / .08);
+
+  /* ---------- Separators ---------- */
+  --separator: rgb(60 60 67 / .29);
+  --separator-opaque: #c6c6c8;
+
+  /* ---------- Liquid Glass (functional layer only: bars, toolbars, tab bar, sidebars, popovers) ---------- */
+  /* Read from the "iOS and iPadOS 27" kit, Liquid Glass Regular (Tab Bar iPhone > BG), light mode:
+     Glass effect: light 0deg 25 %, refraction 70, depth 30, dispersion 20, frost 6, splay 20.
+     Fills, top to bottom: #F8F8F8 20 %, #444444 60 % plus-lighter, #FFFFFF 25 %, #000000 25 %.
+     That stack lands on #F8F8F8 over white and #868686 over black: rgb(248 248 248) at about 55 %.
+     Edge: 0.5 px #E8E8E8 all round, plus 0.5 px #D0D0D0 slivers left and right. Shadow 0 8 15 #000 2 %.
+     Frost is 6 px in the kit because refraction scrambles the background too; the web has no refraction,
+     so the blur is raised to keep text behind the glass unreadable. */
+  /* --glass-tint is the web twin of the iOS 27 transparency slider: 0 = ultra clear, 1 = fully tinted. */
+  --glass-tint: .55;
+  --glass-base: 248 248 248;                 /* rgb triplet the tint is mixed from */
+  --glass-blur: 16px;
+  --glass-saturate: 180%;
+  --glass-brightness: 1.04;
+  --glass-edge: #e8e8e8;                     /* kit: 0.5 px outline */
+  --glass-edge-side: #d0d0d0;                /* kit: 0.5 px slivers on the left and right edges */
+  --glass-specular: rgb(255 255 255 / .85);  /* iOS 27 brighter specular rim */
+  --glass-specular-low: rgb(255 255 255 / .25);
+  --glass-shadow: 0 8px 15px rgb(0 0 0 / .02);   /* kit value: the glass barely casts a shadow */
+  --glass-clear-dim: rgb(0 0 0 / .35);       /* dimming layer under clear glass over bright media (HIG) */
+
+  /* Standard materials (content layer: grouped cards, sheets backgrounds). Opaque enough to read. */
+  --material-ultrathin: rgb(255 255 255 / .38);
+  --material-thin: rgb(255 255 255 / .58);
+  --material-regular: rgb(246 246 248 / .78);
+  --material-thick: rgb(242 242 246 / .92);
+  --material-blur: 30px;
+
+  /* Scroll edge effect under floating bars */
+  --scroll-edge-soft: linear-gradient(to bottom, rgb(var(--glass-base) / .85), rgb(var(--glass-base) / 0));
+  --scroll-edge-height: 64px;
+
+  /* ---------- Typography ---------- */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", "Inter Display", Inter, "Segoe UI Variable Display", system-ui, sans-serif;
+  --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, Inter, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* iOS Dynamic Type, "Large" (default) size. size / line-height / weight / tracking */
+  --type-large-title: 700 34px/41px var(--font-display);  --track-large-title: .4px;
+  --type-title-1: 700 28px/34px var(--font-display);      --track-title-1: .38px;
+  --type-title-2: 700 22px/28px var(--font-display);      --track-title-2: -.26px;
+  --type-title-3: 600 20px/25px var(--font-display);      --track-title-3: -.45px;
+  --type-headline: 600 17px/22px var(--font-sans);        --track-headline: -.43px;
+  --type-body: 400 17px/22px var(--font-sans);            --track-body: -.43px;
+  --type-callout: 400 16px/21px var(--font-sans);         --track-callout: -.31px;
+  --type-subheadline: 400 15px/20px var(--font-sans);     --track-subheadline: -.23px;
+  --type-footnote: 400 13px/18px var(--font-sans);        --track-footnote: -.08px;
+  --type-caption-1: 400 12px/16px var(--font-sans);       --track-caption-1: 0px;
+  --type-caption-2: 400 11px/13px var(--font-sans);       --track-caption-2: .06px;
+
+  /* Desktop density (pointer: fine, wide screens). iPadOS / macOS scale, used by a daily pro tool. */
+  --type-ui: 400 14px/20px var(--font-sans);              --track-ui: -.15px;
+  --type-ui-strong: 600 14px/20px var(--font-sans);
+  --type-ui-small: 400 12.5px/16px var(--font-sans);
+
+  /* ---------- Spacing (4 pt grid, iOS layout margins 16 / 20) ---------- */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --margin: 16px;                  /* compact width layout margin */
+  --margin-regular: 20px;          /* regular width */
+  --readable-width: 672px;         /* readable content guide */
+
+  /* ---------- Radii (concentric: inner = outer - padding) ---------- */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;               /* controls in a group, list cells corners */
+  --radius-lg: 26px;               /* kit iOS 27: grouped card (Text Field form) radius 26 */
+  --radius-xl: 28px;               /* popovers, menus */
+  --radius-sheet: 38px;            /* kit: Sheet iPhone top corners 38 */
+  --radius-capsule: 999px;         /* buttons, tab bar, toolbars, search fields */
+
+  /* ---------- Control sizes ---------- */
+  --control-sm: 28px;
+  --control-md: 34px;
+  --control-lg: 50px;              /* kit: Button Large 50, Medium 34 */
+  --control-xl: 52px;
+  --hit-min: 44px;                 /* minimum touch target */
+  --tabbar-height: 62px;           /* kit: Tab Bar iPhone glass 360 x 62 */
+  --segmented-height: 32px;        /* kit: Segmented Control Small 32, Large 50 */
+  --sheet-inset: 6px;              /* kit: Sheet iPhone floats 6 px from the screen edges */
+  --radius-sheet-bottom: 58px;     /* kit: sheet bottom corners follow the device corner */
+  --toolbar-height: 48px;
+  --toolbar-item: 44px;            /* kit: Toolbar - Top - iPad, round glass items 44 x 44 */
+  --toolbar-group-gap: 12px;       /* kit: gap between toolbar groups */
+  --navbar-height: 52px;
+  --sidebar-width: 264px;
+  --inspector-width: 340px;
+  --row-height: 52px;              /* kit iOS 27: list Row "Regular" 52, padding 16; "Tall" for two lines */
+  --row-height-dense: 34px;        /* desktop table row */
+
+  /* ---------- Icons ---------- */
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --icon-stroke: 1.75;
+
+  /* ---------- Elevation (content layer uses almost none: hierarchy comes from glass + space) ---------- */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .06);
+  --shadow-2: 0 4px 16px rgb(0 0 0 / .08);
+  --shadow-3: 0 18px 50px rgb(0 0 0 / .18);   /* sheets, popovers, drag lift */
+
+  /* ---------- Motion (SwiftUI springs sampled into CSS linear()) ---------- */
+  --spring-smooth: linear(0.0, 0.029, 0.099, 0.189, 0.285, 0.381, 0.47, 0.552, 0.624, 0.687, 0.741, 0.787, 0.825, 0.857, 0.884, 0.906, 0.924, 0.939, 0.951, 0.96, 0.968, 0.975, 0.98, 0.984, 0.987, 0.99, 0.992, 0.994, 0.995, 0.996, 1);
+  --spring-smooth-duration: 630ms;
+  --spring-snappy: linear(0.0, 0.027, 0.093, 0.182, 0.282, 0.383, 0.48, 0.57, 0.65, 0.721, 0.781, 0.831, 0.872, 0.906, 0.933, 0.954, 0.97, 0.982, 0.99, 0.997, 1.001, 1.004, 1.005, 1.006, 1.006, 1.006, 1.006, 1.005, 1.005, 1.004, 1);
+  --spring-snappy-duration: 475ms;
+  --spring-bouncy: linear(0.0, 0.027, 0.095, 0.189, 0.296, 0.408, 0.517, 0.619, 0.711, 0.79, 0.857, 0.912, 0.956, 0.989, 1.013, 1.029, 1.039, 1.045, 1.046, 1.045, 1.042, 1.037, 1.032, 1.027, 1.022, 1.017, 1.013, 1.01, 1.007, 1.004, 1);
+  --spring-bouncy-duration: 585ms;
+  --spring-glass: linear(0.0, 0.029, 0.1, 0.197, 0.305, 0.415, 0.52, 0.616, 0.702, 0.775, 0.836, 0.886, 0.926, 0.956, 0.979, 0.995, 1.007, 1.014, 1.018, 1.02, 1.02, 1.019, 1.017, 1.015, 1.013, 1.011, 1.009, 1.007, 1.005, 1.004, 1);
+  --spring-glass-duration: 550ms;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --duration-instant: 90ms;        /* hover, press colour */
+  --duration-fast: 160ms;          /* fades, small moves */
+  --duration-base: 240ms;
+  --press-scale: .96;
+
+  /* ---------- Focus ---------- */
+  --focus-ring: 0 0 0 3px color-mix(in oklab, var(--accent) 45%, transparent);
+
+  /* ---------- Layers ---------- */
+  --z-content: 0;
+  --z-sticky: 10;
+  --z-bars: 20;
+  --z-popover: 40;
+  --z-sheet: 50;
+  --z-toast: 60;
+  --z-drag: 70;
+}
+
+/* ---------- Dark appearance ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance="light"]) {
+    --system-red: #ff4245;
+    --system-orange: #ff9230;
+    --system-yellow: #ffd600;
+    --system-green: #30d158;
+    --system-mint: #00dac3;
+    --system-teal: #00d2e0;
+    --system-cyan: #3cd3fe;
+    --system-blue: #0091ff;
+    --system-indigo: #6d7cff;
+    --system-purple: #db34f2;
+    --system-pink: #ff375f;
+    --system-brown: #b78a66;
+    --system-gray: #8e8e93;
+    --system-gray-2: #636366;
+    --system-gray-3: #48484a;
+    --system-gray-4: #3a3a3c;
+    --system-gray-5: #2c2c2e;
+    --system-gray-6: #1c1c1e;
+
+    --accent: #c4447f;        /* white text 4.7:1 */
+    --accent-text: #f08bb5;   /* 7.3:1 on #1c1c1e */
+    --danger-text: #ff6961;
+    --label: #fff;
+    --label-2: rgb(235 235 245 / .6);
+    --label-3: rgb(235 235 245 / .3);
+    --label-4: rgb(235 235 245 / .16);
+    --label-2-solid: #9d9da3;
+
+    --bg: #000;
+    --bg-2: #1c1c1e;
+    --bg-3: #2c2c2e;
+    --bg-grouped: #000;
+    --bg-grouped-2: #1c1c1e;
+    --bg-grouped-3: #2c2c2e;
+    --bg-elevated: #1c1c1e;
+
+    --fill: rgb(120 120 128 / .36);
+    --fill-2: rgb(120 120 128 / .32);
+    --fill-3: rgb(118 118 128 / .24);
+    --fill-4: rgb(118 118 128 / .18);
+
+    --separator: rgb(84 84 88 / .6);
+    --separator-opaque: #38383a;
+
+    /* Kit, dark mode: one fill #999999 17 % in Luminosity, edge 0.5 px #A6A6A6 + side slivers #A6A6A6,
+       shadow 0 8 15 #000 4 %, same Glass effect values as light. Luminosity cannot apply to the backdrop
+       in CSS; a normal 17 % grey gives the same result over neutral content. */
+    --glass-base: 153 153 153;
+    --glass-tint: .17;
+    --glass-edge: #a6a6a6;
+    --glass-edge-side: #a6a6a6;
+    --glass-specular: rgb(255 255 255 / .38);
+    --glass-specular-low: rgb(255 255 255 / .10);
+    --glass-shadow: 0 8px 15px rgb(0 0 0 / .04);
+    --glass-brightness: 1;
+
+    --material-ultrathin: rgb(28 28 30 / .40);
+    --material-thin: rgb(28 28 30 / .60);
+    --material-regular: rgb(30 30 32 / .78);
+    --material-thick: rgb(34 34 36 / .92);
+
+    --shadow-1: 0 1px 2px rgb(0 0 0 / .4);
+    --shadow-2: 0 4px 16px rgb(0 0 0 / .4);
+    --shadow-3: 0 18px 50px rgb(0 0 0 / .6);
+  }
+}
+
+/* Forced appearance, same values as above, for previews and tests. */
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+  --system-red: #ff4245; --system-orange: #ff9230; --system-yellow: #ffd600; --system-green: #30d158;
+  --system-mint: #00dac3; --system-teal: #00d2e0; --system-cyan: #3cd3fe; --system-blue: #0091ff;
+  --system-indigo: #6d7cff; --system-purple: #db34f2; --system-pink: #ff375f; --system-brown: #b78a66;
+  --system-gray-2: #636366; --system-gray-3: #48484a; --system-gray-4: #3a3a3c; --system-gray-5: #2c2c2e; --system-gray-6: #1c1c1e;
+  --accent: #c4447f; --accent-text: #f08bb5; --danger-text: #ff6961; --label: #fff; --label-2: rgb(235 235 245 / .6); --label-3: rgb(235 235 245 / .3); --label-4: rgb(235 235 245 / .16); --label-2-solid: #9d9da3;
+  --bg: #000; --bg-2: #1c1c1e; --bg-3: #2c2c2e; --bg-grouped: #000; --bg-grouped-2: #1c1c1e; --bg-grouped-3: #2c2c2e; --bg-elevated: #1c1c1e;
+  --fill: rgb(120 120 128 / .36); --fill-2: rgb(120 120 128 / .32); --fill-3: rgb(118 118 128 / .24); --fill-4: rgb(118 118 128 / .18);
+  --separator: rgb(84 84 88 / .6); --separator-opaque: #38383a;
+  --glass-base: 153 153 153; --glass-tint: .17; --glass-edge: #a6a6a6; --glass-edge-side: #a6a6a6;
+  --glass-specular: rgb(255 255 255 / .38); --glass-specular-low: rgb(255 255 255 / .10);
+  --glass-shadow: 0 8px 15px rgb(0 0 0 / .04); --glass-brightness: 1;
+  --material-ultrathin: rgb(28 28 30 / .40); --material-thin: rgb(28 28 30 / .60);
+  --material-regular: rgb(30 30 32 / .78); --material-thick: rgb(34 34 36 / .92);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .4); --shadow-2: 0 4px 16px rgb(0 0 0 / .4); --shadow-3: 0 18px 50px rgb(0 0 0 / .6);
+}
+
+/* ---------- Accessibility adaptations (HIG: glass follows Reduce Transparency / Increase Contrast) ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-tint: 1; --glass-blur: 0px; --glass-saturate: 100%; }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --glass-tint: .96;
+    --glass-edge: var(--label);          /* solid outline around glass, like iOS Increase Contrast */
+    --separator: var(--label-3);
+    --label-2: var(--label-2-solid);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --spring-smooth: ease-out; --spring-snappy: ease-out; --spring-bouncy: ease-out; --spring-glass: ease-out;
+    --spring-smooth-duration: 1ms; --spring-snappy-duration: 1ms; --spring-bouncy-duration: 1ms; --spring-glass-duration: 1ms;
+    --duration-instant: 1ms; --duration-fast: 1ms; --duration-base: 1ms; --press-scale: 1;
+  }
+}
+
+/*
+ * Liquid Glass for the web (iOS 27 look, no refraction).
+ *
+ * Layers, bottom to top, as Linear rebuilt it for its own app:
+ *   1. backdrop blur + saturation   (the "diffusion" iOS 27 strengthened)
+ *   2. tint from --glass-base mixed by --glass-tint (the transparency slider)
+ *   3. darkened outer edge          (iOS 27)
+ *   4. specular rim, brighter at the top, painted with a mask so it stays 1px whatever the radius
+ *   5. soft shadow
+ * Refraction is left out on purpose: the web cannot sample pixels behind an element cheaply,
+ * and it hurts legibility in dense screens. SVG displacement filters re-render on every frame:
+ * never use them on anything that sits over moving content.
+ *
+ * Use glass ONLY on the functional layer: tab bar, toolbars, sidebar header, floating buttons,
+ * popovers, menus, sheets grabber area. Content (cards, rows, tables) uses .material-* or plain fills.
+ */
+
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: rgb(var(--glass-base) / var(--glass-tint));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+  /* Edge as in the kit: 0.5 px outline + 0.5 px slivers on the sides, then the faint drop shadow. */
+  box-shadow:
+    0 0 0 .5px var(--glass-edge),
+    1.25px 0 0 -.75px var(--glass-edge-side),
+    -1.25px 0 0 -.75px var(--glass-edge-side),
+    var(--glass-shadow);
+  border-radius: var(--radius-capsule);
+}
+/* Specular rim: a 1px gradient border, strongest on the top edge where the light comes from. */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--glass-specular), var(--glass-specular-low) 38%, transparent 62%, var(--glass-specular-low));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+/* Inner glow that makes the surface read as a lens rather than a flat tint. */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(120% 80% at 50% -10%, rgb(255 255 255 / .18), transparent 60%);
+  pointer-events: none;
+}
+
+/* Clear variant: only over photos, maps, rich media. Add .glass-dim when the media is bright. */
+.glass--clear { --glass-tint: .12; --glass-blur: 6px; }
+.glass--clear.glass-dim { background: var(--glass-clear-dim); }
+
+/* Rounded (not capsule) shapes: popovers, menus, sheets. */
+.glass--rounded { border-radius: var(--radius-xl); }
+
+/* Interactive glass: grows slightly and brightens under the finger (iOS "lift"). */
+.glass--interactive {
+  transition: transform var(--spring-snappy-duration) var(--spring-snappy), background-color var(--duration-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .glass--interactive:hover { background: rgb(var(--glass-base) / calc(var(--glass-tint) + .12)); }
+}
+.glass--interactive:active { transform: scale(1.04); }
+
+/* Fallback where backdrop-filter is missing: opaque enough to read. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: rgb(var(--glass-base) / .94); }
+}
+
+/* ---------- Standard materials: content layer ---------- */
+.material-ultrathin, .material-thin, .material-regular, .material-thick {
+  -webkit-backdrop-filter: blur(var(--material-blur)) saturate(180%);
+  backdrop-filter: blur(var(--material-blur)) saturate(180%);
+}
+.material-ultrathin { background: var(--material-ultrathin); }
+.material-thin { background: var(--material-thin); }
+.material-regular { background: var(--material-regular); }
+.material-thick { background: var(--material-thick); }
+
+/* ---------- Scroll edge effects under floating bars ---------- */
+/* Soft: content fades and blurs as it slides under a floating bar (default on iOS). */
+.scroll-edge {
+  position: sticky;
+  z-index: var(--z-sticky);
+  height: var(--scroll-edge-height);
+  margin-bottom: calc(var(--scroll-edge-height) * -1);
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask: linear-gradient(#000 30%, transparent);
+  mask: linear-gradient(#000 30%, transparent);
+  background: linear-gradient(rgb(var(--glass-base) / .7), rgb(var(--glass-base) / 0));
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+.scroll-edge--top { top: 0; }
+.scroll-edge--bottom {
+  bottom: 0; margin-bottom: 0; margin-top: calc(var(--scroll-edge-height) * -1);
+  -webkit-mask: linear-gradient(transparent, #000 70%);
+  mask: linear-gradient(transparent, #000 70%);
+  background: linear-gradient(rgb(var(--glass-base) / 0), rgb(var(--glass-base) / .7));
+}
+[data-scrolled="true"] > .scroll-edge--top, .scroll-edge.is-on { opacity: 1; }
+
+/* Hard: iOS 27 uniform toolbar. The bar itself turns into a continuous material once content is under it. */
+.bar-uniform { transition: background-color var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out); }
+[data-scrolled="true"] .bar-uniform {
+  background: var(--material-thick);
+  -webkit-backdrop-filter: blur(var(--material-blur)) saturate(180%);
+  backdrop-filter: blur(var(--material-blur)) saturate(180%);
+  box-shadow: 0 .5px 0 var(--separator);
+}
+
+/* ==================================================================================
+ * Relais interface. Every value comes from the tokens above.
+ * Rules kept from AGENTS.md: one filled button per screen area, focus and hover use the accent,
+ * text at 4.5:1 or more, motion on transform and opacity only, --actions from useActionsWidth().
+ * ================================================================================== */
 
 @font-face {
   font-family: Inter;
@@ -14,134 +468,119 @@
 }
 
 :root {
-  --bg: #202428;
-  --line: rgba(255, 255, 255, .09);
-  --text: #ece8ee;
-  --text-2: #d6d1dc;          /* secondary labels: tools, ghost buttons */
-  --muted: #a49fae;
-  --placeholder: #8b8694;     /* 5.3:1 on the fields */
-  --accent: #bb3b77;
-  --accent-hover: #d4508f;
-  --accent-light: #f08bb5;
-  --accent-soft: rgba(187, 59, 119, .22);
-  --accent-button-hover: #c4447f;  /* white text stays above 4.5:1, unlike --accent-hover */
-  --ghost: rgba(255, 255, 255, .08);
-  --ghost-border: rgba(255, 255, 255, .10);
-  --field: rgba(0, 0, 0, .38);
-  --sans: Inter, system-ui, "Segoe UI", sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
   accent-color: var(--accent);
+  /* Relais is a desktop tool first: Inter (bundled, no network) before the system font. */
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+  --panel-radius: var(--radius-lg);
+  /* Motion of Relais (docs/07-transitions-relais.md). Distances only: durations and curves stay the kit's springs. */
+  --motion-shift: 14px;            /* a command sliding between the latest card and the history */
+  --motion-shift-sm: 8px;          /* a new or restored row sliding into its place, a notice leaving */
+  --page-shift: 32px;              /* the "Recently deleted" page pushed in from the side */
+  --leave-scale: .98;              /* a row that leaves shrinks a little while it fades */
 }
 
-* { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
-
-/* Always reserve the scrollbar gutter so the layout never shifts when it appears. */
-html {
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(187, 59, 119, .55) transparent;
-}
-textarea, pre, .file-list { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .2) transparent; }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-  background: rgba(187, 59, 119, .5);
-  border: 3px solid transparent;
-  border-radius: 10px;
-  background-clip: content-box;
-}
-::-webkit-scrollbar-thumb:hover { background: rgba(212, 80, 143, .75); background-clip: content-box; }
+html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; }
+* { scrollbar-width: thin; scrollbar-color: var(--fill) transparent; }
 
 body {
-  font: 15px/1.5 var(--sans);
-  background: var(--bg);
-  color: var(--text);
+  background: var(--bg-grouped);
+  color: var(--label);
+  font: 400 15px/1.45 var(--font-sans);
+  letter-spacing: -.1px;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11";
 }
+button, input, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; cursor: pointer; }
+svg { display: block; flex: none; }
 
-:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
-:focus:not(:focus-visible) { outline: none; }
-::selection { background: rgba(187, 59, 119, .45); color: #fff; }
+:focus { outline: none; }
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+::selection { background: var(--accent-tint-strong); }
 
 #bg { position: fixed; inset: 0; z-index: 0; }
-main { position: relative; z-index: 1; max-width: 1440px; margin: auto; padding: 20px 16px 40px; }
+main { position: relative; z-index: 1; max-width: 1440px; margin: auto; padding: 16px 16px 40px; }
+small { color: var(--label-2); }
+a { color: inherit; text-decoration: none; }
 
-small { color: var(--muted); }
-a { color: var(--accent-light); text-decoration: none; }
-
-/* Header: title | actions | address */
+/* ============ Header: title | tools | address ============ */
 
 header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 12px;
+  min-height: 52px;          /* same height on the main page and the bin page: no jump */
   margin-bottom: 16px;
 }
-h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.2px; }
-h1 span { color: var(--accent-hover); }
+h1 { margin: 0; font: 700 22px/28px var(--font-sans); letter-spacing: -.4px; }
+h1 span { color: var(--accent-text); }
 
-.tools {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 13px;
-  background: rgba(20, 22, 27, .6);
-  border: 1px solid rgba(255, 255, 255, .13);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
-}
+.tools { display: flex; gap: 2px; padding: 4px; }
 .tool {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--text-2);
-  font: 500 14px var(--sans);
-  cursor: pointer;
-  transition: background .15s, color .15s;
+  gap: 7px;
+  height: var(--toolbar-item);     /* kit iOS 27 toolbar items are 44 px */
+  padding: 0 16px;
+  border-radius: var(--radius-capsule);
+  color: var(--label);
+  font: 500 14px/1 var(--font-sans);
+  white-space: nowrap;
+  transition: background-color var(--duration-instant) linear, color var(--duration-instant) linear, transform var(--spring-snappy-duration) var(--spring-snappy);
 }
-.tool:hover { background: rgba(255, 255, 255, .10); color: #fff; }
-.tool[aria-pressed="true"] { background: rgba(255, 255, 255, .06); }
-.tool[aria-pressed="true"] svg { color: var(--accent-hover); }
-.tool.danger:hover { background: var(--accent); }
-.tool { white-space: nowrap; }
-/* Narrow screens: Swap, Effects and Clear all show their icon only (names stay in the
-   tooltips); History keeps its name. The bar stays on one line down to 320 px. */
+.tool svg { color: var(--label-2); }
+@media (hover: hover) { .tool:hover { background: var(--fill-3); } }
+.tool:active { transform: scale(var(--press-scale)); }
+.tool[aria-pressed="true"] { background: var(--accent-tint); }
+.tool[aria-pressed="true"] svg { color: var(--accent-text); }
+@media (hover: hover) { .tool.danger:hover, .tool.danger:hover svg { color: var(--danger-text); background: color-mix(in oklab, var(--danger) 12%, transparent); } }
 @media (max-width: 640px) {
   .tool:not(.tool-history) .tool-label { display: none; }
-  .tool { padding: 8px 12px; }
+  .tool { padding: 0 11px; }
 }
-@media (max-width: 360px) {
-  .tool { padding: 8px 9px; }
-}
+@media (max-width: 360px) { .tool { padding: 0 9px; } }
+
+/* Neutral count: deleted items wait, they do not call for attention. */
 .badge {
-  min-width: 18px; padding: 0 5px; border-radius: 9px;
-  background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 600; line-height: 18px; text-align: center;
+  min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: var(--radius-capsule);
+  background: var(--fill-2); color: var(--label);
+  font: 600 12px/20px var(--font-sans); text-align: center; font-variant-numeric: tabular-nums;
 }
+/* When the count changes, the badge comes back on a bouncy spring (App.jsx sets .pop for one spring). */
+.badge.pop { animation: badge-pop var(--spring-bouncy-duration) var(--spring-bouncy); }
+@keyframes badge-pop { from { transform: scale(.7); } }
 
 .address {
   justify-self: end;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: rgba(0, 0, 0, .25);
-  color: var(--muted);
-  font: 13px var(--mono);
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 32px; padding: 0 12px;
+  border-radius: var(--radius-capsule);
+  background: var(--fill-4);
+  color: var(--label);
+  font: 500 13px/1 var(--font-mono);
+  transition: background-color var(--duration-base) var(--ease-out);
 }
-.address[data-connection="offline"] {
-  color: var(--accent-light);
-  border-color: var(--accent-soft);
-  animation: offline 1.6s ease-in-out infinite;
+@media (hover: hover) { .address:hover { background: var(--fill-2); color: var(--label); } }
+.address-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); transition: background-color var(--duration-base) var(--ease-out); }
+/* "Offline" opens beside the dot instead of pushing the address at once. The -8px margin and the
+   8px padding cancel the flex gap, so the folded label takes no room at all. */
+.address-offline { display: inline-grid; grid-template-columns: 1fr; margin-inline-end: -8px; }
+.address-offline > span { min-width: 0; overflow: hidden; padding-inline-end: 8px; white-space: nowrap; }
+.address-offline[data-phase="enter"] { animation: reveal-x var(--spring-snappy-duration) var(--spring-snappy) both; }
+.address-offline[data-phase="leave"] {
+  grid-template-columns: 0fr; opacity: 0;
+  transition: grid-template-columns var(--spring-smooth-duration) var(--spring-smooth), opacity var(--duration-fast) var(--ease-out);
 }
-@keyframes offline { 50% { opacity: .55; } }
+@keyframes reveal-x { from { grid-template-columns: 0fr; } }
+.address[data-connection="connecting"] .address-dot { background: var(--label-3); }
+.address[data-connection="offline"] { color: var(--label); background: color-mix(in oklab, var(--warning) 18%, transparent); }
+.address[data-connection="offline"] .address-dot { background: var(--warning); }
 
-/* Below 900 px the tool bar no longer fits between the title and the address: it gets its own row. */
 @media (max-width: 900px) {
   header { grid-template-columns: 1fr auto; grid-template-areas: "title address" "tools tools"; }
   h1 { grid-area: title; }
@@ -149,397 +588,330 @@ h1 span { color: var(--accent-hover); }
   .tools { grid-area: tools; justify-self: center; }
 }
 
-/* Layout: commands | files, swappable, single column on narrow screens */
+/* ============ Columns: commands | files, swappable ============ */
 
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  column-gap: 16px;  /* panels carry their own 16 px below, so stacked columns keep the same rhythm */
-  align-items: start;
-}
+.columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 16px; align-items: start; }
 .swapped .columns { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 .swapped .col-commands { order: 2; }
 .col-files { position: sticky; top: 16px; }
-
 @media (max-width: 860px) {
   .columns, .swapped .columns { grid-template-columns: minmax(0, 1fr); }
   .col-files { position: static; }
 }
 
-/* Glass panels (liquid-glass-react)
-   The library renders a floating, centered element made of stacked layers. Here the panel stays
-   in the document flow and every layer is pinned to it, so borders follow size changes instantly.
-   The SVG distortion is disabled on panels: behind an animated background it is re-rendered
-   every frame. Blur, saturation and rim highlights are kept. */
+/* ============ Panels: content layer, no glass (HIG) ============ */
 
-/* Utility classes used internally by liquid-glass-react (normally provided by Tailwind). */
-.relative { position: relative; }
-.cursor-pointer { cursor: pointer; }
-.pointer-events-none { pointer-events: none; }
-.bg-black { background: #000; }
-.opacity-0 { opacity: 0; }
-.opacity-20 { opacity: .2; }
-.opacity-100 { opacity: 1; }
-.mix-blend-overlay { mix-blend-mode: overlay; }
-.text-white { color: #fff; }
-.transition-all { transition: all .15s ease-in-out; }
-
-.panel { position: relative; margin-bottom: 16px; }
-.panel .glass { background: rgba(20, 22, 27, .40); }
-.lite .panel .glass { background: rgba(20, 22, 27, .62); }
-
-.panel > div, .panel > span { transition: none !important; transform: none !important; }
-.panel > div:nth-child(3) { position: relative !important; top: 0 !important; left: 0 !important; }
-.panel > div:not(:nth-child(3)), .panel > span {
-  position: absolute !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
+.panel {
+  margin-bottom: 16px;
+  padding: 18px;
+  border-radius: var(--panel-radius);
+  background: var(--bg-grouped-2);
 }
-.panel .glass { display: flex !important; transition: none !important; }
-.panel .glass > div { flex: 1 1 auto; min-width: 0; }
-.panel .glass__warp { filter: none !important; }
-.panel > span:nth-of-type(1) { opacity: .08 !important; }
-.panel > span:nth-of-type(2) { opacity: .35 !important; }
+/* With the animated background on, panels let it show a little, without a per-frame blur. */
+html:not(.lite) .panel { background: color-mix(in oklab, var(--bg-grouped-2) 88%, transparent); }
 
-.panel-body { font: 15px/1.5 var(--sans); color: var(--text); text-align: left; text-shadow: none; }
-
-/* Section titles: h2 on the main screen, h3 under the History page title. */
 h2.section, h3 {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
   margin: 0 0 12px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
+  font: 600 15px/20px var(--font-sans);
+  letter-spacing: -.2px;
 }
-h2.section .timestamp, h3 .timestamp { font-weight: 400; letter-spacing: 0; text-transform: none; }
+.timestamp { color: var(--label-2); font: 400 13px/18px var(--font-sans); font-variant-numeric: tabular-nums; }
 
-/* Buttons */
+/* ============ Buttons ============ */
 
-button { font: 500 14px var(--sans); }
-
-.btn-ghost {
-  height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--ghost);
-  box-shadow: inset 0 0 0 1px var(--ghost-border);
-  color: var(--text-2);
-  cursor: pointer;
-  transition: background .15s, color .15s, box-shadow .15s;
-}
-.btn-ghost:hover { background: var(--accent-soft); box-shadow: inset 0 0 0 1px rgba(212, 80, 143, .35); color: #fff; }
-.btn-ghost--sm { height: 28px; padding: 0 10px; font-size: 12px; }
-
-/* Primary buttons (Send, Copy): flat accent, a thin glass rim and a soft highlight that follows
-   the pointer. Motion is written to `transform` by useMagnet, so it stays on the compositor. */
-.lbtn { position: relative; display: inline-flex; vertical-align: middle; border-radius: 8px; }
-.lbtn-face {
+.ui-btn {
+  --btn-h: var(--control-md); --btn-px: 12px; --btn-bg: var(--fill-3); --btn-fg: var(--label);   /* kit: Medium 34, padding 12 */
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: 36px;
-  padding: 0 18px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--accent);
-  color: #fff;
-  font: 600 14px/1 var(--sans);
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .22),
-    inset 0 0 0 1px rgba(255, 255, 255, .08),
-    0 1px 3px rgba(0, 0, 0, .3);
-  transition: background .15s;
-  will-change: transform;
-  backface-visibility: hidden;
-  --mx: 50%;
-  --my: 0%;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: var(--btn-h); min-width: var(--btn-h); padding: 0 var(--btn-px);
+  border-radius: var(--radius-capsule);
+  background: var(--btn-bg); color: var(--btn-fg);
+  font: 600 14px/1 var(--font-sans);
+  white-space: nowrap; user-select: none;
+  transition: transform var(--spring-snappy-duration) var(--spring-snappy), background-color var(--duration-instant) linear,
+    color var(--duration-instant) linear, opacity var(--duration-fast) var(--ease-out);
 }
-.lbtn-face:hover { background: var(--accent-button-hover); }
-.lbtn-face:focus-visible { outline-offset: 3px; }
-.lbtn--disabled .lbtn-face { opacity: .45; cursor: not-allowed; }
-.lbtn--disabled .lbtn-face:hover { background: var(--accent); }
-.lbtn-face::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(80px 40px at var(--mx) var(--my), rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 70%);
-  transition: opacity .3s ease;
-}
-.lbtn.near .lbtn-face::before { opacity: 1; }
-.lbtn-label { position: relative; z-index: 1; }
-.lbtn--sm .lbtn-face { height: 28px; padding: 0 12px; font-size: 12.5px; }
-/* Repeated on every row: tinted rather than filled, so the screen keeps a single filled action. */
-.lbtn--soft .lbtn-face {
-  background: rgba(187, 59, 119, .28);
-  color: var(--accent-light);
-  box-shadow: inset 0 0 0 1px rgba(212, 80, 143, .45);
-}
-.lbtn--soft .lbtn-face:hover { background: var(--accent); color: #fff; }
+.ui-btn:active:not([aria-disabled="true"]) { transform: scale(var(--press-scale)); }
+.ui-btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.ui-btn--sm { --btn-h: var(--control-sm); --btn-px: 10px; font-size: 13px; }   /* kit: Small 28, padding 10 */
+.ui-btn--lg { --btn-h: var(--control-lg); --btn-px: 20px; font-size: 16px; }   /* kit: Large 50, padding 20 */
+.ui-btn--icon { width: var(--btn-h); padding: 0; }
+.ui-btn--prominent { --btn-bg: var(--accent); --btn-fg: var(--on-accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22); }
+@media (hover: hover) { .ui-btn--prominent:hover:not([aria-disabled="true"]) { --btn-bg: var(--accent-pressed); } }
+.ui-btn--tinted { --btn-bg: var(--accent-tint); --btn-fg: var(--accent-text); }
+@media (hover: hover) { .ui-btn--tinted:hover:not([aria-disabled="true"]) { --btn-bg: var(--accent-tint-strong); } }
+@media (hover: hover) { .ui-btn--gray:hover:not([aria-disabled="true"]) { --btn-bg: var(--fill-2); } }
+/* Quiet: icon actions repeated on every row (fold, edit, delete). Present, never loud. */
+.ui-btn--quiet { --btn-bg: transparent; --btn-fg: var(--label-2); }
+@media (hover: hover) { .ui-btn--quiet:hover { --btn-bg: var(--fill-3); --btn-fg: var(--label); } }
+@media (hover: hover) { .ui-btn--quiet.destructive:hover { --btn-bg: color-mix(in oklab, var(--danger) 12%, transparent); --btn-fg: var(--danger-text); } }
+.ui-btn--plain { --btn-bg: transparent; --btn-fg: var(--accent-text); --btn-px: 10px; }
+@media (hover: hover) { .ui-btn--plain:hover { --btn-bg: var(--fill-4); } }
+.ui-btn svg { width: 17px; height: 17px; }
+.ui-btn--sm svg { width: 15px; height: 15px; }
 
-/* Copy feedback: a short press, a ring around the button and a flash on the copied command.
-   Two identical animations (a/b) let the same feedback replay on every click. */
-.lbtn.pulse-a { animation: press-a .36s ease-out; }
-.lbtn.pulse-b { animation: press-b .36s ease-out; }
-.lbtn.pulse-a::after, .lbtn.pulse-b::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
+/* Copy feedback: "Copy" cross-fades to a check and "Copied", then back. Both labels share one grid
+   cell, so the button keeps its width. The copied text flashes once (an overlay's opacity). */
+/* Done wins over hover (the pointer is still on the button). The filled button keeps its accent:
+   white on system green would fall under 4.5:1; the check and the label carry the feedback. */
+.ui-btn.is-done, .ui-btn.is-done:hover:not([aria-disabled="true"]) { --btn-bg: color-mix(in oklab, var(--success) 18%, transparent); --btn-fg: var(--label); }
+.ui-btn--prominent.is-done, .ui-btn--prominent.is-done:hover:not([aria-disabled="true"]) { --btn-bg: var(--accent); --btn-fg: var(--on-accent); }
+.ui-btn-swap { display: grid; }
+.ui-btn-face {
+  grid-area: 1 / 1;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  transition: opacity var(--duration-fast) var(--ease-out), transform var(--spring-snappy-duration) var(--spring-snappy);
 }
-.lbtn.pulse-a::after { animation: ring-a .5s ease-out; }
-.lbtn.pulse-b::after { animation: ring-b .5s ease-out; }
-.clip.pulse-a > .clip-body > pre { animation: flash-a .6s ease-out; }
-.clip.pulse-b > .clip-body > pre { animation: flash-b .6s ease-out; }
-
-@keyframes press-a { 40% { transform: scale(.95); } }
-@keyframes press-b { 40% { transform: scale(.95); } }
-@keyframes ring-a { from { box-shadow: 0 0 0 0 rgba(212, 80, 143, .55); } to { box-shadow: 0 0 0 7px rgba(212, 80, 143, 0); } }
-@keyframes ring-b { from { box-shadow: 0 0 0 0 rgba(212, 80, 143, .55); } to { box-shadow: 0 0 0 7px rgba(212, 80, 143, 0); } }
-@keyframes flash-a { from { background: rgba(187, 59, 119, .2); border-color: rgba(212, 80, 143, .6); } }
-@keyframes flash-b { from { background: rgba(187, 59, 119, .2); border-color: rgba(212, 80, 143, .6); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .lbtn.pulse-a, .lbtn.pulse-b, .notice, .address[data-connection="offline"] { animation: none; }
+.ui-btn-done, .ui-btn.is-done .ui-btn-face:not(.ui-btn-done) { opacity: 0; transform: scale(.85); }
+.ui-btn.is-done .ui-btn-done { opacity: 1; transform: none; }
+.clip-body pre { position: relative; isolation: isolate; }
+.clip-body pre::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit; background: var(--accent-tint-strong);
+  opacity: 0; pointer-events: none;
 }
+.pulse-a > .clip-body > pre::after { animation: flash-a var(--spring-smooth-duration) var(--ease-out); }
+.pulse-b > .clip-body > pre::after { animation: flash-b var(--spring-smooth-duration) var(--ease-out); }
+@keyframes flash-a { from { opacity: 1; } }
+@keyframes flash-b { from { opacity: 1; } }
 
-/* Composer: text field, "new line" switch, send button */
+/* ============ Fields ============ */
 
 textarea, pre {
   width: 100%;
+  margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--field);
-  color: var(--text);
-  font: 13.5px/1.6 var(--mono);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--fill-4);
+  color: var(--label);
+  font: 13.5px/1.6 var(--font-mono);
+  letter-spacing: 0;
 }
 textarea {
   display: block;
-  resize: vertical;
-  outline: none;
-  caret-color: var(--accent-hover);
-  transition: background-color .2s, border-color .2s;
+  resize: none;               /* the field grows with field-sizing where supported */
+  field-sizing: content;
+  min-height: 6.4em;
+  max-height: 40vh;
+  caret-color: var(--accent-text);
+  transition: box-shadow var(--duration-fast) var(--ease-out), background-color var(--duration-fast) linear;
 }
-/* Focus is shown inside the field (darker background, lighter neutral border), not with a colored ring. */
-textarea:focus, textarea:focus-visible { outline: none; background-color: rgba(0, 0, 0, .46); border-color: rgba(255, 255, 255, .16); }
-textarea::placeholder { color: var(--placeholder); font-family: var(--sans); transition: opacity .2s; }
-textarea:focus::placeholder { opacity: .35; }
+textarea:focus, textarea:focus-visible { background: var(--bg-grouped-2); box-shadow: var(--focus-ring), inset 0 0 0 1px var(--separator); }
+textarea::placeholder { color: var(--label-2); font-family: var(--font-sans); }
 
 .composer-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 .spacer { flex: 1; }
 
-/* The accent fades in through an opacity layer (gradients cannot be transitioned). */
-.switch {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: 12px;
-  padding: 5px 10px 5px 4px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-}
-.switch:hover { background: rgba(255, 255, 255, .05); }
-.switch-track {
-  position: relative;
-  flex: none;
-  width: 46px;
-  height: 26px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .10);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .12);
-}
-.switch-track::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  opacity: 0;
-  background: linear-gradient(180deg, #d9579a, #bb3b77);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 0 0 1px rgba(255, 255, 255, .18);
-  transition: opacity .3s ease;
-  will-change: opacity;
-}
+/* iOS switch with its label and the current behaviour under it. */
+.switch { display: inline-flex; align-items: center; gap: 12px; min-width: 0; padding: 4px 10px 4px 4px; border-radius: var(--radius-md); text-align: left; transition: background-color var(--duration-instant) linear; }
+@media (hover: hover) { .switch:hover { background: var(--fill-4); } }
+/* Kit iOS 27 Toggle - Switch: 64 x 28 track, 38 x 24 capsule knob, on = Accents/Green. */
+.switch-track { position: relative; flex: none; width: 64px; height: 28px; border-radius: var(--radius-capsule); background: var(--fill); transition: background-color var(--duration-base) var(--ease-out); }
 .switch-knob {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: linear-gradient(180deg, #fff, #e2dce7);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
-  transition: transform .32s cubic-bezier(.34, 1.3, .5, 1);
-  will-change: transform;
+  position: absolute; top: 2px; left: 2px; width: 38px; height: 24px; border-radius: var(--radius-capsule);
+  background: #fff; box-shadow: 0 3px 8px rgb(0 0 0 / .15), 0 1px 1px rgb(0 0 0 / .16);
+  transition: transform var(--spring-bouncy-duration) var(--spring-bouncy), background-color var(--duration-fast) var(--ease-out);
 }
-.switch[aria-checked="true"] .switch-track::before { opacity: 1; }
-.switch[aria-checked="true"] .switch-knob { transform: translateX(20px); }
-.switch:active .switch-knob { transform: scale(1.08, .94); }
-.switch[aria-checked="true"]:active .switch-knob { transform: translateX(20px) scale(1.08, .94); }
-.switch-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.25; }
-.switch-label { font-size: 14px; font-weight: 600; }
-.switch-hint { color: var(--muted); font-size: 12.5px; transition: color .3s; }
-.switch[aria-checked="true"] .switch-hint { color: var(--accent-light); }
+.switch[aria-checked="true"] .switch-track { background: var(--success); }
+.switch[aria-checked="true"] .switch-knob { transform: translateX(22px); }
+/* While pressed the knob swells and turns to glass, as on iOS 26 / 27. */
+.switch:active .switch-knob { transform: scale(1.18, 1.3); background: rgb(255 255 255 / .6); }
+.switch[aria-checked="true"]:active .switch-knob { transform: translateX(22px) scale(1.18, 1.3); }
+.switch-text { display: grid; gap: 1px; min-width: 0; line-height: 1.25; }
+.switch-label { font-size: 14px; font-weight: 500; }
+.switch-hint { color: var(--label-2); font-size: 12.5px; text-wrap: pretty; }
 
-/* Commands */
+/* ============ Commands ============ */
 
-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.clip { margin: 0 0 8px; }
-.clip:last-child { margin-bottom: 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .clip-body { position: relative; }
-/* The actions sit over the right end of the box; --actions (set from their width) keeps the text clear. */
 .clip-body pre, .clip-body textarea { padding-right: calc(var(--actions, 140px) + 14px); }
-.clip-actions { position: absolute; top: 6px; right: 6px; display: flex; align-items: center; gap: 8px; }
-.clip-time { margin-right: 2px; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.clip--latest pre { min-height: 3.4em; padding: 14px calc(var(--actions, 160px) + 18px) 14px 14px; font-size: 16.5px; }
-/* Longer than one line: the first line only, until clicked or unfolded. The clipping sits on an
-   inner span so no second line shows through the padding. */
-.one-line { display: block; overflow: hidden; white-space: pre; text-overflow: ellipsis; max-height: 1.6em; }
+.clip-actions { position: absolute; top: 6px; right: 6px; display: flex; align-items: center; gap: 4px; }
+.clip-time { margin-right: 4px; font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.clip--big pre { min-height: 3.6em; padding: 14px calc(var(--actions, 160px) + 18px) 14px 16px; font-size: 17px; line-height: 1.5; }
+.clip--big .clip-actions { top: 9px; right: 9px; }
+/* Folding animates the text box's height (interpolate-size; elsewhere it changes at once). */
+.clip-body pre > span {
+  display: block; overflow: hidden;
+  interpolate-size: allow-keywords;
+  transition: height var(--spring-snappy-duration) var(--spring-snappy);
+}
+.one-line { white-space: pre; text-overflow: ellipsis; height: 1.6em; }
+.fold-closing { height: 1.6em; }        /* still wrapped while it shrinks, then .one-line */
 .clip--folded pre { cursor: pointer; }
-.fold { display: inline-flex; align-items: center; justify-content: center; width: 28px; padding: 0; }
-.clip--latest .fold { width: 40px; }
-.fold svg { transition: transform .2s ease-out; }
-.clip--open .fold svg { transform: rotate(180deg); }
+.fold svg { transition: transform var(--spring-snappy-duration) var(--spring-snappy); }
+.fold[aria-expanded="true"] svg { transform: rotate(180deg); }
 
-/* Narrow screens: actions move under the command so the text keeps the full width. */
 @media (max-width: 640px) {
-  .clip-body pre, .clip-body textarea, .clip--latest pre { padding-right: 12px; }
-  .clip--latest pre { font-size: 15px; }
-  .clip-actions { position: static; justify-content: flex-end; margin-top: 8px; }
+  .clip-body pre, .clip-body textarea, .clip--big pre { padding-right: 12px; }
+  .clip--big pre { font-size: 15px; }
+  .clip-actions, .clip--big .clip-actions { position: static; justify-content: flex-end; margin-top: 6px; }
   .clip-time { margin-right: auto; }
-  .clip { margin-bottom: 14px; }
-  /* Finger-sized targets: row buttons grow to 36 px. */
-  .btn-ghost--sm, .lbtn--sm .lbtn-face { height: 36px; font-size: 13px; }
-  .clip-actions .fold, .clip-actions .btn-ghost.icon { width: 36px; }
+  .ui-btn--sm { --btn-h: 36px; font-size: 14px; }   /* finger-sized targets */
 }
 
-/* Files */
+/* ============ Files ============ */
 
 .drop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  padding: 22px 12px;
-  border: 1.5px dashed rgba(255, 255, 255, .18);
-  border-radius: 12px;
-  background: rgba(0, 0, 0, .18);
-  color: var(--muted);
-  cursor: pointer;
-  transition: background .15s, border-color .15s, color .15s;
+  position: relative; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  width: 100%; padding: 22px 12px;
+  border: 1.5px dashed var(--separator);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--label-2);
+  transition: color var(--duration-fast) linear, transform var(--spring-snappy-duration) var(--spring-snappy);
 }
-.drop:hover { background: rgba(187, 59, 119, .10); border-color: rgba(187, 59, 119, .55); color: var(--text); }
-.drop.dragging { background: rgba(187, 59, 119, .18); border-color: var(--accent-hover); color: var(--text); }
-.drop-title { font-size: 14.5px; font-weight: 600; }
+/* The tint and the solid accent edge sit on an overlay that fades in: hover a little, a drag fully. */
+.drop::before {
+  content: ""; position: absolute; inset: -1.5px; z-index: -1;
+  border: 1.5px solid var(--accent-text); border-radius: inherit;
+  background: var(--accent-tint-strong);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.drop svg { transition: transform var(--spring-bouncy-duration) var(--spring-bouncy); }
+@media (hover: hover) { .drop:hover { color: var(--label); } .drop:hover::before { opacity: .5; } }
+/* A file held over the column: the zone swells a little and the arrow lifts, on springs. */
+.drop.dragging { color: var(--label); transform: scale(1.015); }
+.drop.dragging::before { opacity: 1; }
+.drop.dragging svg { transform: translateY(-3px) scale(1.08); }
+.drop-title { color: var(--label); font-size: 15px; font-weight: 600; }
 .drop small { font-size: 12.5px; }
 
-.upload-status { margin: 10px 0 0; color: var(--accent-light); font-size: 13px; }
+.upload-status { margin: 10px 0 0; color: var(--label-2); font-size: 13px; }
 .empty { margin: 12px 0 0; }
 
-.file-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-.file-list li, .bin-file {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 8px 8px 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, .25);
+.file-list { --row-gap: 6px; margin: 12px 0 calc(-1 * var(--row-gap)); padding: 0; list-style: none; }
+.file-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  min-height: 52px; padding: 6px 6px 6px 12px;
+  border-radius: var(--radius-md);
+  background: var(--fill-4);
+  transition: background-color var(--duration-instant) linear;
 }
-.file-list li:hover, .bin-file:hover { border-color: var(--line); }
-.file-list a { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); font-weight: 500; }
-.file-list a svg { flex: none; color: var(--accent-light); }
-.file-list a:hover .file-name { color: var(--accent-light); text-decoration: underline; }
-/* Name on the first line, size and time under it: names keep the whole width, even on phones. */
+@media (hover: hover) { .file-row:hover { background: var(--fill-3); } }
+.file-list a { display: flex; align-items: center; gap: 10px; min-width: 0; border-radius: var(--radius-sm); font-weight: 500; }
+.file-list a svg, .bin-file-name svg { color: var(--label-2); }
+@media (hover: hover) { .file-list a:hover .file-name { color: var(--accent-text); } .file-list a:hover svg { color: var(--accent-text); } }
 .file-text { display: grid; min-width: 0; line-height: 1.35; }
-.file-text small { font-size: 12px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.file-actions { display: flex; align-items: center; gap: 8px; }
+.file-meta { display: flex; gap: 10px; color: var(--label-2); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color var(--duration-instant) linear; }
+.file-list a svg { transition: color var(--duration-instant) linear; }
+.file-actions { display: flex; align-items: center; gap: 4px; }
 
-/* Notices: failures and the undo offer after "Tout vider". */
+/* ============ Notices ============ */
+
 .toasts {
-  position: fixed;
-  left: 50%;
-  bottom: 24px;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: max-content;
-  max-width: calc(100vw - 32px);
+  position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); z-index: var(--z-toast);
+  display: grid; justify-items: center; align-items: end;     /* a new notice and the one leaving share the cell */
+  width: max-content; max-width: calc(100vw - 32px);
   transform: translateX(-50%);
 }
 .notice {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  max-width: 100%;
-  padding: 10px 12px 10px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: rgba(20, 22, 26, .92);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
-  color: var(--text);
+  display: flex; align-items: center; gap: 14px; max-width: 100%;
+  min-height: 48px; padding: 6px 6px 6px 18px;
   font-size: 14px;
-  animation: notice-in .22s ease-out;
+  grid-area: 1 / 1;
+  animation: notice-in var(--spring-glass-duration) var(--spring-glass);
+}
+.notice:not(:has(button)) { padding-right: 18px; }
+@keyframes notice-in { from { opacity: 0; transform: translateY(var(--motion-shift)) scale(.94); } }
+.notice[data-phase="leave"] {
+  opacity: 0; transform: translateY(var(--motion-shift-sm)) scale(.96); pointer-events: none;
+  transition: opacity var(--duration-base) var(--ease-out), transform var(--spring-glass-duration) var(--spring-glass);
 }
 
-.notice button {
-  flex: none;
-  height: 30px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--accent);
-  color: #fff;
-  font: 600 13px var(--sans);
-  cursor: pointer;
-  transition: background .15s;
-}
-.notice button:hover { background: var(--accent-button-hover); }
-@keyframes notice-in {
-  from { opacity: 0; transform: translateY(8px); }
-}
+/* ============ Recently deleted page ============ */
 
-
-/* History page: what was deleted in the last 10 minutes, laid out like the main screen */
-
-.bin-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; }
-.bin-title { margin: 0; font-size: 18px; font-weight: 600; }
-.bin-title .timestamp { color: var(--muted); font-size: 14px; font-weight: 400; }
-.back {
-  display: inline-flex; align-items: center; gap: 8px;
-  height: 44px; padding: 0 18px 0 12px;
-  border: 1px solid var(--line); border-radius: 10px;
-  background: rgba(255, 255, 255, .08); color: var(--text);
-  font: 600 15px var(--sans); cursor: pointer;
-  transition: background .15s, color .15s;
-}
-.back:hover, .back:focus-visible { background: var(--accent-soft); color: #fff; }
-.restore-all { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; color: var(--text); }
-.bin-entry textarea { display: block; min-height: 0; resize: vertical; }
+.bin-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+.bin-title { margin: 0; font: 700 20px/25px var(--font-sans); letter-spacing: -.4px; }
+.bin-subtitle { margin: 2px 0 0; color: var(--label-2); font-size: 13px; }
+/* Kit toolbar back button: a 44 px round glass button with a chevron. */
+.back { --btn-h: var(--toolbar-item); width: var(--toolbar-item); padding: 0; }
+.back svg { width: 22px; height: 22px; }
+.restore-all { height: 36px; }
+.bin-clip textarea { display: block; min-height: 0; field-sizing: content; }
 .bin-file-name { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 500; }
-.bin-file-name svg { flex: none; color: var(--muted); }
-.btn-ghost.icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; padding: 0; }
 @media (max-width: 640px) {
   .bin-head { grid-template-columns: auto 1fr; }
   .restore-all { grid-column: 1 / -1; justify-self: start; }
+}
+
+/* ============ Animated lists (usePresence.js + Row.jsx) ============ */
+
+/* Each row: an outer grid whose single track folds (0fr) or unfolds (1fr), and an inner box that
+   slides. The gap between rows lives inside the row, so a folded row takes no room;
+   the list's negative margin removes the last gap. */
+.rows { margin-bottom: calc(-1 * var(--row-gap)); }
+.rows:not(.file-list) { --row-gap: 8px; }
+@media (max-width: 640px) { .rows:not(.file-list) { --row-gap: 14px; } }
+.rows--slot { position: relative; }
+.row { display: grid; grid-template-rows: 1fr; grid-template-columns: minmax(0, 1fr); }
+.row-inner { min-width: 0; min-height: 0; }
+/* The gap is the content's margin, not the box's padding: a folded row (0 px) then shows nothing at all.
+   The inner box is a grid item, so the margin stays inside it. */
+.row-inner > * { margin-bottom: var(--row-gap, 0px); }
+.row[data-phase] > .row-inner { overflow: clip; }
+
+/* Entering: unfolds on the snappy spring while the content slides from just above (or from the
+   latest card above, or from the history below). No fade: live text keeps its full contrast from
+   the first frame (the fold reveals it), only the picture of a leaving row fades. */
+.row[data-phase="enter"] { animation: row-unfold var(--spring-snappy-duration) var(--spring-snappy) both; }
+.row[data-phase="enter"] > .row-inner { animation: row-arrive var(--spring-snappy-duration) var(--spring-snappy) both; }
+.row[data-motion="from-above"] { --row-from: calc(-1 * var(--motion-shift)); }
+.row[data-motion="from-below"] { --row-from: var(--motion-shift); }
+@keyframes row-unfold { from { grid-template-rows: 0fr; } }
+@keyframes row-arrive { from { transform: translateY(var(--row-from, calc(-1 * var(--motion-shift-sm)))); } }
+
+/* Leaving: fades first, then folds on the smooth spring, so the rows below rise after it. */
+.row[data-phase="leave"] {
+  grid-template-rows: 0fr; pointer-events: none;
+  transition: grid-template-rows var(--spring-smooth-duration) var(--spring-smooth) var(--duration-instant);
+}
+.row[data-phase="leave"] > .row-inner {
+  opacity: 0; transform: translateY(var(--row-to, 0px)) scale(var(--leave-scale));
+  transition: opacity var(--duration-base) var(--ease-out), transform var(--spring-smooth-duration) var(--spring-smooth);
+}
+.row[data-motion="to-below"] { --row-to: var(--motion-shift); }
+.row[data-motion="to-above"] { --row-to: calc(-1 * var(--motion-shift)); }
+
+/* The latest card holds one command. When one replaces another, the old one folds while the new one
+   unfolds on the same spring, so the card keeps its height: a new command pushes the old one down
+   (towards the history), a command lifted from the history pushes the deleted one up. */
+.rows--slot { display: flex; flex-direction: column; }
+.rows--slot > .row[data-motion="to-below"] { order: 1; }
+.rows--slot:has(> .row[data-phase="enter"]) > .row[data-phase="leave"] {
+  transition: grid-template-rows var(--spring-snappy-duration) var(--spring-snappy);
+}
+
+.empty-note { display: block; }
+.status-row .upload-status { margin-top: 10px; }
+
+/* ============ Page change (View Transitions API, App.jsx) ============ */
+
+/* The root keeps no snapshot, so the animated background keeps running live under the transition;
+   only the page content and the tool bar are captured. Pointer events go through to the new page. */
+:root { view-transition-name: none; }
+::view-transition { pointer-events: none; }
+html[data-transition] .page { view-transition-name: relais-page; }
+html[data-transition] .tools { view-transition-name: relais-tools; }
+::view-transition-group(relais-page) { animation-duration: var(--spring-smooth-duration); animation-timing-function: var(--spring-smooth); }
+::view-transition-new(relais-page) { animation: page-in var(--spring-smooth-duration) var(--spring-smooth) both; }
+::view-transition-old(relais-page) { animation: page-out var(--duration-base) var(--ease-out) both; }
+html[data-transition="back"]::view-transition-new(relais-page) { animation-name: page-in-back; }
+html[data-transition="back"]::view-transition-old(relais-page) { animation-name: page-out-back; }
+::view-transition-group(relais-tools) { animation-duration: var(--duration-base); }
+@keyframes page-in { from { opacity: 0; transform: translateX(var(--page-shift)); } }
+@keyframes page-out { to { opacity: 0; transform: translateX(calc(var(--page-shift) / -3)); } }
+@keyframes page-in-back { from { opacity: 0; transform: translateX(calc(var(--page-shift) / -1)); } }
+@keyframes page-out-back { to { opacity: 0; transform: translateX(calc(var(--page-shift) / 3)); } }
+
+/* Reduce Motion: the tokens already drop every duration to 1 ms; nothing slides or bounces either. */
+@media (prefers-reduced-motion: reduce) {
+  .pulse-a > .clip-body > pre::after, .pulse-b > .clip-body > pre::after, .notice, .badge.pop,
+  .row[data-phase], .row[data-phase] > .row-inner, .address-offline[data-phase] { animation: none; }
+  .row[data-phase="leave"] > .row-inner, .notice[data-phase="leave"], .drop.dragging, .drop.dragging svg { transform: none; }
 }
