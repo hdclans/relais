@@ -15,7 +15,7 @@ export function duration(name) {
 }
 
 // How long a row takes to leave: it fades, then folds (see .row[data-phase="leave"]).
-export const rowExitMs = () => duration("--duration-instant") + duration("--spring-smooth-duration");
+export const rowExitMs = () => duration("--duration-instant") + duration("--spring-snappy-duration");
 
 // FLIP: measure, change the layout synchronously, then slide each element from where it was
 // with a transform only (compositor), on the given spring. Elements that did not move are left alone.
@@ -63,4 +63,20 @@ export function pageTransition(update, kind) {
   vt.finished.catch(() => {}).finally(() => {
     if (root.dataset.transition === kind) delete root.dataset.transition;
   });
+}
+
+// Smooth height change of one box across a state change: `capture()` before the change records its
+// height, the layout effect of the caller then calls `play()` to animate from that height to the new one.
+// Height is not a compositor property, so this is kept to small, short changes (a field opening in a row).
+export function heightMorph(el, from) {
+  if (!el || from == null || reducedMotion() || !Element.prototype.animate) return;
+  const to = el.getBoundingClientRect().height;
+  if (Math.abs(to - from) < 1) return;
+  const frames = [{ height: `${from}px`, overflow: "clip" }, { height: `${to}px`, overflow: "clip" }];
+  const ms = duration("--spring-snappy-duration");
+  try {
+    el.animate(frames, { duration: ms, easing: token("--spring-snappy") });
+  } catch {
+    el.animate(frames, { duration: ms, easing: "ease-out" });
+  }
 }
