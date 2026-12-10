@@ -1,23 +1,19 @@
-import { useRef } from "react";
-import Button from "./Button.jsx";
+import { useRef, useState } from "react";
 import Icon from "./Icon.jsx";
+import LiquidButton from "./LiquidButton.jsx";
 import Row from "./Row.jsx";
 import { usePresence } from "./usePresence.js";
-import { useDone } from "./useDone.js";
 import { fileUrl } from "../lib/api.js";
 import { copyFile, copyKind, formatSize, formatTime } from "../lib/browser.js";
 import { t } from "../lib/i18n.js";
 
 const byName = f => f.n;
-const statusKey = () => "status";
 
-// Drop zone, upload progress and the list of shared files. A new file slides into the list, a deleted
-// one folds away (usePresence); `animate` is false while the first state loads, `isNew` marks the files
-// that came back while the "Recently deleted" page was shown, so they unfold when this list reappears.
-export default function FilesPanel({ files, dragging, status, animate, isNew, onPick, onDelete, onCopyFailed }) {
+// Drop zone, upload progress and the list of shared files. A new file unfolds in the list,
+// a deleted one fades and folds away.
+export default function FilesPanel({ files, animate, dragging, status, onPick, onDelete, onCopyFailed }) {
   const input = useRef(null);
-  const rows = usePresence(files, byName, { animate, initial: name => isNew?.(name) && "expand" });
-  const statusRows = usePresence(status ? [status] : [], statusKey, { animate });
+  const rows = usePresence(files, byName, { animate });
 
   return (
     <>
@@ -29,54 +25,44 @@ export default function FilesPanel({ files, dragging, status, animate, isNew, on
       </button>
       <input ref={input} type="file" multiple hidden
         onChange={e => { onPick(e.target.files); e.target.value = ""; }} />
-      {statusRows.map(e => (
-        <Row key={e.key} entry={e} className="status-row">
-          <p className="upload-status" role={e.phase === "leave" ? undefined : "status"}>{e.item}</p>
-        </Row>
-      ))}
-      {rows.length > 0 && (
+      {status && <p className="upload-status">{status}</p>}
+      {rows.length ? (
         <ul className="file-list rows">
           {rows.map(e => (
-            <Row key={e.key} entry={e} as="li">
-              <FileRow file={e.item} ghost={e.phase === "leave"} onDelete={onDelete} onCopyFailed={onCopyFailed} />
+            <Row key={e.key} as="li" entry={e}>
+              <FileRow file={e.item} onDelete={onDelete} onCopyFailed={onCopyFailed} />
             </Row>
           ))}
         </ul>
+      ) : (
+        <p className="empty"><small>{t("noFiles")}</small></p>
       )}
-      {!files.length && <p className="empty"><small>{t("noFiles")}</small></p>}
     </>
   );
 }
 
-// Size and time sit side by side with a gap: no separator character to read aloud.
-export function FileMeta({ parts }) {
-  return <span className="file-meta">{parts.filter(Boolean).map(p => <span key={p}>{p}</span>)}</span>;
-}
-
 // One shared file: download by its name; text files (and images over https) can also be copied.
-function FileRow({ file, ghost, onDelete, onCopyFailed }) {
-  const [copied, , flash] = useDone();
+function FileRow({ file, onDelete, onCopyFailed }) {
+  const [pulse, setPulse] = useState(0);
   const kind = copyKind(file.n, file.s);
 
   const copy = async () => {
-    if (await copyFile(fileUrl(file.n), kind)) flash();
+    if (await copyFile(fileUrl(file.n), kind)) setPulse(n => n + 1);
     else onCopyFailed();
   };
 
   return (
-    <div className="file-row">
-      <a href={fileUrl(file.n)} download={file.n} title={ghost ? undefined : t("download", { name: file.n })}>
-        <Icon name="download" size={18} />
+    <div className="file">
+      <a href={fileUrl(file.n)} download={file.n} title={t("download", { name: file.n })}>
+        <Icon name="download" size={16} />
         <span className="file-text">
           <span className="file-name">{file.n}</span>
-          <FileMeta parts={[formatSize(file.s), formatTime(file.at)]} />
+          <small>{[formatSize(file.s), formatTime(file.at)].filter(Boolean).join(" · ")}</small>
         </span>
       </a>
       <div className="file-actions">
-        {kind && <Button variant="tinted" small ghost={ghost} onClick={copy} done={copied} doneLabel={t("copied")}>{t("copy")}</Button>}
-        <Button variant="quiet" small icon destructive ghost={ghost} title={t("delete")} onClick={() => onDelete(file.n)}>
-          <Icon name="trash" size={15} />
-        </Button>
+        {kind && <LiquidButton onClick={copy} small pulse={pulse}>{t("copy")}</LiquidButton>}
+        <button className="btn-ghost btn-ghost--sm" title={t("delete")} onClick={() => onDelete(file.n)}>✕</button>
       </div>
     </div>
   );

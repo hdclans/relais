@@ -20,6 +20,8 @@ export async function send(page, text) {
   await page.locator("#root textarea").fill(text);
   await page.keyboard.press("Control+Enter");
   await expect(page.locator(".clip--latest pre")).toHaveText(text);
+  // The box empties once the server has it: wait, so the next fill is not wiped.
+  await expect(page.locator("#root textarea")).toHaveValue("");
 }
 
 export async function upload(page, name, content) {

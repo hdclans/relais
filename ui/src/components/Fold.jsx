@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import Button from "./Button.jsx";
 import Icon from "./Icon.jsx";
 import { duration } from "../lib/motion.js";
 import { t } from "../lib/i18n.js";
@@ -41,21 +40,21 @@ export function useFold(text, enabled = true) {
   return [ref, { open, phase, setOpen, long, className: long ? (phase === "closed" ? "clip--folded" : "clip--open") : null }];
 }
 
-export function FoldText({ fold, textRef, preRef, children }) {
+export function FoldText({ fold, textRef, preRef, className, children }) {
   return (
-    <pre ref={preRef} onClick={() => fold.long && !fold.open && fold.setOpen(true)}>
+    <pre ref={preRef} className={className} onClick={() => fold.long && !fold.open && fold.setOpen(true)}>
       <span ref={textRef} className={{ closed: "one-line", closing: "fold-closing" }[fold.phase]}>{children}</span>
     </pre>
   );
 }
 
-export function FoldButton({ fold, small = false, ghost = false }) {
+export function FoldButton({ fold, className, size = 16 }) {
   if (!fold.long) return null;
   return (
-    <Button variant="quiet" small={small} icon ghost={ghost} className="fold" title={t(fold.open ? "fold" : "unfold")} aria-expanded={fold.open}
+    <button className={className + " fold"} title={t(fold.open ? "fold" : "unfold")} aria-expanded={fold.open}
       onClick={() => fold.setOpen(on => !on)}>
-      <Icon name="chevron" size={small ? 15 : 18} />
-    </Button>
+      <Icon name="chevron" size={size} />
+    </button>
   );
 }
 

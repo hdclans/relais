@@ -16,8 +16,9 @@ First public release.
 
 - French or English, chosen at install (`RELAIS_LANG`).
 - Two swappable columns, a layout that holds from 320 px wide, finger-sized targets on phones.
-- Animated background and glass panels, switched off on machines without a GPU.
-- Contrast at 4.5:1 or more, one filled action per area, checked with axe (WCAG 2.2 A/AA).
+- Black background, animated background and glass panels, switched off on machines without a GPU.
+- Short, smooth motion instead of jumps: rows fold away when deleted and unfold when added or restored, the columns slide when swapped, the History page slides in and out, long commands open and close smoothly; Reduce Motion turns it all off.
+- Contrast at 4.5:1 or more, every Copy button filled, checked with axe (WCAG 2.2 A/AA).
 
 **Security**
 
@@ -31,4 +32,4 @@ First public release.
 
 **Quality**
 
-- Python standard library only on the server; 128 unit tests with 97 % coverage, 15 browser tests, ruff and ESLint, all in the CI.
+- Python standard library only on the server; 128 unit tests with 97 % coverage, 21 browser tests, ruff and ESLint, all in the CI.
