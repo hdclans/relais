@@ -9,7 +9,7 @@
     <img src="https://img.shields.io/badge/licence-MIT-3b3f46" alt="Licence MIT">
   </p>
   <p><strong>Français</strong>, <a href="README.md">English</a></p>
-  <img src="docs/demo.avif" alt="Démonstration : une commande est saisie, envoyée et copiée, un fichier est déposé, puis les colonnes sont inversées" width="860">
+  <img src="docs/demo.avif" alt="Démonstration : une commande est saisie, envoyée et copiée, un fichier est déposé, les colonnes sont inversées, puis une commande supprimée est restaurée depuis l'Historique" width="860">
 </div>
 
 ## Pourquoi Relais
