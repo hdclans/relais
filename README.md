@@ -1,52 +1,53 @@
 <div align="center">
   <img src="web/static/logo.svg" width="88" alt="Relais">
   <h1>Relais</h1>
-  <p><strong>Partage instantané de commandes et de fichiers sur le réseau interne.</strong></p>
-  <p>Python seul, sans dépendance, sans compte ni télémétrie : rien n'est chargé depuis Internet.</p>
+  <p><strong>Instant command and file sharing on the internal network.</strong></p>
+  <p>Python standard library only, zero dependencies, no account, no telemetry: nothing is loaded from the Internet.</p>
   <p>
     <img src="https://img.shields.io/badge/version-1.0.0-bb3b77" alt="version 1.0.0">
     <img src="https://img.shields.io/badge/python-3.9%2B-3b3f46" alt="Python 3.9+">
-    <img src="https://img.shields.io/badge/licence-MIT-3b3f46" alt="Licence MIT">
+    <img src="https://img.shields.io/badge/license-MIT-3b3f46" alt="MIT license">
   </p>
-  <p><strong>Français</strong> · <a href="README.en.md">English</a></p>
-  <img src="docs/demo.avif" alt="Démonstration : une commande est saisie, envoyée et copiée, un fichier est déposé, puis les colonnes sont inversées" width="860">
+  <p><strong>English</strong>, <a href="README.fr.md">français</a></p>
+  <img src="docs/demo.en.avif" alt="Demo: a command is typed, sent and copied, a file is dropped, then the columns are swapped" width="860">
 </div>
 
-## Pourquoi Relais
+## Why Relais
 
-- Texte et fichiers partagés instantanément
-- Communication en direct entre les postes
-- Commun à tous, sans compte
-- Fonctionne même sans Internet
-- Fichiers déposés par glisser-déposer ou Ctrl+V
-- Suppressions annulables pendant 10 minutes
-- Installé en quelques commandes
+- Text and files shared instantly
+- Live communication between workstations
+- Common to everyone, no accounts
+- Works even without Internet
+- Files dropped by drag and drop or Ctrl+V
+- Deletions can be undone for 10 minutes
+- Installed in a few commands
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="Interface de Relais" height="380">
-  <img src="docs/screenshot-mobile.png" alt="Relais sur mobile" height="380">
+  <img src="docs/screenshot.en.png" alt="Relais interface" height="380">
+  <img src="docs/screenshot-mobile.en.png" alt="Relais on mobile" height="380">
 </p>
 
 ## Installation
 
-Prérequis : serveur Linux avec Python 3.9 ou plus récent et systemd, ou Docker. Le `python3` de toute distribution maintenue convient, celui de RHEL 9 et de ses dérivés compris.
+Requirements: a Linux server with Python 3.9 or later and systemd, or Docker. The `python3` of any maintained distribution works, RHEL 9 and its derivatives included.
 
 ```bash
 sudo git clone --branch v1.0.0 https://github.com/hdclans/relais.git /opt/relais
 sudo cp /opt/relais/deploy/relais.service /etc/systemd/system/
+sudo sed -i 's/RELAIS_LANG=fr/RELAIS_LANG=en/' /etc/systemd/system/relais.service   # English interface
 sudo systemctl daemon-reload
 sudo systemctl enable --now relais
 ```
 
-L'interface est ensuite accessible à l'adresse `http://<ip-du-serveur>:789` depuis tout poste du réseau. À la première visite, une vérification automatique d'environ une seconde précède l'ouverture de l'application.
+The interface is then available at `http://<server-ip>:789` from any workstation on the network. On the first visit, an automatic check of about one second runs before the application opens.
 
-Si le pare-feu `ufw` est actif, le port s'ouvre au réseau local (sous-réseau à adapter) :
+If the `ufw` firewall is active, open the port to the local network (adapt the subnet):
 
 ```bash
 sudo ufw allow from 192.168.1.0/24 to any port 789 proto tcp
 ```
 
-**Mise à jour**, vers une version publiée dans le [journal des versions](CHANGELOG.md) :
+**Update** to a version listed in the [changelog](CHANGELOG.md):
 
 ```bash
 sudo git -C /opt/relais fetch --tags
@@ -54,81 +55,81 @@ sudo git -C /opt/relais checkout v1.0.0
 sudo systemctl restart relais
 ```
 
-**Avec Docker**, à la place du service :
+**With Docker**, instead of the service:
 
 ```bash
 git clone --branch v1.0.0 https://github.com/hdclans/relais.git && cd relais
 docker compose up -d
 ```
 
-Les réglages vont dans un fichier `.env` à côté de `compose.yaml`, par exemple `RELAIS_LANG=en` ou `RELAIS_HOSTS=relais,relais.lan` : dans le conteneur, le nom de la machine n'est pas celui du serveur, donc les noms tapés dans la barre d'adresse sont à déclarer (les adresses IP marchent toujours). Les données restent dans le volume `relais-data`. Mise à jour : `git checkout <version>` puis `docker compose up -d --build`.
+Settings go in a `.env` file next to `compose.yaml`, for example `RELAIS_LANG=en` or `RELAIS_HOSTS=relais,relais.lan`: inside the container the machine name is not the server's, so the names typed in the address bar must be listed (IP addresses always work). Data stays in the `relais-data` volume. Update: `git checkout <version>`, then `docker compose up -d --build`.
 
-Relais filtre et protège par adresse de poste. Docker classique la transmet ; en mode *rootless* ou avec Podman sans privilèges, tous les postes arrivent sous une même adresse et le bouclier les traiterait ensemble : y préférer le service systemd.
+Relais filters and protects by workstation address. Standard Docker passes it through; in *rootless* mode or with unprivileged Podman, every workstation arrives under one address and the shield would treat them as one: prefer the systemd service there.
 
-**Essai rapide**, sans installation :
+**Quick try**, without installing:
 
 ```bash
 git clone https://github.com/hdclans/relais.git && cd relais
-RELAIS_PORT=8080 python3 -m relais
+RELAIS_LANG=en RELAIS_PORT=8080 python3 -m relais
 ```
 
 ## Configuration
 
-| Variable | Défaut | Rôle |
+| Variable | Default | Purpose |
 |---|---|---|
-| `RELAIS_PORT` | `789` | Port d'écoute |
-| `RELAIS_HOST` | `0.0.0.0` | Adresse d'écoute |
-| `RELAIS_DIR` | `./data` (`/var/lib/relais` avec le service) | Dossier des commandes et fichiers |
-| `RELAIS_MAX_UPLOAD` | `200` | Taille maximale d'un fichier, en Mo |
-| `RELAIS_MAX_STORAGE` | `2048` | Espace total des fichiers, en Mo |
-| `RELAIS_TTL` | `168` | Délai avant effacement automatique, en heures (`0` = jamais) |
-| `RELAIS_ALLOW` | `private` | Réseaux autorisés : `private` (réseaux locaux et VPN), liste CIDR ou `any` |
-| `RELAIS_HOSTS` | | Noms d'hôte supplémentaires (adresses IP et nom de la machine déjà acceptés) |
-| `RELAIS_LANG` | `fr` | Langue de l'interface : `fr` ou `en` |
-| `RELAIS_TLS_CERT` | | Certificat PEM : active le HTTPS ([mise en place](SECURITY.md#https)) |
-| `RELAIS_TLS_KEY` | | Clé privée PEM, si elle n'est pas dans le certificat |
-| `RELAIS_TOKEN` | | Jeton facultatif pour les scripts, 16 caractères au moins ([usage](#en-ligne-de-commande)) |
+| `RELAIS_PORT` | `789` | Listening port |
+| `RELAIS_HOST` | `0.0.0.0` | Listening address |
+| `RELAIS_DIR` | `./data` (`/var/lib/relais` with the service) | Commands and files folder |
+| `RELAIS_MAX_UPLOAD` | `200` | Maximum size of one file, in MB |
+| `RELAIS_MAX_STORAGE` | `2048` | Total file space, in MB |
+| `RELAIS_TTL` | `168` | Hours before automatic deletion (`0` = never) |
+| `RELAIS_ALLOW` | `private` | Allowed networks: `private` (local and VPN ranges), CIDR list or `any` |
+| `RELAIS_HOSTS` | | Extra host names (IP addresses and the machine name are always accepted) |
+| `RELAIS_LANG` | `fr` | Interface language: `fr` or `en` |
+| `RELAIS_TLS_CERT` | | PEM certificate: turns on HTTPS ([setup](SECURITY.md#https)) |
+| `RELAIS_TLS_KEY` | | PEM private key, when it is not in the certificate |
+| `RELAIS_TOKEN` | | Optional token for scripts, at least 16 characters ([usage](#command-line)) |
 
-Avec le service, les réglages s'ajoutent par `sudo systemctl edit relais`, puis `sudo systemctl restart relais` :
+With the service, settings go in `sudo systemctl edit relais`, followed by `sudo systemctl restart relais`:
 
 ```ini
 [Service]
 Environment=RELAIS_ALLOW=127.0.0.0/8,192.168.1.0/24
 ```
 
-## En ligne de commande
+## Command line
 
-Pour un script ou un poste sans navigateur (PC fraîchement installé, serveur), Relais accepte un jeton à la place de la vérification du navigateur. Il est facultatif : sans lui, rien ne change. Le générer une fois, par exemple avec `openssl rand -hex 16`, puis l'ajouter par `sudo systemctl edit relais` :
+For a script or a workstation without a browser (a freshly installed PC, a server), Relais accepts a token in place of the browser check. It is optional: without it, nothing changes. Generate it once, for example with `openssl rand -hex 16`, then add it with `sudo systemctl edit relais`:
 
 ```ini
 [Service]
-Environment=RELAIS_TOKEN=<jeton>
+Environment=RELAIS_TOKEN=<token>
 ```
 
-PowerShell :
+PowerShell:
 
 ```powershell
-$h = @{ Authorization = "Bearer <jeton>" }
-irm http://relais:789/raw -Headers $h                                   # dernière commande
+$h = @{ Authorization = "Bearer <token>" }
+irm http://relais:789/raw -Headers $h                                   # latest command
 irm http://relais:789/clip -Method Post -Headers $h -Body "Get-Disk" -ContentType "text/plain; charset=utf-8"
-irm "http://relais:789/up?name=rapport.txt" -Method Post -Headers $h -InFile .\rapport.txt
-irm http://relais:789/f/rapport.txt -Headers $h -OutFile rapport.txt
+irm "http://relais:789/up?name=report.txt" -Method Post -Headers $h -InFile .\report.txt
+irm http://relais:789/f/report.txt -Headers $h -OutFile report.txt
 ```
 
-curl :
+curl:
 
 ```bash
-curl -H "Authorization: Bearer <jeton>" http://relais:789/raw
-curl -H "Authorization: Bearer <jeton>" --data-binary @script.sh http://relais:789/clip
-curl -H "Authorization: Bearer <jeton>" --data-binary @rapport.txt "http://relais:789/up?name=rapport.txt"
-curl -H "Authorization: Bearer <jeton>" -O http://relais:789/f/rapport.txt
+curl -H "Authorization: Bearer <token>" http://relais:789/raw
+curl -H "Authorization: Bearer <token>" --data-binary @script.sh http://relais:789/clip
+curl -H "Authorization: Bearer <token>" --data-binary @report.txt "http://relais:789/up?name=report.txt"
+curl -H "Authorization: Bearer <token>" -O http://relais:789/f/report.txt
 ```
 
-Le jeton donne le même accès que la page, depuis les réseaux autorisés seulement. Le garder hors des scripts partagés ; pour le changer, modifier la variable puis `sudo systemctl restart relais`. Sans HTTPS, il circule en clair.
+The token gives the same access as the page, from allowed networks only. Keep it out of shared scripts; to change it, edit the variable, then `sudo systemctl restart relais`. Without HTTPS it travels in clear.
 
-## Sécurité
+## Security
 
-Accès limité au réseau local, protégé contre les robots de passage et les abus. Sans HTTPS, ne pas y partager de mots de passe. Conseils de déploiement (VLAN, pare-feu, HTTPS) et détail des protections : [SECURITY.md](SECURITY.md).
+Access limited to the local network, protected against passing bots and abuse. Without HTTPS, do not share passwords through it. Deployment advice (VLAN, firewall, HTTPS) and protections in detail: [SECURITY.md](SECURITY.md).
 
 ## Stack
 
@@ -141,22 +142,22 @@ Accès limité au réseau local, protégé contre les robots de passage et les a
   <img src="https://img.shields.io/badge/esbuild-0.28-FFCF00?logo=esbuild&logoColor=black" alt="esbuild">
 </p>
 
-## Contribuer
+## Contributing
 
-Développement, tests et conventions : [CONTRIBUTING.md](CONTRIBUTING.md).
+Development, tests and conventions: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Crédits
+## Credits
 
-Relais s'appuie sur les projets suivants :
+Relais builds on the following projects:
 
-- **Fond animé** : effet [RINGS](https://www.vantajs.com/?effect=rings) de [Vanta.js](https://github.com/tengbao/vanta) par [Teng Bao](https://github.com/tengbao), palette adaptée, sur [three.js](https://github.com/mrdoob/three.js) de [Ricardo Cabello (mrdoob)](https://github.com/mrdoob) et ses contributeurs
-- **Panneaux en verre** : [liquid-glass-react](https://github.com/rdev/liquid-glass-react) par [Max Rovensky](https://github.com/rdev)
-- **Interface** : [React](https://github.com/facebook/react) (Meta) et [esbuild](https://github.com/evanw/esbuild) par [Evan Wallace](https://github.com/evanw)
-- **Polices** : [Inter](https://github.com/rsms/inter) par [Rasmus Andersson](https://github.com/rsms) et [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) par JetBrains
-- **README** : mise en page inspirée de [dither-ts](https://github.com/lilianpichard/dither-ts) par [Lilian Pichard](https://github.com/lilianpichard)
+- **Animated background**: [RINGS](https://www.vantajs.com/?effect=rings) effect from [Vanta.js](https://github.com/tengbao/vanta) by [Teng Bao](https://github.com/tengbao), with an adapted palette, on [three.js](https://github.com/mrdoob/three.js) by [Ricardo Cabello (mrdoob)](https://github.com/mrdoob) and contributors
+- **Glass panels**: [liquid-glass-react](https://github.com/rdev/liquid-glass-react) by [Max Rovensky](https://github.com/rdev)
+- **Interface**: [React](https://github.com/facebook/react) (Meta) and [esbuild](https://github.com/evanw/esbuild) by [Evan Wallace](https://github.com/evanw)
+- **Fonts**: [Inter](https://github.com/rsms/inter) by [Rasmus Andersson](https://github.com/rsms) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) by JetBrains
+- **README**: layout inspired by [dither-ts](https://github.com/lilianpichard/dither-ts) by [Lilian Pichard](https://github.com/lilianpichard)
 
-Détail des licences : [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+License details: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## Licence
+## License
 
 [MIT](LICENSE)

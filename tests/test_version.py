@@ -17,7 +17,7 @@ class VersionTest(unittest.TestCase):
             "CHANGELOG.md": re.search(r"^## (\S+)", read("CHANGELOG.md"), re.M).group(1),
             "ui/package.json": json.loads(read("ui/package.json"))["version"],
         }
-        for readme in ("README.md", "README.en.md"):
+        for readme in ("README.md", "README.fr.md"):
             text = read(readme)
             found[readme + " badge"] = re.search(r"badge/version-([\d.]+)-", text).group(1)
             found[readme + " install"] = re.search(r"--branch v([\d.]+)", text).group(1)
