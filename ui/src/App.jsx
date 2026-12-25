@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import * as api from "./lib/api.js";
 import { formatSize, formatTime, loadPref, savePref } from "./lib/browser.js";
 import { count, t } from "./lib/i18n.js";
+import { hasSession, logoutTitle, signOut } from "./lib/session.js";
 import GlassPanel from "./components/GlassPanel.jsx";
 import Icon from "./components/Icon.jsx";
 import Clip from "./components/Clip.jsx";
@@ -211,7 +212,7 @@ export default function App() {
     <main className={swapped ? "swapped" : undefined}>
       <header>
         <h1>Relais<span>.</span></h1>
-        {page === "main" && <nav className="tools" aria-label={t("actions")}>
+        {page === "main" && <nav className={hasSession ? "tools tools--five" : "tools"} aria-label={t("actions")}>
           <button className="tool" onClick={toggleSwap} title={t("swapTitle")}>
             <Icon name="swap" size={16} /> <span className="tool-label">{t("swap")}</span>
           </button>
@@ -226,6 +227,11 @@ export default function App() {
             <Icon name="history" size={16} /> <span className="tool-label">{t("binTitle")}</span>
             {bin.length > 0 && <span key={bin.length} className={badge.pop ? "badge pop" : "badge"}>{bin.length}</span>}
           </button>
+          {hasSession && (
+            <button className="tool tool-logout" onClick={() => attempt(signOut, t("logoutFailed"))} title={logoutTitle}>
+              <Icon name="logout" size={16} /> <span className="tool-label">{t("logout")}</span>
+            </button>
+          )}
         </nav>}
         {page === "bin" && <span aria-hidden="true" />}
         {connection === "offline" && <span className="offline" title={t("offlineTitle")}>{t("offline")}</span>}

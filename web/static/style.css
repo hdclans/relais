@@ -142,6 +142,18 @@ h1 span { color: var(--accent-hover); }
 @media (max-width: 360px) {
   .tool { padding: 8px 9px; }
 }
+/* A fifth tool (Sign out, outside mode "none") needs each of these steps a little earlier. */
+@media (max-width: 720px) {
+  .tools--five .tool:not(.tool-history) .tool-label { display: none; }
+  .tools--five .tool { padding: 8px 12px; }
+}
+@media (max-width: 400px) {
+  .tools--five .tool { padding: 8px 9px; }
+}
+@media (max-width: 360px) {
+  .tools--five { gap: 2px; }
+  .tools--five .tool { padding: 8px 6px; }
+}
 .badge {
   min-width: 18px; padding: 0 5px; border-radius: 9px;
   background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 600; line-height: 18px; text-align: center;

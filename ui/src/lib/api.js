@@ -56,5 +56,7 @@ export const clearAll = () => post("/clear");
 export const restore = (id, text) => post("/undo?deleted=" + encodeURIComponent(id), text);
 export const restoreAll = () => post("/undo");
 export const purge = id => post("/purge?deleted=" + encodeURIComponent(id));
+// Ends the session of this browser (sign-in modes only); its other live pages follow.
+export const logout = () => post("/auth/logout");
 
 export const fileUrl = name => "/f/" + encodeURIComponent(name);

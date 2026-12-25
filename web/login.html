@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relais</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/gate.css">
+</head>
+<body>
+  <main id="login" data-mode="{{mode}}" data-unreachable="{{unreachable}}">
+    <h1>Relais<span>.</span></h1>
+    <p>{{intro}}</p>
+    <!-- The button stays disabled until login.js runs: without it, nothing can be submitted.
+         method="post" keeps the password out of the address whatever happens. -->
+    <form method="post" action="/auth/password">
+      <input type="text" name="username" autocomplete="username" value="relais" hidden>
+      <label>{{password}}
+        <input type="password" name="password" autocomplete="current-password" aria-describedby="error" required autofocus>
+      </label>
+      <button type="submit" class="button" disabled>{{submit}}</button>
+    </form>
+    <a id="provider" class="button" href="/auth/login">{{with}}</a>
+    <p id="error" role="alert">{{error}}</p>
+  </main>
+  <script src="/static/login.js"></script>
+</body>
+</html>
