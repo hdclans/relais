@@ -112,7 +112,7 @@ No account is needed by default. To choose who gets in, set `RELAIS_AUTH`:
 | `password` | whoever knows the shared password |
 | `oidc` | company accounts: Microsoft Entra ID, Google, Keycloak or any OpenID Connect provider |
 
-Settings and setup, step by step: [sign-in guide](docs/sign-in.md).
+`password` and `oidc` need HTTPS. Settings and setup, step by step: [sign-in guide](docs/sign-in.md).
 
 ## Command line
 

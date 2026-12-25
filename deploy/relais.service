@@ -46,11 +46,11 @@ SystemCallErrorNumber=EPERM
 TasksMax=600
 MemoryMax=1G
 Restart=on-failure
-# HTTPS (optional): systemd reads the certificate and key, so the key can stay root-only.
+# HTTPS (optional, required to sign in): systemd reads the certificate and key, so the key can stay root-only.
 #LoadCredential=tls.crt:/etc/relais/relais.crt
 #LoadCredential=tls.key:/etc/relais/relais.key
 #Environment=RELAIS_TLS_CERT=%d/tls.crt RELAIS_TLS_KEY=%d/tls.key
-# Shared password (optional): in a root-only file, since "systemctl show" reveals Environment= to every local user.
+# Shared password (optional, needs HTTPS above): in a root-only file, since "systemctl show" reveals Environment= to every local user.
 #LoadCredential=password:/etc/relais/password
 #Environment=RELAIS_AUTH=password RELAIS_PASSWORD_FILE=%d/password
 # Company accounts (optional, needs HTTPS above); the server must reach the provider over HTTPS.

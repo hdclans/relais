@@ -12,6 +12,8 @@ No account is needed by default: any browser on an allowed network gets in. `REL
 
 In every mode, whoever gets in shares the same space, the network and browser checks stay in front, and `RELAIS_TOKEN` keeps working for scripts. A session ends after `RELAIS_SESSION` hours or with the sign-out icon, top right of the page. Changing the password, the provider or who is allowed signs everyone out. A setting that is missing or contradicts another stops the start, with the reason in the log (`journalctl -u relais`).
 
+Both modes need HTTPS: Relais refuses to start without a certificate, since passwords and sessions could be read on the network. [Turn it on](../SECURITY.md#https) first.
+
 ## Settings
 
 | Variable | Default | Purpose |
@@ -30,7 +32,7 @@ In every mode, whoever gets in shares the same space, the network and browser ch
 
 ## Shared password
 
-At least 10 characters. Without HTTPS it travels in clear: [turn HTTPS on](../SECURITY.md#https) first.
+At least 10 characters.
 
 **With the service**, write it in a file that only root can read:
 
@@ -49,7 +51,7 @@ Environment=RELAIS_AUTH=password RELAIS_PASSWORD_FILE=%d/password
 
 `RELAIS_PASSWORD` works too, but `systemctl show relais` reveals what `Environment=` holds to every local user of the server.
 
-**With Docker**, create the same file and give it to the user of the container (`sudo chown 10001 /etc/relais/password`), then create `compose.override.yaml` next to `compose.yaml`. `docker compose up -d` reads both:
+**With Docker**, create the same file and give it, the certificate and its key to the user of the container (`sudo chown 10001 /etc/relais/password /etc/relais/relais.crt /etc/relais/relais.key`), then create `compose.override.yaml` next to `compose.yaml`. `docker compose up -d` reads both:
 
 ```yaml
 services:
@@ -57,17 +59,23 @@ services:
     environment:
       RELAIS_AUTH: password
       RELAIS_PASSWORD_FILE: /run/secrets/relais_password
-    secrets: [relais_password]
+      RELAIS_TLS_CERT: /run/secrets/relais_crt
+      RELAIS_TLS_KEY: /run/secrets/relais_key
+    secrets: [relais_password, relais_crt, relais_key]
 secrets:
   relais_password:
     file: /etc/relais/password
+  relais_crt:
+    file: /etc/relais/relais.crt
+  relais_key:
+    file: /etc/relais/relais.key
 ```
 
-Shorter but less protected: `RELAIS_AUTH=password` and `RELAIS_PASSWORD='<password>'` in `.env`, single quotes included, since Compose replaces `$` outside them. `docker inspect` then shows the password.
+Shorter but less protected for the password: `RELAIS_AUTH=password` and `RELAIS_PASSWORD='<password>'` in `.env`, single quotes included, since Compose replaces `$` outside them. `docker inspect` then shows the password.
 
 ## Microsoft Entra ID
 
-Two conditions: [HTTPS](../SECURITY.md#https) under the name typed in browsers, and a server and workstations that reach `login.microsoftonline.com`. In the [Microsoft Entra admin center](https://entra.microsoft.com):
+Two conditions: a [certificate](../SECURITY.md#https) for the name typed in browsers, and a server and workstations that reach `login.microsoftonline.com`. In the [Microsoft Entra admin center](https://entra.microsoft.com):
 
 1. **Entra ID > App registrations > New registration**: a name, the account type **Single tenant only**, then **Register**. The overview page shows the application (client) ID and the directory (tenant) ID.
 2. **Authentication > Add Redirect URI > Web**: `https://relais.example.lan:789/auth/callback`. It is `RELAIS_URL` followed by `/auth/callback`, port included.

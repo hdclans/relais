@@ -111,7 +111,7 @@ Par défaut, aucun compte n'est nécessaire. Pour choisir qui entre, régler `RE
 | `password` | qui connaît le mot de passe commun |
 | `oidc` | les comptes de l'entreprise : Microsoft Entra ID, Google, Keycloak ou tout fournisseur OpenID Connect |
 
-Réglages et mise en place, pas à pas : [guide de connexion](docs/sign-in.fr.md).
+`password` et `oidc` exigent le HTTPS. Réglages et mise en place, pas à pas : [guide de connexion](docs/sign-in.fr.md).
 
 ## En ligne de commande
 

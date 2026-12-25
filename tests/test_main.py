@@ -48,14 +48,13 @@ class MainTest(unittest.TestCase):
     def test_starts_then_stops_on_ctrl_c(self):
         self.assertRegex(self.start(), r"Relais [\d.]+ listening on http://127\.0\.0\.1:\d+")
 
-    def test_warns_when_the_password_travels_in_clear(self):
-        password = {"RELAIS_AUTH": "password", "RELAIS_PASSWORD": "twelve chars"}
-        lines = self.start(**password).splitlines()
+    def test_warns_when_the_token_travels_in_clear(self):
+        token = {"RELAIS_TOKEN": "token-of-the-tests"}
+        lines = self.start(**token).splitlines()
         self.assertEqual(len(lines), 2)
-        self.assertTrue(lines[1].startswith("warning: the password travels in clear"))
-        self.assertNotIn("RELAIS_URL", lines[1])  # refused in this mode
-        self.assertNotIn("twelve chars", "".join(lines))
-        self.assertNotIn("warning", self.start(**password, RELAIS_TLS_CERT=CERT, RELAIS_TLS_KEY=KEY))
+        self.assertTrue(lines[1].startswith("warning: the token travels in clear"))
+        self.assertNotIn(token["RELAIS_TOKEN"], "".join(lines))
+        self.assertNotIn("warning", self.start(**token, RELAIS_TLS_CERT=CERT, RELAIS_TLS_KEY=KEY))
         self.assertNotIn("warning", self.start())
 
     def test_says_when_every_account_gets_in(self):
