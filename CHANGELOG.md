@@ -22,6 +22,8 @@ Sign-in on request. An install that sets none of the new variables behaves as be
 - Sign-ins limited per address: 10 at once, then 1 every 20 seconds.
 - Password and client secret read from files (`RELAIS_PASSWORD_FILE`, `RELAIS_OIDC_CLIENT_SECRET_FILE`), for systemd credentials and Compose secrets.
 - A setting that would leave the server more open than intended stops the start.
+- Stricter page policy (no inline style, no embedding by other sites), and no version in the `Server` header.
+- CodeQL and OWASP ZAP look for flaws on every pull request and every week.
 
 **Quality**
 
