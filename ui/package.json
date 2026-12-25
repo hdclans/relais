@@ -1,6 +1,6 @@
 {
   "name": "relais-ui",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Web UI for Relais, bundled into ../web/static/app.js",
   "license": "MIT",

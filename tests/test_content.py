@@ -2,6 +2,7 @@
 
 import dataclasses
 import os
+import re
 import shutil
 import socket
 import tempfile
@@ -11,8 +12,9 @@ import unittest
 import urllib.parse
 from pathlib import Path
 
-from helpers import ServerTestCase, quiet
+from helpers import ROOT, ServerTestCase, quiet
 
+from relais import handler
 from relais import server as server_module
 from relais.config import MB
 from relais.handler import STREAM_RETRY_MS, Handler
@@ -26,10 +28,24 @@ class ContentTest(ServerTestCase):
         self.assertEqual(status, 200)
         self.assertIn(b'id="root"', body)
         self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
-        self.assertEqual(self.request("GET", "/static/style.css")[0], 200)
+        self.assertNotIn("unsafe", headers["Content-Security-Policy"])
+        self.assertEqual(headers["Server"], "Relais")  # no version to look up
+        status, _, headers = self.request("GET", "/static/style.css")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Cross-Origin-Resource-Policy"], "same-origin")
         self.assertEqual(self.request("GET", "/static/../pyproject.toml")[0], 404)
         self.assertEqual(self.request("GET", "/static/%2e%2e/pyproject.toml")[0], 404)
         self.assertEqual(self.request("GET", "/static/%2e%2e/%2e%2e/locales/fr.json")[0], 404)
+
+    def test_scanners_know_every_route(self):
+        documented = {(method, re.sub(r"<(\w+)>", r"{\1}", path.partition("?")[0])) for method, path in
+                      re.findall(r"^    (GET|POST) +(/\S*)", handler.__doc__, re.M)}
+        described, path = set(), None
+        for line in (ROOT / "tests/security/openapi.yaml").read_text().partition("\npaths:\n")[2].splitlines():
+            if found := re.match(r"  (/\S*):", line):
+                path = found[1]
+            described |= {(method.upper(), path) for method in re.findall(r"\b(get|post):", line)}
+        self.assertEqual(described, documented - {("GET", "/events")})  # an endless reply stalls a scanner
 
     def test_clip_roundtrip(self):
         self.request("POST", "/clip", b"ipconfig /all")
@@ -180,7 +196,9 @@ class ContentTest(ServerTestCase):
             self.request("POST", "/clip", b"live")
             received = b""
             while b"live" not in received:
-                received += sock.recv(65536)
+                chunk = sock.recv(65536)
+                self.assertTrue(chunk, "the stream ended early")
+                received += chunk
 
     def test_state_is_built_once_per_change(self):
         first = self.store.state_json()

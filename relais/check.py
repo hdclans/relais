@@ -8,10 +8,11 @@ once it is older than PASS_RENEW. Scripts that do not run the page never get one
 
 import hashlib
 import hmac
-import os
 import secrets
 import threading
 import time
+
+from .storage import write_private
 
 POW_BITS = 16             # leading zero bits (~1 s in a browser); verify.js has its own SHA-256
 POW_EXTRA_BITS = 2        # added when checks pour in, up to ~4 s per check
@@ -32,13 +33,7 @@ def load_secret(path):
     except (FileNotFoundError, ValueError):
         pass
     secret = secrets.token_bytes(SECRET_BYTES)
-    tmp = path.with_suffix(".tmp")
-    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as out:
-        os.fchmod(out.fileno(), 0o600)
-        out.write(secret.hex())
-        out.flush()
-        os.fsync(out.fileno())
-    tmp.replace(path)
+    write_private(path, secret.hex())
     return secret
 
 
@@ -94,15 +89,10 @@ class BrowserCheck:
         issued = str(int(time.time()))
         return f"{issued}.{self.sign('pass:' + issued)}"
 
-    def cookie(self, secure=False):
-        """Over HTTPS the pass is marked Secure, so the browser never sends it in clear."""
-        return (f"relais_pass={self.new_pass()}; Path=/; Max-Age={PASS_TTL}; HttpOnly; SameSite=Lax"
-                + ("; Secure" if secure else ""))
-
     def pass_age(self, value):
         """Seconds since a valid pass was issued, or None for a forged or expired one."""
         issued, _, signature = value.partition(".")
-        if not (issued.isdigit() and hmac.compare_digest(signature, self.sign("pass:" + issued))):
+        if not (issued.isdigit() and hmac.compare_digest(signature.encode(), self.sign("pass:" + issued).encode())):
             return None
         age = time.time() - int(issued)
         return age if 0 <= age < PASS_TTL else None

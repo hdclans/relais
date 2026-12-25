@@ -27,7 +27,17 @@
     "server_error": "erreur interne du serveur, réessayer",
     "verify_status": "Vérification navigateur",
     "verify_failed": "La vérification a échoué. Recharger la page.",
-    "verify_noscript": "JavaScript doit être activé pour accéder à Relais."
+    "verify_noscript": "JavaScript doit être activé pour accéder à Relais.",
+    "login_required": "connexion requise : ouvrir Relais dans un navigateur",
+    "login_show": "Afficher le mot de passe",
+    "login_password": "Mot de passe",
+    "login_submit": "Se connecter",
+    "login_with": "Se connecter avec {provider}",
+    "login_wrong": "Mot de passe incorrect",
+    "login_failed": "La connexion n'a pas abouti. Réessayer.",
+    "login_denied": "Le compte {user} n'a pas accès à Relais.",
+    "login_down": "{provider} ne répond pas. Réessayer dans un instant.",
+    "login_unreachable": "Relais ne répond pas. Réessayer dans un instant."
   },
   "ui": {
     "units": [
@@ -60,9 +70,8 @@
     "effectsTitle": "Activer / couper le fond animé et la déformation du verre",
     "clearAll": "Tout vider",
     "clearAllTitle": "Supprime toutes les commandes et tous les fichiers, pour tout le monde",
-    "offline": "Hors ligne · ",
+    "offline": "Hors ligne",
     "offlineTitle": "Serveur injoignable, nouvelle tentative en cours",
-    "addressTitle": "Adresse à ouvrir sur les autres postes",
     "latest": "Dernière commande",
     "nothingYet": "Rien pour l'instant",
     "history": "Historique",
@@ -95,6 +104,9 @@
     "back": "Retour",
     "binEmpty": "rien de supprimé",
     "binCommands": "Commandes",
-    "composerLabel": "Nouvelle commande à partager"
+    "composerLabel": "Nouvelle commande à partager",
+    "logoutTitle": "Se déconnecter",
+    "logoutUser": "Se déconnecter ({user})",
+    "logoutFailed": "Déconnexion impossible"
   }
 }

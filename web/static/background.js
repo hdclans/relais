@@ -27,18 +27,6 @@
     return loading;
   }
 
-  function softwareRendering() {
-    try {
-      const gl = document.createElement("canvas").getContext("webgl");
-      if (!gl) return true;
-      const info = gl.getExtension("WEBGL_debug_renderer_info");
-      const renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "";
-      return /swiftshader|llvmpipe|softpipe|basic render|microsoft basic|warp|software/i.test(renderer);
-    } catch {
-      return true;
-    }
-  }
-
   function render(on) {
     if (effect) {
       effect.destroy();
@@ -57,7 +45,7 @@
           minWidth: 200,
           scale,
           scaleMobile: scale,
-          backgroundColor: 0x202428,
+          backgroundColor: 0x000000,
           backgroundAlpha: 1,
         });
       } catch {
@@ -85,7 +73,7 @@
   const saved = readPreference();
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.documentElement.classList.add("lite");
-  apply(saved ? saved === "on" : !reducedMotion && !softwareRendering());
+  apply(saved ? saved === "on" : !reducedMotion && !relaisSoftwareRendering());
 
   window.relaisEffects = {
     isOn: () => wanted,
