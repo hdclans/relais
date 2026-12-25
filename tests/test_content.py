@@ -180,7 +180,9 @@ class ContentTest(ServerTestCase):
             self.request("POST", "/clip", b"live")
             received = b""
             while b"live" not in received:
-                received += sock.recv(65536)
+                chunk = sock.recv(65536)
+                self.assertTrue(chunk, "the stream ended early")
+                received += chunk
 
     def test_state_is_built_once_per_change(self):
         first = self.store.state_json()

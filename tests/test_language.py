@@ -54,7 +54,7 @@ class PagesTest(ServerTestCase):
             self.assertIn(b"<p id=\"status\">Browser check</p>", body)
             self.assertIn(b'data-failed="The check failed. Reload the page."', body)
             self.assertNotIn(b"{{", body)
-            self.assertIn(b'<html lang="en">', self.request("GET", "/")[1])
+            self.assertIn(b'<html lang="en" ', self.request("GET", "/")[1])
             self.assertEqual(self.request("GET", "/api", browser=False)[1],
                              b"check required: open Relais in a browser\n")
             self.assertIn(b"too large (max 256.0 KB)", self.request("POST", "/clip", b"x" * (MAX_CLIP + 1))[1])
