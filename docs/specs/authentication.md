@@ -1,6 +1,6 @@
 # Sign-in modes
 
-Status: accepted, target 1.1.0. This is the contract between the modules; the user documentation is in the README and SECURITY.md.
+Status: accepted, target 1.1.0. This is the contract between the modules; the user documentation is in docs/sign-in.md and SECURITY.md.
 
 ## Goal
 

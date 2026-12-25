@@ -94,7 +94,7 @@ jobs:
           docker compose up -d --wait --wait-timeout 60
           test "$(curl -fsS -H "Authorization: Bearer $RELAIS_TOKEN" http://127.0.0.1:789/raw)" = "echo bonjour"
           start=$(date +%s); docker compose stop; test $(( $(date +%s) - start )) -lt 5
-      - name: Password mode, with the secret file of the README
+      - name: Password mode, with the secret file of docs/sign-in.md
         env:
           PASSWORD: ci shared password
         run: |
