@@ -42,7 +42,7 @@ Relais is built for a **trusted internal network**: a team shares commands and f
 | Malicious files | Served as `application/octet-stream` attachments with `nosniff`: never rendered or executed by Relais. |
 | Disk and memory exhaustion | Per-file and total quotas, reserved when an upload starts and released on any failure; file names stripped of control characters and capped at 200 bytes; uploads and downloads streamed in 256 KB chunks; content expires after 7 days; connection limits. |
 | Accidental or malicious deletion | Everything deleted, one by one or with "Clear all", waits 10 minutes in the "Historique" ("History") page: it can be restored, or deleted for good. |
-| Eavesdropping on the network | Optional HTTPS (TLS 1.2 or later); the pass cookie is then marked `Secure`. |
+| Eavesdropping on the network | HTTPS (TLS 1.2 or later), required as soon as people sign in: with `RELAIS_AUTH`, Relais refuses to start over HTTP on the network. Optional otherwise. Cookies are then marked `Secure`. |
 | Compromise of the service | Python standard library only, no shell or code evaluation. The provided systemd unit runs it as a throwaway user (`DynamicUser`) with only `CAP_NET_BIND_SERVICE`, a read-only system (`ProtectSystem=strict`), private data (`UMask=0077`), no devices, no kernel or clock access, network sockets only and a system call filter: `systemd-analyze security relais` rates it 1.4 (OK). |
 
 ## Shield
@@ -71,7 +71,6 @@ These are accepted trade-offs for an internal tool:
 - **One shared space.** Whatever the mode, everyone who gets in sees and can delete everything. Relais is not meant for passwords or secrets.
 - **No authentication by default.** With `RELAIS_AUTH=none`, everyone on an allowed network gets in.
 - **The shared password names no one.** The log shows an address, not a person. When someone leaves, change the password: everyone signs in again.
-- **A password over plain HTTP** can be read on the network, and so can the session cookie. Relais starts with a warning: turn on HTTPS.
 - **A disabled account keeps its session** until `RELAIS_SESSION` ends, 12 hours by default with `oidc`: Relais asks the provider at sign-in only. To cut access at once, change `RELAIS_OIDC_ALLOW` or `RELAIS_OIDC_GROUPS`, or delete `sessions.json` while Relais is stopped: everyone signs in again.
 - **Signing out is local to Relais.** The session at the provider stays open, and on a shared workstation the next "Sign in" may go through without a question. Close the provider's session or the Windows session too.
 - **The signature of the ID token is not checked.** Relais reads the token straight from the provider over a TLS connection whose certificate it verifies, which OpenID Connect Core (3.1.3.7, point 6) accepts in its place. A token that arrives any other way is never read. Trust therefore rests on the certificate authorities of the server.
@@ -79,9 +78,9 @@ These are accepted trade-offs for an internal tool:
 - **Entra ID addresses can change.** `RELAIS_OIDC_ALLOW` compares `preferred_username`, which Microsoft advises against for access decisions: a renamed account loses access, a reassigned name gives it, and a guest's name comes from outside the tenant. Prefer assignment, an application role or groups.
 - **Sign-ins under way are limited to 10,000** for the whole server, the oldest leaving first. A thousand or so allowed addresses acting together could push out those of others, who would have to start again; sessions already open are not affected.
 - **Another service on the same host name can plant a cookie.** Browsers share cookies between the ports of a host, and a sibling host (`other.example.lan`) can set some for the whole domain, over plain HTTP too. Whoever controls one can make a browser work in a session of their own: the log then shows the wrong account. No access is gained. Give Relais a host name of its own, under a domain whose other hosts you trust, and HTTPS.
-- **The token is shared and opens every mode.** Whoever holds `RELAIS_TOKEN` has the access of the page, from allowed networks, without a password or an account. Over plain HTTP it can be read on the network: with a token, prefer HTTPS.
+- **The token is shared and opens every mode.** Whoever holds `RELAIS_TOKEN` has the access of the page, from allowed networks, without a password or an account. Over plain HTTP it can be read on the network, and Relais says so at start: with a token, turn on HTTPS.
 - **`Environment=` is not secret.** `systemctl show relais` reveals it to every local user of the server. The password and the client secret have a `_FILE` variant for `LoadCredential=`; the token does not, so put it in a root-only file named by `EnvironmentFile=` if other people have a session on the server.
-- **Clear-text HTTP by default.** On a network that is not fully trusted, turn on HTTPS with a certificate the workstations trust.
+- **Clear-text HTTP by default** when no one signs in, because HTTPS takes a certificate the workstations trust. On a network that is not fully trusted, turn it on.
 - **The browser check** stops scanners and simple bots, not a person with a browser on an allowed network, nor a script written for Relais: such a script solves it in a fraction of a second and gets a 30-day pass. The shield and the 10-minute bin limit what either can do. Command-line tools (`curl`, PowerShell) have access only through `RELAIS_TOKEN`, when it is set.
 - **Limits are per IP address.** Clients behind one NAT share them. Addresses cannot be spoofed over TCP, but an IPv6 workstation can hold many addresses: allow only the IPv6 prefixes you need, or none.
 - **`private` is broad.** It includes `100.64.0.0/10`, used by VPNs such as Tailscale and by carrier-grade NAT. On a server that sees operator addresses, list the real subnets in `RELAIS_ALLOW`.
@@ -100,7 +99,16 @@ LoadCredential=tls.key:/etc/relais/relais.key
 Environment=RELAIS_TLS_CERT=%d/tls.crt RELAIS_TLS_KEY=%d/tls.key
 ```
 
-The address becomes `https://<server-name>:789`. A self-signed certificate raises a warning on every workstation: keep it for tests.
+The address becomes `https://<server-name>:789`. With Docker, the same files go through `secrets:` ([example](docs/sign-in.md#shared-password)).
+
+To try it without an authority, a self-signed certificate does, with a warning in every browser:
+
+```bash
+sudo mkdir -p /etc/relais
+sudo openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=relais.example.lan" \
+  -addext "subjectAltName=DNS:relais.example.lan,IP:192.168.1.10" \
+  -keyout /etc/relais/relais.key -out /etc/relais/relais.crt
+```
 
 ## Deployment advice
 
@@ -108,8 +116,8 @@ The address becomes `https://<server-name>:789`. A self-signed certificate raise
 2. **Allowed networks:** set `RELAIS_ALLOW` to the VLANs that need Relais, for example wired staff, staff Wi-Fi and VPN: `RELAIS_ALLOW=127.0.0.0/8,10.0.10.0/24,10.0.20.0/24,10.8.0.0/24`. Leave out guest Wi-Fi, IoT devices, printers and cameras.
 3. **Firewall:** allow the Relais port only from those same VLANs, both on the inter-VLAN firewall and with `ufw` on the server (one `ufw allow from <subnet> to any port 789 proto tcp` per VLAN). Each one covers a mistake in the other.
 4. **Stable address:** a fixed IP or a DHCP reservation, and an internal DNS name such as `relais.example.lan`, added to `RELAIS_HOSTS`. Workstations then get an address that is easy to remember.
-5. **HTTPS:** recommended as soon as workstations connect over Wi-Fi, with a certificate from the internal certificate authority for that DNS name (see [HTTPS](#https)).
-6. **Sign-in:** if people who should not see the content share the allowed networks, set `RELAIS_AUTH` ([guide](docs/sign-in.md)), with HTTPS. With `oidc`, the server also needs DNS and outgoing HTTPS to the provider.
+5. **HTTPS:** required to sign in, recommended in any case as soon as workstations connect over Wi-Fi, with a certificate from the internal certificate authority for that DNS name (see [HTTPS](#https)).
+6. **Sign-in:** if people who should not see the content share the allowed networks, set `RELAIS_AUTH` ([guide](docs/sign-in.md)). With `oidc`, the server also needs DNS and outgoing HTTPS to the provider.
 7. **Service:** run Relais with the provided unit `deploy/relais.service`: unprivileged, read-only system, private data.
 8. **Updates:** install a release tag and update tag by tag.
 9. **No reverse proxy on the same machine:** every client would then come from `127.0.0.1`, which the network allowlist accepts and the shield exempts. A proxy that rewrites `Host` also makes every action fail the origin check. Relais serves HTTPS itself: a proxy is not needed.
