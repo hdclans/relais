@@ -121,7 +121,7 @@ Par défaut, aucun compte n'est nécessaire : tout navigateur d'un réseau autor
 | `password` | qui connaît le mot de passe commun | adresse |
 | `oidc` | les comptes de l'entreprise : Microsoft Entra ID, Google, Keycloak ou tout fournisseur OpenID Connect | adresse et compte |
 
-Quel que soit le mode, l'espace reste commun à tous ceux qui entrent, les contrôles du réseau et du navigateur passent en premier, et `RELAIS_TOKEN` marche toujours pour les scripts. Une session se termine au bout de `RELAIS_SESSION` heures ou par l'icône de déconnexion, en haut à gauche de la page. Changer le mot de passe, le fournisseur ou la liste des autorisés déconnecte tout le monde. Un réglage manquant ou contradictoire empêche le démarrage ; la raison est dans le journal (`journalctl -u relais`).
+Quel que soit le mode, l'espace reste commun à tous ceux qui entrent, les contrôles du réseau et du navigateur passent en premier, et `RELAIS_TOKEN` marche toujours pour les scripts. Une session se termine au bout de `RELAIS_SESSION` heures ou par l'icône de déconnexion, en haut à droite de la page. Changer le mot de passe, le fournisseur ou la liste des autorisés déconnecte tout le monde. Un réglage manquant ou contradictoire empêche le démarrage ; la raison est dans le journal (`journalctl -u relais`).
 
 ### Mot de passe commun
 

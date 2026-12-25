@@ -97,7 +97,7 @@ main { position: relative; z-index: 1; max-width: 1440px; margin: auto; padding:
 small { color: var(--muted); }
 a { color: var(--accent-light); text-decoration: none; }
 
-/* Header: Sign out (with a sign-in mode) and title | actions | offline notice */
+/* Header: title | actions | offline notice and Sign out (with a sign-in mode) */
 
 header {
   display: grid;
@@ -106,15 +106,15 @@ header {
   gap: 12px;
   margin-bottom: 16px;
 }
-.brand { display: flex; align-items: center; gap: 6px; }
 h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.2px; }
 h1 span { color: var(--accent-hover); }
+.header-end { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .logout {
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
-  margin-left: -9px;  /* the icon, not its button, lines up with the panels */
+  margin-right: -9px;  /* the icon, not its button, lines up with the panels */
   padding: 0;
   border: 0;
   border-radius: 9px;
@@ -171,7 +171,6 @@ h1 span { color: var(--accent-hover); }
 
 /* Shown only while the server cannot be reached. */
 .offline {
-  justify-self: end;
   padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid var(--accent-soft);
@@ -185,9 +184,9 @@ h1 span { color: var(--accent-hover); }
 /* Below 900 px the tool bar no longer fits beside the title: it gets its own row, centered;
    the offline notice stays on the title's row. */
 @media (max-width: 900px) {
-  header { grid-template-columns: 1fr auto; grid-template-areas: "title offline" "tools tools"; }
-  .brand { grid-area: title; }
-  .offline { grid-area: offline; }
+  header { grid-template-columns: 1fr auto; grid-template-areas: "title end" "tools tools"; }
+  h1 { grid-area: title; }
+  .header-end { grid-area: end; }
   .tools { grid-area: tools; justify-self: center; }
 }
 

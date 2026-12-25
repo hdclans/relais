@@ -105,8 +105,8 @@ A route of another mode answers 404.
 
 ## Interface
 
-- `web/login.html` and `web/static/login.js`: a form beside a picture (`login.svg`, above the form on narrow screens), no inline script. A password field a password manager recognises, which can be shown, or one link "Sign in with Microsoft". Errors are announced (`role="alert"`), the callback address is replaced by `/` in the history.
-- `index.html` carries `data-auth` and `data-user` on `<html>` (escaped). Outside mode `none` the page starts with a sign-out icon, in the top left corner, whose title names the account.
+- `web/login.html` and `web/static/login.js`: a form beside a picture (`login.svg`, above the form on narrow screens; its lights move on machines with a graphics card, a shooting star crosses it now and then, nothing moves under Reduce Motion), no inline script. A password field a password manager recognises, which can be shown, or one link "Sign in with Microsoft". Errors are announced (`role="alert"`), the callback address is replaced by `/` in the history.
+- `index.html` carries `data-auth` and `data-user` on `<html>` (escaped). Outside mode `none` a sign-out icon stands in the top right corner, whose title names the account.
 - French and English, WCAG 2.2 AA, from 320 px wide.
 
 ## Proof

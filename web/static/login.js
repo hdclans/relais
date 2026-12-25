@@ -56,4 +56,27 @@
     field.focus();
   });
   button.disabled = show.disabled = false;
+
+  // The lights of the picture move where that is cheap (see login.svg).
+  if (!window.relaisSoftwareRendering()) document.getElementById("scene").src = "/static/login.svg#live";
+
+  // A shooting star, 5 to 20 s apart, from a random place of the upper sky and at a random slope.
+  const meteor = document.getElementById("meteor");
+  const sky = meteor.parentElement;
+  const between = (min, max) => min + Math.random() * (max - min);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  function shoot() {
+    if (!calm.matches && !document.hidden) {
+      meteor.style.left = `${between(-5, 60)}%`;
+      meteor.style.top = `${between(4, 24)}%`;
+      const path = `rotate(${between(12, 28)}deg) translateX`;
+      meteor.animate([
+        { opacity: 0, transform: `${path}(0)` },
+        { opacity: 0.8, offset: 0.25 },
+        { opacity: 0, transform: `${path}(${sky.clientHeight * between(0.2, 0.4)}px)` },
+      ], { duration: between(700, 1100), easing: "ease-out" });
+    }
+    setTimeout(shoot, between(5000, 20000));
+  }
+  setTimeout(shoot, between(1500, 6000));
 })();
