@@ -12,6 +12,11 @@ Relais ships or bundles the following open-source components.
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) — The JetBrains Mono Project Authors | 2.x | SIL OFL 1.1 | `web/static/fonts/jetbrains-mono.woff2` |
 | [esbuild](https://github.com/evanw/esbuild) — Evan Wallace | 0.28.2 | MIT | build tool only |
 
+The sign-in button shows the logo of the provider, unmodified, from `web/static/providers/`: Microsoft
+([branding guidelines](https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-branding-in-apps)) and Google
+([branding guidelines](https://developers.google.com/identity/branding-guidelines)). They are trademarks of their
+owners, used only to name the account to sign in with; the MIT license of Relais does not cover them.
+
 License texts: the minified files keep their headers, `web/static/app.js.LEGAL.txt` lists the
 notices esbuild keeps from the bundle (React, scheduler), `web/static/licenses/` holds those of
 bundled packages without such a notice (liquid-glass-react), and the font licenses are in

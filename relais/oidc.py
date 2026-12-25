@@ -125,7 +125,8 @@ class Provider:
         self.host = urllib.parse.urlsplit(issuer).hostname or ""
         self.entra = self.host in ENTRA_HOSTS
         self.google = self.host == GOOGLE_HOST
-        self.label = "Microsoft" if self.entra else "Google" if self.google else self.host
+        self.brand = "microsoft" if self.entra else "google" if self.google else "other"  # web/static/providers/
+        self.label = self.host if self.brand == "other" else self.brand.capitalize()
         self.timeout = REQUEST_TIMEOUT
         self.max_answer = MAX_ANSWER
         self.discovery_ttl = DISCOVERY_TTL

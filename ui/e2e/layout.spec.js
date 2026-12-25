@@ -16,7 +16,6 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     for (const view of ["main", "history"]) {
       if (view === "history") await historyButton(page).click();
       await expectNoOverflow(page, view);
-      // Four tools: without a sign-in mode there is nothing to sign out of.
       if (view === "main") await expectToolBar(page, 4);
     }
   });
@@ -31,7 +30,6 @@ for (const view of ["main", "history"]) {
 
 test("without a sign-in mode, no Sign out button and no sign-in page", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-auth", "none");
-  await expect(page.locator(".tool-logout")).toHaveCount(0);
-  await expect(page.locator(".tools")).toHaveAttribute("class", "tools");
+  await expect(page.locator(".logout")).toHaveCount(0);
   expect((await page.request.get("/auth/login", { maxRedirects: 0 })).status()).toBe(404);
 });

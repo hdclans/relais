@@ -8,8 +8,12 @@ Sign-in on request. An install that sets none of the new variables behaves as be
 
 - `RELAIS_AUTH` picks who gets in: `none` (default), `password` (one shared password) or `oidc` (company accounts through Microsoft Entra ID, Google, Keycloak or any OpenID Connect provider).
 - With `oidc`, access narrowed by address, domain, group or application role (`RELAIS_OIDC_ALLOW`, `RELAIS_OIDC_GROUPS`), and the account written in the log next to the address.
-- Sign-in page in the look of the browser check, in French and English, and a "Sign out" button in the tool bar.
+- Sign-in page in French and English, with the logo of the provider on its button, and a sign-out icon in the top right corner.
 - `RELAIS_TOKEN` works in every mode.
+
+**Interface**
+
+- Quieter buttons everywhere: neutral hover on secondary buttons, no pink outline on hover, click or copy. Keyboard focus stays visible, in white.
 
 **Security**
 

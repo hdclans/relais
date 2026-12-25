@@ -11,8 +11,8 @@ import urllib.parse
 from pathlib import Path
 from unittest import mock
 
-import helpers  # noqa: F401  (puts the project on sys.path)
 from fake_idp import DISCOVERY, FakeProvider, b64url
+from helpers import ROOT
 
 from relais.oidc import LoginRefused, Provider, ProviderDown, is_safe
 
@@ -94,12 +94,16 @@ class StartTest(OidcTestCase):
         self.assertEqual(query(self.provider.start()[1])["p"], ["policy"])
 
     def test_labels(self):
-        for issuer, label in ((TENANT, "Microsoft"), ("https://login.microsoftonline.us/t/v2.0", "Microsoft"),
-                              ("https://login.partner.microsoftonline.cn/t/v2.0", "Microsoft"),
-                              ("https://accounts.google.com", "Google"),
-                              ("https://sso.corp.fr:8443/realms/corp", "sso.corp.fr"),
-                              ("https://login.microsoftonline.com.evil.org/t", "login.microsoftonline.com.evil.org")):
-            self.assertEqual(Provider(issuer, "relais", SECRET, CALLBACK).label, label)
+        for issuer, label, brand in (
+                (TENANT, "Microsoft", "microsoft"),
+                ("https://login.microsoftonline.us/t/v2.0", "Microsoft", "microsoft"),
+                ("https://login.partner.microsoftonline.cn/t/v2.0", "Microsoft", "microsoft"),
+                ("https://accounts.google.com", "Google", "google"),
+                ("https://sso.corp.fr:8443/realms/corp", "sso.corp.fr", "other"),
+                ("https://login.microsoftonline.com.evil.org/t", "login.microsoftonline.com.evil.org", "other")):
+            provider = Provider(issuer, "relais", SECRET, CALLBACK)
+            self.assertEqual((provider.label, provider.brand), (label, brand))
+            self.assertTrue((ROOT / f"web/static/providers/{brand}.svg").is_file())
 
 
 class DiscoveryTest(OidcTestCase):

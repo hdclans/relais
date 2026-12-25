@@ -71,6 +71,7 @@ class LoginRefused(Exception): ...   # .user is set when the account is known bu
 class Provider:
     def __init__(self, issuer, client_id, client_secret, redirect_uri, allow=frozenset(), groups=frozenset()): ...
     label: str                                         # "Microsoft", "Google", or the issuer's host name
+    brand: str                                         # "microsoft", "google" or "other": its logo
     def start(self) -> tuple[str, str]                 # (state, address to send the browser to)
     def finish(self, params, browser_state) -> str     # the user to show and log
     def prune(self) -> None
@@ -105,8 +106,8 @@ A route of another mode answers 404.
 
 ## Interface
 
-- `web/login.html` and `web/static/login.js`: same look as the browser check, no inline script. A password field a password manager recognises, or one link "Sign in with Microsoft". Errors are announced (`role="alert"`), the callback address is replaced by `/` in the history.
-- `index.html` carries `data-auth` and `data-user` on `<html>` (escaped). Outside mode `none` the tool bar ends with a "Sign out" button whose title names the account.
+- `web/login.html` and `web/static/login.js`: a form beside a picture (`login.svg`, above the form on narrow screens; its lights move on machines with a graphics card, a shooting star crosses it now and then, nothing moves under Reduce Motion), no inline script. A password field a password manager recognises, which can be shown, or one link "Sign in with Microsoft" with the logo of the provider (`static/providers/`: Microsoft and Google as their rules ask, on a white button; a key for the others). Errors are announced (`role="alert"`), the callback address is replaced by `/` in the history.
+- `index.html` carries `data-auth` and `data-user` on `<html>` (escaped). Outside mode `none` a sign-out icon stands in the top right corner, whose title names the account.
 - French and English, WCAG 2.2 AA, from 320 px wide.
 
 ## Proof
