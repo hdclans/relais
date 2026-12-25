@@ -23,8 +23,12 @@ SOCKET_TIMEOUT = 60             # seconds of client silence before a connection 
 HEADER_TIMEOUT = 10             # the same while the request line and headers come in, so idle connections go quickly
 HANDSHAKE_TIMEOUT = 10          # seconds a client gets to finish the TLS handshake
 
-PAGE_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-               "img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+PAGE_HEADERS = (
+    ("Content-Security-Policy",
+     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+     "object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"),
+    ("Cross-Origin-Opener-Policy", "same-origin"),
+)
 
 
 def client_ip(address):
@@ -161,8 +165,7 @@ class Connection(BaseHTTPRequestHandler):
         values = {"lang": self.server.texts.lang, **values}
         page = re.sub(r"\{\{(\w+)\}\}", lambda found: html.escape(values[found[1]]),
                       (WEB / name).read_text(encoding="utf-8"))
-        self.send(page, "text/html; charset=utf-8", status,
-                  headers=[("Content-Security-Policy", PAGE_POLICY), ("Cross-Origin-Opener-Policy", "same-origin"), *headers])
+        self.send(page, "text/html; charset=utf-8", status, headers=[*PAGE_HEADERS, *headers])
 
     def fail(self, status, message, headers=()):
         """Refuse with a line of text. A refusal that replies otherwise calls strike() itself."""
