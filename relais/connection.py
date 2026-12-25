@@ -25,7 +25,7 @@ HANDSHAKE_TIMEOUT = 10          # seconds a client gets to finish the TLS handsh
 
 PAGE_HEADERS = (
     ("Content-Security-Policy",
-     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
      "object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"),
     ("Cross-Origin-Opener-Policy", "same-origin"),
 )

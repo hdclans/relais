@@ -28,6 +28,7 @@ class ContentTest(ServerTestCase):
         self.assertEqual(status, 200)
         self.assertIn(b'id="root"', body)
         self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
+        self.assertNotIn("unsafe", headers["Content-Security-Policy"])
         self.assertEqual(headers["Server"], "Relais")  # no version to look up
         status, _, headers = self.request("GET", "/static/style.css")
         self.assertEqual(status, 200)

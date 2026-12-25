@@ -33,3 +33,16 @@ test("without a sign-in mode, no Sign out button and no sign-in page", async ({ 
   await expect(page.locator(".logout")).toHaveCount(0);
   expect((await page.request.get("/auth/login", { maxRedirects: 0 })).status()).toBe(404);
 });
+
+test("the page policy blocks nothing of ours, effects included", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.blocked = [];
+    document.addEventListener("securitypolicyviolation", e => window.blocked.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  await page.reload();
+  await send(page, "Get-Disk\nGet-Volume");
+  await page.evaluate(() => window.relaisEffects.toggle());
+  await expect(page.locator("canvas.vanta-canvas")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.blocked)).toEqual([]);
+});

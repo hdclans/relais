@@ -73,6 +73,8 @@ npx playwright install chromium && npm run e2e
 
 The suite starts real servers on free ports, over HTTP and HTTPS, and runs its main parts a second time with the shield active. It needs nothing beyond Python 3.9 or later.
 
+On GitHub, `.github/workflows/security.yml` also runs CodeQL on the code and OWASP ZAP against a running server. A new route goes in `tests/security/openapi.yaml`, so that ZAP attacks it. An alert that does not apply goes in `tests/security/zap.conf`, with the reason.
+
 ## Interface
 
 After any change in `ui/src`, rebuild and commit `web/static/app.js` with the sources:
