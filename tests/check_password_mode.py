@@ -1,8 +1,9 @@
 """Check a running server in password mode as a browser would, for the docker CI job:
 
-    PASSWORD=<password> python3 tests/check_password_mode.py http://127.0.0.1:789
+    PASSWORD=<password> SSL_CERT_FILE=tests/tls/cert.pem python3 tests/check_password_mode.py https://127.0.0.1:789
 
-Unlike curl, it solves the browser check. The password must be the server's.
+Unlike curl, it solves the browser check. The password must be the server's, and SSL_CERT_FILE names the
+certificate to trust.
 """
 
 import json

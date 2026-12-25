@@ -17,6 +17,7 @@ Sign-in on request. An install that sets none of the new variables behaves as be
 
 **Security**
 
+- Signing in needs HTTPS: with `password` or `oidc`, Relais refuses to start over HTTP on the network. With a token over HTTP, it warns at start.
 - Sessions end at a time fixed at sign-in (`RELAIS_SESSION`: 30 days with a password, 12 hours with `oidc`); the server keeps only their SHA-256 digests. Changing the password, the provider or who is allowed signs everyone out.
 - Sign-ins limited per address: 10 at once, then 1 every 20 seconds.
 - Password and client secret read from files (`RELAIS_PASSWORD_FILE`, `RELAIS_OIDC_CLIENT_SECRET_FILE`), for systemd credentials and Compose secrets.

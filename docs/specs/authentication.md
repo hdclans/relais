@@ -40,7 +40,7 @@ An empty value counts as unset (Compose passes empty strings).
 
 Refused at start: a password, an issuer or any other variable of a mode while `RELAIS_AUTH` names another one (`RELAIS_SESSION` excepted); a `RELAIS_OIDC_*` name that is not in the table, since a misspelt `RELAIS_OIDC_ALLOW` would let everyone in; a list that holds no name (`,`); the Entra ID shared tenants (`common`, `organizations`, `consumers`), which let any Microsoft account in; Google (`https://accounts.google.com`) without `RELAIS_OIDC_ALLOW`, for the same reason.
 
-`password` over plain HTTP starts, with one warning line: the password then travels in clear. `oidc` without `RELAIS_OIDC_ALLOW` nor `RELAIS_OIDC_GROUPS` starts with one line saying that every account of the issuer has access.
+Both modes need HTTPS: without `RELAIS_TLS_CERT` the start is refused, unless `RELAIS_HOST` is a loopback address, from where nothing reaches the network. `oidc` without `RELAIS_OIDC_ALLOW` nor `RELAIS_OIDC_GROUPS` starts with one line saying that every account of the issuer has access.
 
 ## Sessions (`auth.py`)
 

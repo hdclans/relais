@@ -16,7 +16,7 @@
     RELAIS_TOKEN       optional shared token for scripts and command-line tools, at least
                        MIN_TOKEN characters, sent as "Authorization: Bearer <token>" (default: unset)
 
-Signing in (docs/specs/authentication.md); an empty value counts as unset:
+Signing in (docs/specs/authentication.md), over HTTPS only; an empty value counts as unset:
 
     RELAIS_AUTH                "none", "password" or "oidc" (default: none)
     RELAIS_SESSION             hours before signing in again (default: 720 with password, 12 with oidc)
@@ -43,7 +43,7 @@ import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .oidc import ENTRA_HOSTS, GOOGLE_HOST, is_safe
+from .oidc import ENTRA_HOSTS, GOOGLE_HOST, is_loopback, is_safe
 
 ROOT = Path(__file__).resolve().parent.parent  # install folder: web/, locales/, data/
 WEB = ROOT / "web"
@@ -246,9 +246,13 @@ class Config:
         except ValueError as err:
             raise ConfigError(f"RELAIS_ALLOW: {err}") from None
         auth = read_auth(env)
+        host, tls_cert = env.get("RELAIS_HOST", "0.0.0.0"), env.get("RELAIS_TLS_CERT") or None
+        if auth["auth"] != "none" and not tls_cert and not is_loopback(host):
+            raise ConfigError(f"RELAIS_AUTH={auth['auth']} needs HTTPS: set RELAIS_TLS_CERT and RELAIS_TLS_KEY "
+                              "(see SECURITY.md). Over HTTP, passwords and sessions can be read on the network.")
         host_name = urllib.parse.urlsplit(auth.get("url", "")).hostname or ""
         return cls(
-            host=env.get("RELAIS_HOST", "0.0.0.0"),
+            host=host,
             port=port,
             data=Path(env.get("RELAIS_DIR") or ROOT / "data"),
             max_upload=number(env, "RELAIS_MAX_UPLOAD", "200") * MB,
@@ -257,7 +261,7 @@ class Config:
             allowed_networks=networks,
             host_names=known_host_names(f"{env.get('RELAIS_HOSTS', '')},{host_name}"),
             lang=lang,
-            tls_cert=env.get("RELAIS_TLS_CERT") or None,
+            tls_cert=tls_cert,
             tls_key=env.get("RELAIS_TLS_KEY") or None,
             token=token,
             **auth,

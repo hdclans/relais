@@ -22,8 +22,8 @@ def main():
     server.maintain()
     threading.Thread(target=server.maintain_forever, daemon=True).start()
     print(f"Relais {__version__} listening on {server.url} (data: {config.data})", flush=True)
-    if config.auth == "password" and not server.tls:
-        print("warning: the password travels in clear over HTTP; set RELAIS_TLS_CERT and RELAIS_TLS_KEY", flush=True)
+    if config.token and not server.tls:
+        print("warning: the token travels in clear over HTTP; set RELAIS_TLS_CERT and RELAIS_TLS_KEY", flush=True)
     if config.auth == "oidc" and not (config.oidc_allow or config.oidc_groups):
         print(f"every account that {config.oidc_issuer} signs in has access; "
               "RELAIS_OIDC_ALLOW and RELAIS_OIDC_GROUPS narrow it", flush=True)

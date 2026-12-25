@@ -94,30 +94,38 @@ jobs:
           docker compose up -d --wait --wait-timeout 60
           test "$(curl -fsS -H "Authorization: Bearer $RELAIS_TOKEN" http://127.0.0.1:789/raw)" = "echo bonjour"
           start=$(date +%s); docker compose stop; test $(( $(date +%s) - start )) -lt 5
-      - name: Password mode, with the secret file of docs/sign-in.md
+      - name: Password mode over HTTPS, with the secret files of docs/sign-in.md
         env:
           PASSWORD: ci shared password
         run: |
           printf '%s\n' "$PASSWORD" > "$RUNNER_TEMP/password"
-          sudo chown 10001 "$RUNNER_TEMP/password" && sudo chmod 400 "$RUNNER_TEMP/password"
+          cp tests/tls/cert.pem "$RUNNER_TEMP/relais.crt" && cp tests/tls/key.pem "$RUNNER_TEMP/relais.key"
+          (cd "$RUNNER_TEMP" && sudo chown 10001 password relais.crt relais.key && sudo chmod 400 password relais.key)
           cat > compose.override.yaml <<EOF
           services:
             relais:
               environment:
                 RELAIS_AUTH: password
                 RELAIS_PASSWORD_FILE: /run/secrets/relais_password
-              secrets: [relais_password]
+                RELAIS_TLS_CERT: /run/secrets/relais_crt
+                RELAIS_TLS_KEY: /run/secrets/relais_key
+              secrets: [relais_password, relais_crt, relais_key]
           secrets:
             relais_password:
               file: $RUNNER_TEMP/password
+            relais_crt:
+              file: $RUNNER_TEMP/relais.crt
+            relais_key:
+              file: $RUNNER_TEMP/relais.key
           EOF
           docker compose up -d --wait --wait-timeout 60
+          export CURL_CA_BUNDLE=tests/tls/cert.pem SSL_CERT_FILE=tests/tls/cert.pem
           code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
-          test "$(curl -fsS -H "Authorization: Bearer $RELAIS_TOKEN" http://127.0.0.1:789/raw)" = "echo bonjour"
-          test "$(code -H 'Authorization: Bearer wrong-token-0123456789' http://127.0.0.1:789/raw)" = 403
-          test "$(code http://127.0.0.1:789/raw)" = 403
-          python3 tests/check_password_mode.py http://127.0.0.1:789
-      - name: A password that is too short stops the start
+          test "$(curl -fsS -H "Authorization: Bearer $RELAIS_TOKEN" https://127.0.0.1:789/raw)" = "echo bonjour"
+          test "$(code -H 'Authorization: Bearer wrong-token-0123456789' https://127.0.0.1:789/raw)" = 403
+          test "$(code https://127.0.0.1:789/raw)" = 403
+          python3 tests/check_password_mode.py https://127.0.0.1:789
+      - name: A password that is too short, or without HTTPS, stops the start
         run: |
           rm compose.override.yaml
           if RELAIS_AUTH=password RELAIS_PASSWORD=too-short timeout 30 docker compose run --rm -T relais 2> refused.txt; then
@@ -126,5 +134,11 @@ jobs:
           fi
           cat refused.txt
           grep -q 'RELAIS_PASSWORD must be at least 10 characters' refused.txt
+          if RELAIS_AUTH=password RELAIS_PASSWORD='long enough' timeout 30 docker compose run --rm -T relais 2> refused.txt; then
+            echo "::error::Relais started with a password over HTTP"
+            exit 1
+          fi
+          cat refused.txt
+          grep -q 'RELAIS_AUTH=password needs HTTPS' refused.txt
       - if: always()
         run: docker compose logs

@@ -12,6 +12,8 @@ Par défaut, aucun compte n'est nécessaire : tout navigateur d'un réseau autor
 
 Quel que soit le mode, l'espace reste commun à tous ceux qui entrent, les contrôles du réseau et du navigateur passent en premier, et `RELAIS_TOKEN` marche toujours pour les scripts. Une session se termine au bout de `RELAIS_SESSION` heures ou par l'icône de déconnexion, en haut à droite de la page. Changer le mot de passe, le fournisseur ou la liste des autorisés déconnecte tout le monde. Un réglage manquant ou contradictoire empêche le démarrage ; la raison est dans le journal (`journalctl -u relais`).
 
+Les deux modes exigent le HTTPS : Relais refuse de démarrer sans certificat, car les mots de passe et les sessions pourraient être lus sur le réseau. [L'activer](../SECURITY.md#https) d'abord.
+
 ## Réglages
 
 | Variable | Défaut | Rôle |
@@ -30,7 +32,7 @@ Quel que soit le mode, l'espace reste commun à tous ceux qui entrent, les contr
 
 ## Mot de passe commun
 
-10 caractères au moins. Sans HTTPS, il circule en clair : [activer le HTTPS](../SECURITY.md#https) d'abord.
+10 caractères au moins.
 
 **Avec le service**, l'écrire dans un fichier que seul root peut lire :
 
@@ -49,7 +51,7 @@ Environment=RELAIS_AUTH=password RELAIS_PASSWORD_FILE=%d/password
 
 `RELAIS_PASSWORD` marche aussi, mais `systemctl show relais` montre le contenu de `Environment=` à tout utilisateur du serveur.
 
-**Avec Docker**, créer le même fichier et le donner à l'utilisateur du conteneur (`sudo chown 10001 /etc/relais/password`), puis créer `compose.override.yaml` à côté de `compose.yaml`. `docker compose up -d` lit les deux :
+**Avec Docker**, créer le même fichier et le donner, avec le certificat et sa clé, à l'utilisateur du conteneur (`sudo chown 10001 /etc/relais/password /etc/relais/relais.crt /etc/relais/relais.key`), puis créer `compose.override.yaml` à côté de `compose.yaml`. `docker compose up -d` lit les deux :
 
 ```yaml
 services:
@@ -57,17 +59,23 @@ services:
     environment:
       RELAIS_AUTH: password
       RELAIS_PASSWORD_FILE: /run/secrets/relais_password
-    secrets: [relais_password]
+      RELAIS_TLS_CERT: /run/secrets/relais_crt
+      RELAIS_TLS_KEY: /run/secrets/relais_key
+    secrets: [relais_password, relais_crt, relais_key]
 secrets:
   relais_password:
     file: /etc/relais/password
+  relais_crt:
+    file: /etc/relais/relais.crt
+  relais_key:
+    file: /etc/relais/relais.key
 ```
 
-Plus court mais moins protégé : `RELAIS_AUTH=password` et `RELAIS_PASSWORD='<mot de passe>'` dans `.env`, guillemets simples compris, car Compose remplace les `$` en dehors. `docker inspect` montre alors le mot de passe.
+Plus court mais moins protégé pour le mot de passe : `RELAIS_AUTH=password` et `RELAIS_PASSWORD='<mot de passe>'` dans `.env`, guillemets simples compris, car Compose remplace les `$` en dehors. `docker inspect` montre alors le mot de passe.
 
 ## Microsoft Entra ID
 
-Deux conditions : le [HTTPS](../SECURITY.md#https) sous le nom tapé dans les navigateurs, et un serveur et des postes qui joignent `login.microsoftonline.com`. Dans le [centre d'administration Microsoft Entra](https://entra.microsoft.com) (menus donnés en anglais) :
+Deux conditions : un [certificat](../SECURITY.md#https) pour le nom tapé dans les navigateurs, et un serveur et des postes qui joignent `login.microsoftonline.com`. Dans le [centre d'administration Microsoft Entra](https://entra.microsoft.com) (menus donnés en anglais) :
 
 1. **Entra ID > App registrations > New registration** : un nom, le type de compte **Single tenant only**, puis **Register**. La page d'ensemble montre l'identifiant de l'application (client) et celui de l'annuaire (tenant).
 2. **Authentication > Add Redirect URI > Web** : `https://relais.example.lan:789/auth/callback`. C'est `RELAIS_URL` suivi de `/auth/callback`, port compris.

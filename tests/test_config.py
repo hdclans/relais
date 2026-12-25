@@ -9,8 +9,10 @@ import helpers  # noqa: F401  (puts the project on sys.path)
 
 from relais.config import MB, ROOT, Config, ConfigError
 
-PASSWORD = {"RELAIS_AUTH": "password", "RELAIS_PASSWORD": "Réseau du 3e"}
+HTTPS = {"RELAIS_TLS_CERT": "relais.crt"}  # every sign-in mode needs it
+PASSWORD = {**HTTPS, "RELAIS_AUTH": "password", "RELAIS_PASSWORD": "Réseau du 3e"}
 OIDC = {
+    **HTTPS,
     "RELAIS_AUTH": "oidc", "RELAIS_URL": "https://relais.corp.fr", "RELAIS_OIDC_ISSUER": "https://sso.corp.fr/realms/main",
     "RELAIS_OIDC_CLIENT_ID": "relais", "RELAIS_OIDC_CLIENT_SECRET": "s3cret of the tests",
 }
@@ -95,11 +97,20 @@ class AuthConfigTest(unittest.TestCase):
         self.assertNotIn("Réseau", repr(config))
         self.assertEqual(Config.from_env({**PASSWORD, "RELAIS_SESSION": "0.5"}).session, 1800)
 
+    def test_sign_in_needs_https(self):
+        for mode in (PASSWORD, OIDC):
+            for host in ({}, {"RELAIS_HOST": ""}, {"RELAIS_HOST": "192.168.1.10"}, {"RELAIS_HOST": "::"}):
+                message = self.refused("needs HTTPS", mode, host, {"RELAIS_TLS_CERT": ""})
+                self.assertNotIn("Réseau", message)
+            for host in ("127.0.0.1", "::1", "localhost"):  # nothing leaves the machine
+                self.assertIsNone(Config.from_env({**mode, "RELAIS_TLS_CERT": "", "RELAIS_HOST": host}).tls_cert)
+        self.assertEqual(Config.from_env({"RELAIS_TOKEN": "token-of-the-tests"}).auth, "none")  # as in 1.0.0
+
     def test_password_file(self):
         """Only the final newline goes: the spaces belong to the password."""
         for data, password in ((b" twelve chars \n", " twelve chars "), (b"twelve chars\r\n", "twelve chars"),
                                ("Réseau du 3e".encode(), "Réseau du 3e")):
-            config = Config.from_env({"RELAIS_AUTH": "password", "RELAIS_PASSWORD_FILE": self.file(data)})
+            config = Config.from_env({**HTTPS, "RELAIS_AUTH": "password", "RELAIS_PASSWORD_FILE": self.file(data)})
             self.assertEqual(config.password, password)
 
     def test_bad_passwords(self):
