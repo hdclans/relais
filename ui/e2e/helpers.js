@@ -70,6 +70,15 @@ export async function expectToolBar(page, tools) {
   expect(first.left >= title.right || first.top >= title.bottom, "tool bar over the title").toBe(true);
 }
 
+// Sign out sits in the top left corner, before the title and on its line.
+export async function expectSignOutFirst(page) {
+  const [button, title] = await Promise.all([page.locator(".logout"), page.locator("h1")].map(e => e.boundingBox()));
+  expect(button.x).toBeGreaterThanOrEqual(0);
+  expect(button.x).toBeLessThan(16);
+  expect(button.x + button.width).toBeLessThanOrEqual(title.x);
+  expect(Math.abs(button.y + button.height / 2 - title.y - title.height / 2)).toBeLessThan(2);
+}
+
 // Empty the shared space and the bin, so every test starts from nothing.
 export async function reset(page) {
   await page.evaluate(async () => {

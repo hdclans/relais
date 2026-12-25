@@ -29,7 +29,7 @@
     "verify_failed": "The check failed. Reload the page.",
     "verify_noscript": "JavaScript must be enabled to use Relais.",
     "login_required": "sign-in required: open Relais in a browser",
-    "login_intro": "Sign in to open Relais.",
+    "login_show": "Show the password",
     "login_password": "Password",
     "login_submit": "Sign in",
     "login_with": "Sign in with {provider}",
@@ -105,7 +105,6 @@
     "binEmpty": "nothing deleted",
     "binCommands": "Commands",
     "composerLabel": "New command to share",
-    "logout": "Sign out",
     "logoutTitle": "Sign out",
     "logoutUser": "Sign out ({user})",
     "logoutFailed": "Could not sign out"

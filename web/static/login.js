@@ -5,7 +5,8 @@
   const error = document.getElementById("error");
   const form = root.querySelector("form");
   const field = form.elements.password;
-  const button = form.querySelector("button");
+  const button = form.querySelector("[type=submit]");
+  const show = document.getElementById("show");
 
   // Back from the provider: its code leaves the address bar and the history.
   if (location.pathname !== "/") history.replaceState(null, "", "/");
@@ -28,10 +29,20 @@
     }
   }
 
+  const reveal = on => {
+    field.type = on ? "text" : "password";
+    show.setAttribute("aria-pressed", String(on));
+  };
+  show.addEventListener("click", () => {
+    reveal(field.type === "password");
+    field.focus();
+  });
+
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (button.disabled) return;
     button.disabled = true;
+    reveal(false);
     error.textContent = "";
     const reason = await signIn();
     if (!reason) {
@@ -44,5 +55,5 @@
     button.disabled = false;
     field.focus();
   });
-  button.disabled = false;
+  button.disabled = show.disabled = false;
 })();

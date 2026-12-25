@@ -14,15 +14,11 @@ function useMagnet(faceRef, wrapRef) {
     let current = { x: 0, y: 0, p: 0 };
     let frame = 0;
     let near = false;
-    let width = 1;
-    let height = 1;
 
     const render = () => {
       const scale = 1 - current.p * PRESS_SCALE;
       face.style.transform =
         `translate3d(${(current.x * ATTRACTION).toFixed(2)}px, ${(current.y * ATTRACTION).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-      face.style.setProperty("--mx", `${(50 + (current.x / width) * 100).toFixed(1)}%`);
-      face.style.setProperty("--my", `${(50 + (current.y / height) * 100).toFixed(1)}%`);
     };
 
     const step = () => {
@@ -41,15 +37,12 @@ function useMagnet(faceRef, wrapRef) {
 
     const onMove = e => {
       const r = wrap.getBoundingClientRect();
-      width = r.width;
-      height = r.height;
-      const dx = e.clientX - (r.left + width / 2);
-      const dy = e.clientY - (r.top + height / 2);
-      const edge = Math.hypot(Math.max(0, Math.abs(dx) - width / 2), Math.max(0, Math.abs(dy) - height / 2));
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      const edge = Math.hypot(Math.max(0, Math.abs(dx) - r.width / 2), Math.max(0, Math.abs(dy) - r.height / 2));
       const inside = edge < ZONE;
       if (!inside && !near) return;
       near = inside;
-      wrap.classList.toggle("near", inside);
       const falloff = inside ? 1 - edge / ZONE : 0;
       target.x = dx * falloff;
       target.y = dy * falloff;
@@ -58,7 +51,6 @@ function useMagnet(faceRef, wrapRef) {
     const onLeaveWindow = e => {
       if (e.relatedTarget || !near) return;
       near = false;
-      wrap.classList.remove("near");
       target.x = target.y = 0;
       animate();
     };
@@ -108,7 +100,7 @@ export default function LiquidButton({ children, onClick, small = false, disable
     <span ref={wrap} className={classes}>
       <span ref={face} className="lbtn-face" role="button" tabIndex={0} title={title} aria-disabled={disabled || undefined}
         onClick={press} onKeyDown={onKeyDown}>
-        <span className="lbtn-label">{children}</span>
+        {children}
       </span>
     </span>
   );

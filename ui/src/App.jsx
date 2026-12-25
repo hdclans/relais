@@ -211,8 +211,15 @@ export default function App() {
   return (
     <main className={swapped ? "swapped" : undefined}>
       <header>
-        <h1>Relais<span>.</span></h1>
-        {page === "main" && <nav className={hasSession ? "tools tools--five" : "tools"} aria-label={t("actions")}>
+        <div className="brand">
+          {hasSession && (
+            <button className="logout" onClick={() => attempt(signOut, t("logoutFailed"))} title={logoutTitle} aria-label={logoutTitle}>
+              <Icon name="logout" />
+            </button>
+          )}
+          <h1>Relais<span>.</span></h1>
+        </div>
+        {page === "main" && <nav className="tools" aria-label={t("actions")}>
           <button className="tool" onClick={toggleSwap} title={t("swapTitle")}>
             <Icon name="swap" size={16} /> <span className="tool-label">{t("swap")}</span>
           </button>
@@ -227,11 +234,6 @@ export default function App() {
             <Icon name="history" size={16} /> <span className="tool-label">{t("binTitle")}</span>
             {bin.length > 0 && <span key={bin.length} className={badge.pop ? "badge pop" : "badge"}>{bin.length}</span>}
           </button>
-          {hasSession && (
-            <button className="tool tool-logout" onClick={() => attempt(signOut, t("logoutFailed"))} title={logoutTitle}>
-              <Icon name="logout" size={16} /> <span className="tool-label">{t("logout")}</span>
-            </button>
-          )}
         </nav>}
         {page === "bin" && <span aria-hidden="true" />}
         {connection === "offline" && <span className="offline" title={t("offlineTitle")}>{t("offline")}</span>}

@@ -29,7 +29,7 @@
     "verify_failed": "La vérification a échoué. Recharger la page.",
     "verify_noscript": "JavaScript doit être activé pour accéder à Relais.",
     "login_required": "connexion requise : ouvrir Relais dans un navigateur",
-    "login_intro": "Connexion requise pour ouvrir Relais.",
+    "login_show": "Afficher le mot de passe",
     "login_password": "Mot de passe",
     "login_submit": "Se connecter",
     "login_with": "Se connecter avec {provider}",
@@ -105,7 +105,6 @@
     "binEmpty": "rien de supprimé",
     "binCommands": "Commandes",
     "composerLabel": "Nouvelle commande à partager",
-    "logout": "Déconnexion",
     "logoutTitle": "Se déconnecter",
     "logoutUser": "Se déconnecter ({user})",
     "logoutFailed": "Déconnexion impossible"

@@ -122,7 +122,7 @@ No account is needed by default: any browser on an allowed network gets in. `REL
 | `password` | whoever knows the shared password | address |
 | `oidc` | company accounts: Microsoft Entra ID, Google, Keycloak or any OpenID Connect provider | address and account |
 
-In every mode, whoever gets in shares the same space, the network and browser checks stay in front, and `RELAIS_TOKEN` keeps working for scripts. A session ends after `RELAIS_SESSION` hours or with the "Sign out" button. Changing the password, the provider or who is allowed signs everyone out. A setting that is missing or contradicts another stops the start, with the reason in the log (`journalctl -u relais`).
+In every mode, whoever gets in shares the same space, the network and browser checks stay in front, and `RELAIS_TOKEN` keeps working for scripts. A session ends after `RELAIS_SESSION` hours or with the sign-out icon, top left of the page. Changing the password, the provider or who is allowed signs everyone out. A setting that is missing or contradicts another stops the start, with the reason in the log (`journalctl -u relais`).
 
 ### Shared password
 

@@ -91,7 +91,7 @@ class Login(Access):
         self.strike(status)
         button = self.t("login_with", provider=self.provider.label) if self.provider else ""
         self.send_page("login.html", {
-            "mode": self.config.auth, "intro": self.t("login_intro"), "password": self.t("login_password"),
+            "mode": self.config.auth, "password": self.t("login_password"), "show": self.t("login_show"),
             "submit": self.t("login_submit"), "with": button, "error": error,
             "unreachable": self.t("login_unreachable")}, status, headers)
 

@@ -1,19 +1,18 @@
 import { expect, test } from "@playwright/test";
 import {
-  ACCOUNT, expectAccessible, expectNoOverflow, expectToolBar, loginPage, open, openLogin, openSignedIn, reset, send, signIn,
+  ACCOUNT, expectAccessible, expectNoOverflow, expectSignOutFirst, expectToolBar, loginPage, open, openLogin, openSignedIn, reset, send, signIn,
 } from "./helpers.js";
 
 const error = page => page.getByRole("alert");
 const field = page => page.locator("input[type=password]");
-const submit = page => page.locator("#login button");
-const signOut = page => page.locator(".tool-logout");
+const submit = page => page.locator("#login [type=submit]");
+const signOut = page => page.locator(".logout");
 const provider = page => page.getByRole("link", { name: /localhost/ });
 
 test.describe("password mode", () => {
   test("a wrong password is refused, the right one opens Relais and the session outlives a reload", async ({ page }) => {
     await openLogin(page);
-    await expect(loginPage(page)).toContainText("Connexion requise pour ouvrir Relais.");
-    await expect(page.getByLabel("Mot de passe")).toBeFocused();
+    await expect(page.getByLabel("Mot de passe", { exact: true })).toBeFocused();
     await expect(submit(page)).toHaveText("Se connecter");
     await expect(page.getByRole("link")).toHaveCount(0);
 
@@ -24,15 +23,28 @@ test.describe("password mode", () => {
     await expect(field(page)).toHaveAttribute("aria-invalid", "true");
 
     await signIn(page);
-    await expect(signOut(page)).toHaveText("Déconnexion");
-    await expect(signOut(page)).toHaveAttribute("title", "Se déconnecter");
-    await expect(page.locator(".tool").last()).toHaveClass(/tool-logout/);
+    await expect(signOut(page)).toHaveAccessibleName("Se déconnecter");
     await reset(page);
     await send(page, "hostname");
 
     await page.reload();
     await expect(page.locator(".clip--latest pre")).toHaveText("hostname");
     await expect(page).toHaveURL("/");
+  });
+
+  test("the password shows on request and hides again before it is sent", async ({ page }) => {
+    await openLogin(page);
+    const input = page.getByLabel("Mot de passe", { exact: true });
+    const show = page.getByRole("button", { name: "Afficher le mot de passe" });
+    await input.fill("not the password");
+    await show.click();
+    await expect(input).toHaveAttribute("type", "text");
+    await expect(input).toBeFocused();
+    await expect(show).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Enter");
+    await expect(error(page)).toHaveText("Mot de passe incorrect");
+    await expect(input).toHaveAttribute("type", "password");
+    await expect(show).toHaveAttribute("aria-pressed", "false");
   });
 
   test("a rate limit and a lost server are explained, and the button works again", async ({ page }) => {
@@ -81,7 +93,7 @@ test.describe("password mode", () => {
     await expect(signOut(page)).toBeVisible();
   });
 
-  test("no serious accessibility issue on the sign-in page and with the fifth tool", async ({ page }) => {
+  test("no serious accessibility issue on the sign-in page and with the Sign out button", async ({ page }) => {
     await openLogin(page);
     await expectAccessible(page);
     await signIn(page, "not the password");
@@ -93,7 +105,7 @@ test.describe("password mode", () => {
   });
 
   for (const width of [320, 390, 768, 1024, 1440]) {
-    test(`sign-in page and five tools hold at ${width} px`, async ({ page }) => {
+    test(`sign-in page and header hold at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await openLogin(page);
       await expectNoOverflow(page, "sign-in");
@@ -105,7 +117,8 @@ test.describe("password mode", () => {
       await page.locator(".clip--latest button[title]").last().click();
       await expect(page.locator(".tool-history .badge")).toHaveText("1");
       await expectNoOverflow(page, "main");
-      await expectToolBar(page, 5);
+      await expectToolBar(page, 4);
+      await expectSignOutFirst(page);
     });
   }
 });
@@ -121,7 +134,6 @@ test.describe("oidc mode", () => {
 
     await provider(page).click();
     await expect(signOut(page)).toHaveAttribute("title", `Sign out (${ACCOUNT})`);
-    await expect(signOut(page)).toHaveText("Sign out");
     await expect(page).toHaveURL("/");
     await expectAccessible(page);
     await page.reload();
