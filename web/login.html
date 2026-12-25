@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relais</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/gate.css">
+</head>
+<body>
+  <main id="login" data-mode="{{mode}}" data-unreachable="{{unreachable}}">
+    <div class="entry">
+      <h1>Relais<span>.</span></h1>
+      <!-- The buttons stay disabled until login.js runs: without it, nothing can be submitted.
+           method="post" keeps the password out of the address whatever happens. -->
+      <form method="post" action="/auth/password">
+        <input type="text" name="username" autocomplete="username" value="relais" hidden>
+        <label for="password">{{password}}</label>
+        <div class="field">
+          <input type="password" id="password" name="password" autocomplete="current-password" aria-describedby="error" required autofocus>
+          <button type="button" id="show" aria-label="{{show}}" title="{{show}}" aria-pressed="false" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.75"/><path class="slash" d="M4 20 20 4"/>
+            </svg>
+          </button>
+        </div>
+        <button type="submit" class="button" disabled>{{submit}}</button>
+      </form>
+      <a id="provider" class="button" data-brand="{{brand}}" href="/auth/login">{{with}}</a>
+      <p id="error" role="alert">{{error}}</p>
+    </div>
+    <div class="picture">
+      <img id="scene" src="/static/login.svg" alt="">
+      <i id="meteor"></i>
+    </div>
+  </main>
+  <script src="/static/gpu.js"></script>
+  <script src="/static/login.js"></script>
+</body>
+</html>

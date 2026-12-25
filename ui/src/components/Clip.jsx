@@ -5,7 +5,9 @@ import { copyElementText, formatTime } from "../lib/browser.js";
 import { t } from "../lib/i18n.js";
 
 // One shared command with its Copy and Delete actions. `latest` is the large card at the top.
-export default function Clip({ clip, latest = false, onDelete, onCopyFailed }) {
+// `ghost`: the picture of a command sliding out of the latest card (see Row.jsx); it drops the
+// classes the tests select, so they never match it.
+export default function Clip({ clip, latest = false, ghost = false, onDelete, onCopyFailed }) {
   const pre = useRef(null);
   const [foldRef, fold] = useFold(clip.t);
   const actions = useActionsWidth();
@@ -16,7 +18,7 @@ export default function Clip({ clip, latest = false, onDelete, onCopyFailed }) {
     else onCopyFailed();
   };
 
-  const classes = ["clip", latest && "clip--latest", fold.className,
+  const classes = [ghost ? "clip-ghost" : "clip", latest && (ghost ? "clip-ghost--latest" : "clip--latest"), fold.className,
     pulse && (pulse % 2 ? "pulse-a" : "pulse-b")].filter(Boolean).join(" ");
   const small = latest ? "btn-ghost" : "btn-ghost btn-ghost--sm";
 
@@ -27,7 +29,7 @@ export default function Clip({ clip, latest = false, onDelete, onCopyFailed }) {
         <div className="clip-actions" ref={actions}>
           {!latest && <small className="clip-time">{formatTime(clip.at)}</small>}
           <FoldButton fold={fold} className={small} size={latest ? 18 : 16} />
-          <LiquidButton onClick={copy} small={!latest} soft={!latest} pulse={pulse}>{t("copy")}</LiquidButton>
+          <LiquidButton onClick={copy} small={!latest} pulse={pulse}>{t("copy")}</LiquidButton>
           <button className={small} title={t("delete")} onClick={() => onDelete(clip.id)}>✕</button>
         </div>
       </div>

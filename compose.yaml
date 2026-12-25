@@ -17,6 +17,19 @@ services:
       RELAIS_MAX_STORAGE: ${RELAIS_MAX_STORAGE:-2048}
       # Optional token for scripts, at least 16 characters (openssl rand -hex 16)
       RELAIS_TOKEN: ${RELAIS_TOKEN:-}
+      # Sign-in: none, password or oidc (see docs/sign-in.md), over HTTPS only. What stands here shows in "docker inspect":
+      # rather give the password and the client secret as files, through secrets: in compose.override.yaml.
+      RELAIS_AUTH: ${RELAIS_AUTH:-}
+      RELAIS_SESSION: ${RELAIS_SESSION:-}
+      RELAIS_PASSWORD: ${RELAIS_PASSWORD:-}
+      RELAIS_PASSWORD_FILE: ${RELAIS_PASSWORD_FILE:-}
+      RELAIS_URL: ${RELAIS_URL:-}
+      RELAIS_OIDC_ISSUER: ${RELAIS_OIDC_ISSUER:-}
+      RELAIS_OIDC_CLIENT_ID: ${RELAIS_OIDC_CLIENT_ID:-}
+      RELAIS_OIDC_CLIENT_SECRET: ${RELAIS_OIDC_CLIENT_SECRET:-}
+      RELAIS_OIDC_CLIENT_SECRET_FILE: ${RELAIS_OIDC_CLIENT_SECRET_FILE:-}
+      RELAIS_OIDC_ALLOW: ${RELAIS_OIDC_ALLOW:-}
+      RELAIS_OIDC_GROUPS: ${RELAIS_OIDC_GROUPS:-}
     volumes:
       - relais-data:/data
     # Port 789 without root; read-only system, no capabilities, bounded resources.

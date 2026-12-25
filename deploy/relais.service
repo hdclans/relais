@@ -30,7 +30,7 @@ ProtectClock=yes
 ProtectHostname=yes
 ProtectProc=invisible
 ProcSubset=pid
-# Network sockets only (IPv4, IPv6, local); no namespaces, realtime, setuid bits or personality changes.
+# Network sockets only (IPv4, IPv6, local: enough for DNS and the sign-in provider); no namespaces, realtime, setuid bits or personality changes.
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 RestrictNamespaces=yes
 RestrictRealtime=yes
@@ -46,10 +46,18 @@ SystemCallErrorNumber=EPERM
 TasksMax=600
 MemoryMax=1G
 Restart=on-failure
-# HTTPS (optional): systemd reads the certificate and key, so the key can stay root-only.
+# HTTPS (optional, required to sign in): systemd reads the certificate and key, so the key can stay root-only.
 #LoadCredential=tls.crt:/etc/relais/relais.crt
 #LoadCredential=tls.key:/etc/relais/relais.key
 #Environment=RELAIS_TLS_CERT=%d/tls.crt RELAIS_TLS_KEY=%d/tls.key
+# Shared password (optional, needs HTTPS above): in a root-only file, since "systemctl show" reveals Environment= to every local user.
+#LoadCredential=password:/etc/relais/password
+#Environment=RELAIS_AUTH=password RELAIS_PASSWORD_FILE=%d/password
+# Company accounts (optional, needs HTTPS above); the server must reach the provider over HTTPS.
+#LoadCredential=oidc-secret:/etc/relais/oidc-secret
+#Environment=RELAIS_AUTH=oidc RELAIS_URL=https://relais.example.lan:789
+#Environment=RELAIS_OIDC_ISSUER=https://login.microsoftonline.com/<tenant id>/v2.0
+#Environment=RELAIS_OIDC_CLIENT_ID=<client id> RELAIS_OIDC_CLIENT_SECRET_FILE=%d/oidc-secret
 
 [Install]
 WantedBy=multi-user.target

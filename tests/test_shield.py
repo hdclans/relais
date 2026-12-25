@@ -7,6 +7,7 @@ import unittest
 import test_access
 import test_bin
 import test_content
+import test_login
 from helpers import ServerTestCase, Shielded
 
 from relais.handler import STREAM_RETRY_MS
@@ -23,6 +24,42 @@ class ShieldedBinTest(Shielded, test_bin.BinTest):
 
 class ShieldedAccessTest(Shielded, test_access.AccessTest):
     pass
+
+
+class ShieldedPasswordTest(Shielded, test_login.PasswordTest):
+    def test_guessing_is_slowed_then_blocked(self):
+        statuses = [self.sign_in("guess")[0] for _ in range(12)]
+        self.assertEqual(statuses, [403] * 10 + [429] * 2)
+        self.assertEqual(self.sign_in()[0], 429)  # the right password waits like the others
+        self.assertEqual(self.request("GET", "/api")[0], 200)  # who is signed in is not slowed down
+        self.server.shield.rates["login"], self.server.shield.buckets = (1000, 1), {}
+        while not self.server.shield.ban_left("127.0.0.1"):
+            self.assertEqual(self.sign_in("guess")[0], 403)
+        self.assertEqual(self.request("GET", "/api")[0], 403)
+
+    def test_page_left_open_is_never_blocked(self):
+        """Its session ended overnight: it gets 401 until someone comes back."""
+        for _ in range(self.server.shield.strike_limit * 2):
+            self.assertEqual(self.signed_out("GET", "/events")[0], 401)
+        self.assertEqual(self.server.shield.strikes, {})
+        self.assertEqual(self.sign_in()[0], 200)
+
+
+class ShieldedOidcTest(Shielded, test_login.OidcTest):
+    def test_sign_in_rate_limit(self):
+        self.server.shield.rates["login"] = (3, 0.01)
+        path, login = self.leave()
+        self.assertEqual(self.signed_out("GET", path, more=login)[0], 303)
+        self.assertEqual(self.signed_out("GET", "/auth/login")[0], 302)
+        for path in ("/auth/login", "/auth/callback"):
+            status, _, headers = self.signed_out("GET", path)
+            self.assertEqual((status, headers["Retry-After"]), (429, "100"))
+
+    def test_refused_callbacks_count_towards_a_block(self):
+        self.server.shield.strike_limit = 3
+        for _ in range(3):
+            self.assertEqual(self.signed_out("GET", "/auth/callback?state=x")[0], 403)
+        self.assertTrue(self.server.shield.ban_left("127.0.0.1"))
 
 
 class ShieldTest(Shielded, ServerTestCase):

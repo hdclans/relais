@@ -1,0 +1,68 @@
+# The HTTP API of Relais for the scanners of .github/workflows/security.yml, so that they attack every
+# parameter. The reference is the docstring of relais/handler.py: a new route goes in both.
+openapi: 3.0.3
+info: {title: Relais, version: "1"}
+servers: [{url: "https://127.0.0.1:8789"}]
+security: [{token: []}]
+components:
+  securitySchemes:
+    token: {type: http, scheme: bearer}
+  responses:
+    text: {description: One line of text, content: {text/plain: {schema: {type: string}}}}
+  parameters:
+    clip: {name: clip, in: query, schema: {type: integer, example: 1}}
+    file: {name: file, in: query, schema: {type: string, example: report.txt}}
+    deleted: {name: deleted, in: query, schema: {type: integer, example: 1}}
+  requestBodies:
+    text: {content: {text/plain: {schema: {type: string, example: Get-Disk}}}}
+paths:
+  /: {get: {responses: {"200": {description: The page}}}}
+  /api: {get: {responses: {"200": {description: The shared state, content: {application/json: {schema: {type: object}}}}}}}
+  /raw: {get: {responses: {"200": {$ref: "#/components/responses/text"}}}}
+  /f/{name}:
+    get:
+      parameters: [{name: name, in: path, required: true, schema: {type: string, example: report.txt}}]
+      responses: {"200": {description: The file}}
+  /static/{path}:
+    get:
+      parameters: [{name: path, in: path, required: true, schema: {type: string, example: style.css}}]
+      responses: {"200": {description: An asset of the page}}
+  /clip:
+    post: {requestBody: {$ref: "#/components/requestBodies/text"}, responses: {"200": {$ref: "#/components/responses/text"}}}
+  /up:
+    post:
+      parameters: [{name: name, in: query, required: true, schema: {type: string, example: report.txt}}]
+      requestBody: {$ref: "#/components/requestBodies/text"}
+      responses: {"200": {$ref: "#/components/responses/text"}}
+  /del:
+    post:
+      parameters: [{$ref: "#/components/parameters/clip"}, {$ref: "#/components/parameters/file"}]
+      responses: {"200": {$ref: "#/components/responses/text"}}
+  /undo:
+    post:
+      parameters: [{$ref: "#/components/parameters/deleted"}]
+      requestBody: {$ref: "#/components/requestBodies/text"}
+      responses: {"200": {$ref: "#/components/responses/text"}}
+  /purge:
+    post:
+      parameters: [{$ref: "#/components/parameters/deleted"}]
+      responses: {"200": {$ref: "#/components/responses/text"}}
+  /verify:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {challenge: {type: string, example: x}, nonce: {type: string, example: "1"}}}
+      responses: {"200": {$ref: "#/components/responses/text"}}
+  /auth/password:
+    post: {requestBody: {$ref: "#/components/requestBodies/text"}, responses: {"200": {$ref: "#/components/responses/text"}}}
+  /auth/login: {get: {responses: {"302": {description: To the provider}}}}
+  /auth/callback:
+    get:
+      parameters:
+        - {name: state, in: query, schema: {type: string, example: x}}
+        - {name: code, in: query, schema: {type: string, example: x}}
+        - {name: error, in: query, schema: {type: string, example: x}}
+      responses: {"303": {description: Signed in}}
+  /auth/logout: {post: {responses: {"200": {$ref: "#/components/responses/text"}}}}
+  /clear: {post: {responses: {"200": {$ref: "#/components/responses/text"}}}}

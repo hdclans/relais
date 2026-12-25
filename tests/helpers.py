@@ -1,6 +1,8 @@
 """Shared test setup: a real Relais server on a free port with its own data directory."""
 
+import contextlib
 import hashlib
+import io
 import json
 import re
 import shutil
@@ -20,9 +22,11 @@ sys.path.insert(0, str(ROOT))
 
 from relais.check import BrowserCheck  # noqa: E402
 from relais.config import MB, Config  # noqa: E402
+from relais.handler import Handler  # noqa: E402
 from relais.server import Server  # noqa: E402
 from relais.shield import Shield  # noqa: E402
 
+CERT, KEY = (str(ROOT / "tests" / "tls" / name) for name in ("cert.pem", "key.pem"))
 TEST_BITS = 8  # an easy browser check, solved instantly by the tests
 
 
@@ -53,10 +57,12 @@ def solve(challenge):
 class ServerTestCase(unittest.TestCase):
     """One server per test class, 1 MB per file and 2 MB in all; state reset before each test."""
 
+    settings = {}  # more Config fields, such as a sign-in mode
+
     @classmethod
     def setUpClass(cls):
         cls.data = Path(tempfile.mkdtemp(prefix="relais-test-"))
-        cls.config = Config(data=cls.data, max_upload=MB, max_storage=2 * MB, ttl=3600)
+        cls.config = Config(data=cls.data, max_upload=MB, max_storage=2 * MB, ttl=3600, **cls.settings)
         cls.server = quiet(Server(cls.config, ("127.0.0.1", 0)))
         cls.store = cls.server.store
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
@@ -72,7 +78,9 @@ class ServerTestCase(unittest.TestCase):
         self.server.config = self.config
         self.server.shield = Shield()
         self.server.check = BrowserCheck.load(self.data, bits=TEST_BITS)
-        self.cookie = "relais_pass=" + self.server.check.new_pass()
+        self.browser_pass = self.cookie = "relais_pass=" + self.server.check.new_pass()
+        if self.server.sessions is not None:
+            self.cookie += "; relais_session=" + self.server.sessions.create()
         self.request("POST", "/clear")
         for entry in self.store.deleted.iterdir():
             entry.unlink()
@@ -107,8 +115,22 @@ class ServerTestCase(unittest.TestCase):
         sock = self.raw_request(f"GET /events HTTP/1.1\r\nHost: 127.0.0.1\r\nCookie: {self.cookie}\r\n\r\n".encode())
         received = b""
         while b"data: " not in received:
-            received += sock.recv(65536)
+            piece = sock.recv(65536)
+            self.assertTrue(piece, received)  # closed without the state
+            received += piece
         return sock, received
+
+    @contextlib.contextmanager
+    def log_lines(self):
+        """The log as written, without the silence of `quiet`: the lines are there once the block ends."""
+        silent, out, lines = self.server.RequestHandlerClass, io.StringIO(), []
+        self.server.RequestHandlerClass = Handler
+        try:
+            with contextlib.redirect_stdout(out):
+                yield lines
+        finally:
+            self.server.RequestHandlerClass = silent
+            lines += out.getvalue().splitlines()
 
     def check_page_challenge(self):
         status, body, _ = self.request("GET", "/", browser=False)

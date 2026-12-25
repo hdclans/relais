@@ -5,10 +5,12 @@ import threading
 import time
 from http.server import ThreadingHTTPServer
 
+from .auth import Sessions, fingerprint
 from .check import BrowserCheck
 from .config import ConfigError
 from .handler import Handler
 from .i18n import Texts
+from .oidc import Provider
 from .shield import Shield
 from .storage import Store
 
@@ -27,7 +29,8 @@ def tls_context(cert, key=None):
 class Server(ThreadingHTTPServer):
     """Refuses connections beyond MAX_CONNECTIONS; serves HTTPS when the config has a certificate.
 
-    Holds what every request shares: config, store, browser check, shield and texts."""
+    Holds what every request shares: config, store, browser check, shield, texts, sessions (None in mode
+    "none") and sign-in provider (None unless in mode "oidc")."""
 
     def __init__(self, config, address=None):
         self.config = config
@@ -36,6 +39,15 @@ class Server(ThreadingHTTPServer):
                            max_storage=config.max_storage, ttl=config.ttl)
         self.check = BrowserCheck.load(config.data)
         self.shield = Shield()
+        self.sessions = self.provider = None
+        sessions_file = config.data / "sessions.json"
+        if config.auth == "none":
+            sessions_file.unlink(missing_ok=True)  # a password that comes back does not bring them back
+        else:
+            self.sessions = Sessions(sessions_file, config.session, fingerprint(config))
+        if config.auth == "oidc":
+            self.provider = Provider(config.oidc_issuer, config.oidc_client_id, config.oidc_client_secret,
+                                     config.url + "/auth/callback", config.oidc_allow, config.oidc_groups)
         self.slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
         self.streams = threading.BoundedSemaphore(MAX_STREAMS)
         self.tls = None
@@ -55,7 +67,7 @@ class Server(ThreadingHTTPServer):
     def get_request(self):
         sock, address = super().get_request()
         if self.tls is not None:
-            # The handshake runs later in the connection's thread (Handler.handshake).
+            # The handshake runs later in the connection's thread (Connection.handshake).
             sock = self.tls.wrap_socket(sock, server_side=True, do_handshake_on_connect=False)
         return sock, address
 
@@ -76,10 +88,14 @@ class Server(ThreadingHTTPServer):
             self.slots.release()
 
     def maintain(self):
-        """Expire old content and forget stale limits and solved checks."""
+        """Expire old content and forget stale limits, solved checks, ended sessions and abandoned sign-ins."""
         self.store.expire()
         self.check.prune()
         self.shield.prune()
+        if self.sessions is not None:
+            self.sessions.prune()
+        if self.provider is not None:
+            self.provider.prune()
 
     def maintain_forever(self):
         while True:
