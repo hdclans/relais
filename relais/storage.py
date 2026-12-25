@@ -6,7 +6,9 @@ Layout of the data directory:
     incoming/     uploads in progress, moved into files/ once complete
     deleted.json  commands in the bin
     deleted/      files in the bin, named "<deleted at, ns>-<name>"
-    secret        signing key of the browser check (relais.check)
+    secret        signing key of the browser check (relais.check), also the salt of the password
+                  fingerprint (relais.auth): without it, everyone signs in again
+    sessions.json who is signed in, when RELAIS_AUTH asks for it (relais.auth)
 
 Whatever is deleted, one by one or by "clear all", stays in the bin for UNDO_WINDOW:
 it can be restored (a command possibly edited first) or deleted for good.
@@ -38,6 +40,18 @@ class StorageFull(Exception):
     def __init__(self, used):
         super().__init__(used)
         self.used = used
+
+
+def write_private(path, text):
+    """Replace a file at once, readable by the service only. Flushed to disk before it replaces the
+    old one, so a crash or a power cut keeps one of the two."""
+    tmp = path.with_suffix(".tmp")
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as out:
+        os.fchmod(out.fileno(), 0o600)
+        out.write(text)
+        out.flush()
+        os.fsync(out.fileno())
+    tmp.replace(path)
 
 
 def safe_name(name):
@@ -227,21 +241,11 @@ class Store:
     # -- writing, lock held ----------------------------------------------------
 
     def save_clips(self):
-        """Write commands atomically so a crash never leaves a half-written file."""
-        self.write_json(self.clips_file, self.clips)
+        write_private(self.clips_file, json.dumps(self.clips, ensure_ascii=False))
 
     def save_bin(self):
-        self.write_json(self.bin_file, [[token, clip, at] for token, (clip, at) in self.bin.items()])
-
-    @staticmethod
-    def write_json(path, value):
-        """Flushed to disk before it replaces the old file, so a power cut keeps one of the two."""
-        tmp = path.with_suffix(".tmp")
-        with tmp.open("w", encoding="utf-8") as out:
-            out.write(json.dumps(value, ensure_ascii=False))
-            out.flush()
-            os.fsync(out.fileno())
-        tmp.replace(path)
+        entries = [[token, clip, at] for token, (clip, at) in self.bin.items()]
+        write_private(self.bin_file, json.dumps(entries, ensure_ascii=False))
 
     def new_clip(self, text):
         return {"id": str(time.time_ns()), "t": text, "at": time.time()}

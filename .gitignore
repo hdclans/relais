@@ -1,6 +1,10 @@
 # Runtime data (shared commands and files)
 data/
 
+# Local Compose settings, secrets possibly included
+.env
+compose.override.yaml
+
 # UI build dependencies
 ui/node_modules/
 

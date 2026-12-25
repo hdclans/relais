@@ -13,6 +13,7 @@ RATES = {                     # bucket: (burst, refill per second)
     "write": (60, 1),         # commands, deletions, clear and undo
     "upload": (300, 5),       # files; a whole folder dropped at once stays under the burst
     "check": (10, 1 / 6),     # browser checks started or submitted
+    "login": (10, 1 / 20),    # passwords tried, trips to the sign-in provider and back
 }
 STRIKE_STATUSES = {400, 403, 404, 405, 414, 501}
 THROTTLE_WEIGHT = 0.1         # a 429 counts this much: the UI waits them out, a flood does not
