@@ -89,10 +89,12 @@ class Login(Access):
 
     def send_login_page(self, error="", status=HTTPStatus.OK, headers=()):
         self.strike(status)
-        button = self.t("login_with", provider=self.provider.label) if self.provider else ""
+        brand, button = "", ""
+        if self.provider:
+            brand, button = self.provider.brand, self.t("login_with", provider=self.provider.label)
         self.send_page("login.html", {
             "mode": self.config.auth, "password": self.t("login_password"), "show": self.t("login_show"),
-            "submit": self.t("login_submit"), "with": button, "error": error,
+            "submit": self.t("login_submit"), "brand": brand, "with": button, "error": error,
             "unreachable": self.t("login_unreachable")}, status, headers)
 
     # -- password -------------------------------------------------------------

@@ -79,6 +79,15 @@ label { margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 }
 .button:hover { background: var(--accent-button-hover); }
 .button:active { background: var(--accent-button-press); }
+/* The logo of the provider, whose rules ask for a plain light button: white for Microsoft and Google. */
+#provider { display: flex; justify-content: center; align-items: center; gap: 12px; }
+#provider::before { content: ""; flex: none; width: 21px; height: 21px; background: center / contain no-repeat; }
+#provider[data-brand="microsoft"]::before { background-image: url(providers/microsoft.svg); }
+#provider[data-brand="google"]::before { background-image: url(providers/google.svg); }
+#provider[data-brand="other"]::before { background-image: url(providers/other.svg); }
+#provider:is([data-brand="microsoft"], [data-brand="google"]) { background: #fff; color: #1f1f1f; }
+#provider:is([data-brand="microsoft"], [data-brand="google"]):hover { background: #f0f0f0; }
+#provider:is([data-brand="microsoft"], [data-brand="google"]):active { background: #e2e2e2; }
 /* Dimmed only when the wait lasts, so a quick answer does not flicker. */
 .button:disabled { background: var(--accent); cursor: default; animation: dim .2s .4s both; }
 @keyframes dim { from { opacity: 1; } to { opacity: .45; } }

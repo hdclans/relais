@@ -171,6 +171,21 @@ test.describe("oidc mode", () => {
     await expect(provider(page)).toBeVisible();
   });
 
+  test("the button carries the logo of the provider", async ({ page }) => {
+    await openLogin(page);
+    const logo = () => provider(page).evaluate(async link => {
+      const image = new Image();
+      image.src = getComputedStyle(link, "::before").backgroundImage.slice(5, -2);
+      await image.decode();
+      return image.src;
+    });
+    for (const brand of ["other", "microsoft", "google"]) {
+      await provider(page).evaluate((link, name) => { link.dataset.brand = name; }, brand);
+      expect(await logo()).toContain(`/static/providers/${brand}.svg`);
+      await expectAccessible(page);
+    }
+  });
+
   test("a callback that is not ours is refused and its code leaves the address", async ({ page }) => {
     await openLogin(page);
     await page.goto("/auth/callback?code=abc&state=def");
