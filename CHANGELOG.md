@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.1.0
+
+Sign-in on request. An install that sets none of the new variables behaves as before: no account, nothing to change when updating.
+
+**Sign-in**
+
+- `RELAIS_AUTH` picks who gets in: `none` (default), `password` (one shared password) or `oidc` (company accounts through Microsoft Entra ID, Google, Keycloak or any OpenID Connect provider).
+- With `oidc`, access narrowed by address, domain, group or application role (`RELAIS_OIDC_ALLOW`, `RELAIS_OIDC_GROUPS`), and the account written in the log next to the address.
+- Sign-in page in the look of the browser check, in French and English, and a "Sign out" button in the tool bar.
+- `RELAIS_TOKEN` works in every mode.
+
+**Security**
+
+- Sessions end at a time fixed at sign-in (`RELAIS_SESSION`: 30 days with a password, 12 hours with `oidc`); the server keeps only their SHA-256 digests. Changing the password, the provider or who is allowed signs everyone out.
+- Sign-ins limited per address: 10 at once, then 1 every 20 seconds.
+- Password and client secret read from files (`RELAIS_PASSWORD_FILE`, `RELAIS_OIDC_CLIENT_SECRET_FILE`), for systemd credentials and Compose secrets.
+- A setting that would leave the server more open than intended stops the start.
+
+**Quality**
+
+- Request handling split into layers, each with one role: connection, access, sign-in, shared space.
+- Still the Python standard library only. The CI also starts the container with a password and holds the sign-in modules at 95 % coverage or more.
+
 ## 1.0.0
 
 First public release.

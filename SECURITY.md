@@ -10,11 +10,19 @@ Please do not open a public issue. Report it privately to the repository owner o
 
 ## Threat model
 
-Relais is built for a **trusted internal network**: a team shares commands and files between workstations, with no accounts.
+Relais is built for a **trusted internal network**: a team shares commands and files between workstations. It is open by default; `RELAIS_AUTH` can ask for a shared password or for company accounts (see the [README](README.md#sign-in)).
 
 **Assets:** the shared commands and files, the availability of the service, and the server it runs on.
 
-**Trusted by design:** anyone who reaches Relais from an allowed network with a browser. They can read, add and delete everything that is shared. There are no per-user rights, and that is intended: access must take one click from any new workstation.
+**Trusted by design:** whoever gets in. They can read, add and delete everything that is shared: there is one space and no per-user rights, whatever the mode.
+
+| `RELAIS_AUTH` | Who gets in |
+|---|---|
+| `none` (default) | anyone who reaches Relais from an allowed network with a browser |
+| `password` | the same, if they also know the shared password |
+| `oidc` | the same, if they also sign in at the provider with an account it accepts and `RELAIS_OIDC_ALLOW` / `RELAIS_OIDC_GROUPS` let in |
+
+`RELAIS_TOKEN`, when it is set, opens every mode from an allowed network.
 
 **Not trusted, and what stops them:**
 
@@ -22,6 +30,11 @@ Relais is built for a **trusted internal network**: a team shares commands and f
 |---|---|
 | Devices outside the allowed networks (guest Wi-Fi, Internet) | `RELAIS_ALLOW`: private ranges by default, best set to the subnets actually used. Anything else gets 403 before any other processing. |
 | Scanners, worms and bots that do not target Relais | One-time browser check: a proof of work of about one second, then a signed pass cookie (`HttpOnly`, `SameSite=Lax`, 30 days, renewed while used). Every route except the page, its static files and the check itself needs the pass. It slows down untargeted traffic; it is not an authentication (see [Known limitations](#known-limitations)). |
+| People on an allowed network who should not see the content | `RELAIS_AUTH`. The page, the content and every action then need a session, checked after the network, the host name and the browser check. A setting that would leave the server more open than intended stops the start: short password, shared Entra ID tenant (`common`...), Google without `RELAIS_OIDC_ALLOW`, variable of another mode, misspelt `RELAIS_OIDC_*` name. |
+| Password guessing | 10 characters at least, compared in constant time; 10 tries at once then 1 every 20 seconds per address, and a wrong one counts towards a block. |
+| Stolen or forged sessions | Random cookie, `HttpOnly`, `SameSite=Lax`, `Secure` over HTTPS. The server keeps only its SHA-256 digest (`sessions.json`, readable by the service only), so a copy of that file opens nothing. The end is fixed at sign-in; signing out ends the session on the server; changing the password, the provider or who is allowed ends them all, and so does a start with `RELAIS_AUTH=none`. |
+| Forged or replayed sign-ins (`oidc`) | Authorization code flow with PKCE and a client secret; `state` tied to the browser that started, `nonce`, one use, 10 minutes. The issuer, audience and dates of the ID token are checked. Provider addresses must be HTTPS, and redirects are not followed. |
+| Made-up addresses (`oidc`) | An address opens access only if the provider marks it as verified. With Google it must also be a `gmail.com` one or belong to a Google Workspace organisation (`hd` claim), so a personal account opened with a company address does not get in. With Entra ID it is the sign-in name. |
 | Scripts holding a wrong token | `RELAIS_TOKEN` (optional, 16 characters or more) is compared in constant time; a wrong one is refused like any other request and counts towards a block, so it cannot be guessed. A request that carries an `Authorization` header never falls back to the browser pass. |
 | Malicious websites open in a user's browser (CSRF, DNS rebinding, clickjacking) | Origin check on every POST, host-name allowlist, Content-Security-Policy without inline scripts, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`. |
 | Floods, scanners and brute force | Shield, see below. |
@@ -42,10 +55,11 @@ Limits apply per client address and sit far above human use. Beyond a rate limit
 | Commands, deletions, clear, restore, delete for good | 60 at once, then 1 per second |
 | Uploads | 300 at once, then 5 per second |
 | Browser checks | 10 at once, then 1 every 6 seconds |
+| Sign-ins: passwords tried, trips to the provider and back | 10 at once, then 1 every 20 seconds |
 | Live pages | 10 (beyond: the page refreshes every 10 seconds) |
 | Connections | 40 |
-| Whole server | 500 connections and 150 live pages; a connection that sends no request within 10 seconds is closed |
-| Block | 30 refused requests within a minute (403, 404, 400, 405, 414, 501; a 429 counts a tenth) block the address for 15 minutes |
+| Whole server | 500 connections and 150 live pages; a connection that stays silent for 10 seconds before its request is complete is closed |
+| Block | 30 refused requests within a minute (403, 404, 400, 405, 414, 501; a 429 counts a tenth, a 401 for a missing session does not count) block the address for 15 minutes |
 | Browser check difficulty | About 1 second, up to about 4 seconds while many checks are requested |
 
 Loopback addresses are exempt.
@@ -54,15 +68,26 @@ Loopback addresses are exempt.
 
 These are accepted trade-offs for an internal tool:
 
-- **No authentication.** Everyone on an allowed network shares one space. Relais is not meant for passwords or secrets.
-- **The token is shared.** Whoever holds `RELAIS_TOKEN` has the access of the page, from allowed networks. Over plain HTTP it can be read on the network: with a token, prefer HTTPS.
+- **One shared space.** Whatever the mode, everyone who gets in sees and can delete everything. Relais is not meant for passwords or secrets.
+- **No authentication by default.** With `RELAIS_AUTH=none`, everyone on an allowed network gets in.
+- **The shared password names no one.** The log shows an address, not a person. When someone leaves, change the password: everyone signs in again.
+- **A password over plain HTTP** can be read on the network, and so can the session cookie. Relais starts with a warning: turn on HTTPS.
+- **A disabled account keeps its session** until `RELAIS_SESSION` ends, 12 hours by default with `oidc`: Relais asks the provider at sign-in only. To cut access at once, change `RELAIS_OIDC_ALLOW` or `RELAIS_OIDC_GROUPS`, or delete `sessions.json` while Relais is stopped: everyone signs in again.
+- **Signing out is local to Relais.** The session at the provider stays open, and on a shared workstation the next "Sign in" may go through without a question. Close the provider's session or the Windows session too.
+- **The signature of the ID token is not checked.** Relais reads the token straight from the provider over a TLS connection whose certificate it verifies, which OpenID Connect Core (3.1.3.7, point 6) accepts in its place. A token that arrives any other way is never read. Trust therefore rests on the certificate authorities of the server.
+- **The account name in the log is as good as the provider's.** Without a verified address, Relais shows and logs `preferred_username`, `email` or `name` as received. That name opens no access, but where people edit their own profile, they choose it.
+- **Entra ID addresses can change.** `RELAIS_OIDC_ALLOW` compares `preferred_username`, which Microsoft advises against for access decisions: a renamed account loses access, a reassigned name gives it, and a guest's name comes from outside the tenant. Prefer assignment, an application role or groups.
+- **Sign-ins under way are limited to 10,000** for the whole server, the oldest leaving first. A thousand or so allowed addresses acting together could push out those of others, who would have to start again; sessions already open are not affected.
+- **Another service on the same host name can plant a cookie.** Browsers share cookies between the ports of a host, and a sibling host (`other.example.lan`) can set some for the whole domain, over plain HTTP too. Whoever controls one can make a browser work in a session of their own: the log then shows the wrong account. No access is gained. Give Relais a host name of its own, under a domain whose other hosts you trust, and HTTPS.
+- **The token is shared and opens every mode.** Whoever holds `RELAIS_TOKEN` has the access of the page, from allowed networks, without a password or an account. Over plain HTTP it can be read on the network: with a token, prefer HTTPS.
+- **`Environment=` is not secret.** `systemctl show relais` reveals it to every local user of the server. The password and the client secret have a `_FILE` variant for `LoadCredential=`; the token does not, so put it in a root-only file named by `EnvironmentFile=` if other people have a session on the server.
 - **Clear-text HTTP by default.** On a network that is not fully trusted, turn on HTTPS with a certificate the workstations trust.
 - **The browser check** stops scanners and simple bots, not a person with a browser on an allowed network, nor a script written for Relais: such a script solves it in a fraction of a second and gets a 30-day pass. The shield and the 10-minute bin limit what either can do. Command-line tools (`curl`, PowerShell) have access only through `RELAIS_TOKEN`, when it is set.
 - **Limits are per IP address.** Clients behind one NAT share them. Addresses cannot be spoofed over TCP, but an IPv6 workstation can hold many addresses: allow only the IPv6 prefixes you need, or none.
 - **`private` is broad.** It includes `100.64.0.0/10`, used by VPNs such as Tailscale and by carrier-grade NAT. On a server that sees operator addresses, list the real subnets in `RELAIS_ALLOW`.
 - **Disk use** can reach about twice `RELAIS_MAX_STORAGE` for up to 10 minutes: shared files and the bin are each capped at the quota. Restoring never brings shared files above the quota.
 - **Delete for good** removes an entry from Relais at once; the disk blocks are not overwritten.
-- **Logs** hold one line per action with the client address, file names and sizes, never contents (`journalctl -u relais`).
+- **Logs** hold one line per action with the client address, the account in `oidc` mode, file names and sizes, never contents, passwords or tokens (`journalctl -u relais`).
 
 ## HTTPS
 
@@ -84,7 +109,8 @@ The address becomes `https://<server-name>:789`. A self-signed certificate raise
 3. **Firewall:** allow the Relais port only from those same VLANs, both on the inter-VLAN firewall and with `ufw` on the server (one `ufw allow from <subnet> to any port 789 proto tcp` per VLAN). Each one covers a mistake in the other.
 4. **Stable address:** a fixed IP or a DHCP reservation, and an internal DNS name such as `relais.example.lan`, added to `RELAIS_HOSTS`. Workstations then get an address that is easy to remember.
 5. **HTTPS:** recommended as soon as workstations connect over Wi-Fi, with a certificate from the internal certificate authority for that DNS name (see [HTTPS](#https)).
-6. **Service:** run Relais with the provided unit `deploy/relais.service`: unprivileged, read-only system, private data.
-7. **Updates:** install a release tag and update tag by tag.
-8. **No reverse proxy on the same machine:** every client would then come from `127.0.0.1`, which the network allowlist accepts and the shield exempts. A proxy that rewrites `Host` also makes every action fail the origin check. Relais serves HTTPS itself: a proxy is not needed.
-9. **Backup:** everything lives in the data directory (`/var/lib/relais`): `clips.json` and `deleted.json` are replaced atomically, so a copy at any time is consistent. `secret` only keeps browser passes valid: without it, each browser passes the one-second check again.
+6. **Sign-in:** if people who should not see the content share the allowed networks, set `RELAIS_AUTH` ([README](README.md#sign-in)), with HTTPS. With `oidc`, the server also needs DNS and outgoing HTTPS to the provider.
+7. **Service:** run Relais with the provided unit `deploy/relais.service`: unprivileged, read-only system, private data.
+8. **Updates:** install a release tag and update tag by tag.
+9. **No reverse proxy on the same machine:** every client would then come from `127.0.0.1`, which the network allowlist accepts and the shield exempts. A proxy that rewrites `Host` also makes every action fail the origin check. Relais serves HTTPS itself: a proxy is not needed.
+10. **Backup:** everything lives in the data directory (`/var/lib/relais`): `clips.json` and `deleted.json` are replaced atomically, so a copy at any time is consistent. `secret` keeps browser passes valid and salts the check that the password has not changed: without it, each browser passes the one-second check again and, with `RELAIS_AUTH=password`, everyone signs in again. `sessions.json` holds who is signed in, account names included, and no usable session: leave it out, everyone just signs in again. Keep copies as private as the folder, and keep `/etc/relais/` (password, client secret, TLS key) apart from them.

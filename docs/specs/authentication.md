@@ -31,16 +31,16 @@ An empty value counts as unset (Compose passes empty strings).
 | `RELAIS_AUTH` | `auth: str = "none"` | `none`, `password` or `oidc` |
 | `RELAIS_PASSWORD`, `RELAIS_PASSWORD_FILE` | `password: str \| None`, `repr=False` | required by `password`; `MIN_PASSWORD` = 10 characters or more; the file loses its final newline only; both set: refused |
 | `RELAIS_SESSION` | `session: float` (seconds) | hours, above 0; default 720 (`password`) or 12 (`oidc`) |
-| `RELAIS_URL` | `url: str \| None` | required by `oidc`: the address typed in browsers, scheme and host with an optional port, nothing after (a final `/` is dropped); `https` unless the host is loopback; its host name joins `host_names` |
+| `RELAIS_URL` | `url: str \| None` | required by `oidc`, refused elsewhere: the address typed in browsers, scheme and host with an optional port, nothing after (a final `/` is dropped); `https` unless the host is loopback; its host name joins `host_names` |
 | `RELAIS_OIDC_ISSUER` | `oidc_issuer` | required by `oidc`; `https` unless loopback; compared exactly with the provider's answer |
 | `RELAIS_OIDC_CLIENT_ID` | `oidc_client_id` | required by `oidc` |
 | `RELAIS_OIDC_CLIENT_SECRET`, `..._FILE` | `oidc_client_secret`, `repr=False` | required by `oidc`; both set: refused |
 | `RELAIS_OIDC_ALLOW` | `oidc_allow: frozenset` | addresses (`ana@corp.fr`) and domains (`@corp.fr`), comma-separated, lower-cased; anything else is refused |
 | `RELAIS_OIDC_GROUPS` | `oidc_groups: frozenset` | group or role values, comma-separated, exact |
 
-Refused at start: a password, an issuer or any other variable of a mode while `RELAIS_AUTH` names another one (`RELAIS_URL` and `RELAIS_SESSION` excepted when harmless); the Entra ID shared tenants (`common`, `organizations`, `consumers`), which let any Microsoft account in; Google (`https://accounts.google.com`) without `RELAIS_OIDC_ALLOW`, for the same reason.
+Refused at start: a password, an issuer or any other variable of a mode while `RELAIS_AUTH` names another one (`RELAIS_SESSION` excepted); a `RELAIS_OIDC_*` name that is not in the table, since a misspelt `RELAIS_OIDC_ALLOW` would let everyone in; a list that holds no name (`,`); the Entra ID shared tenants (`common`, `organizations`, `consumers`), which let any Microsoft account in; Google (`https://accounts.google.com`) without `RELAIS_OIDC_ALLOW`, for the same reason.
 
-`password` over plain HTTP starts, with one warning line: the password then travels in clear.
+`password` over plain HTTP starts, with one warning line: the password then travels in clear. `oidc` without `RELAIS_OIDC_ALLOW` nor `RELAIS_OIDC_GROUPS` starts with one line saying that every account of the issuer has access.
 
 ## Sessions (`auth.py`)
 
@@ -57,9 +57,9 @@ def password_matches(config, given: bytes) -> bool    # constant time
 
 - `data/sessions.json`, mode 0600, replaced atomically, holds SHA-256 digests of the tokens: the file does not open a session.
 - The end is fixed at sign-in, never pushed back, so an account disabled at the provider is out within `RELAIS_SESSION`.
-- Changing the password, the provider, the client or an allow list signs everyone out. The fingerprint of a password is slow to compute (PBKDF2): a stolen backup is no shortcut to guess it.
+- Changing the password, the provider, the client or an allow list signs everyone out. The fingerprint of a password is slow to compute (PBKDF2) and salted by `data/secret`: a stolen backup is no shortcut to guess it, and losing `secret` signs everyone out in mode `password`.
 - At most `MAX_SESSIONS` = 5000, the oldest leaves first.
-- `Server.sessions` is `None` in mode `none`; pruned by `Server.maintain`.
+- `Server.sessions` is `None` in mode `none`, whose start deletes `data/sessions.json`: sessions do not come back with the password. Pruned by `Server.maintain`.
 
 ## OpenID Connect (`oidc.py`)
 
@@ -78,13 +78,13 @@ class Provider:
 
 - Discovery on first use, kept an hour, never at start: Relais starts without the provider. `issuer` must equal the setting; every endpoint must be `https` (loopback excepted).
 - Requests: 10 s, 1 MB at most, no redirect followed, system certificate store (an internal authority goes through `SSL_CERT_FILE`).
-- `state`, `nonce` and the PKCE verifier wait in memory, single use, 10 minutes, 1000 at most (oldest out). `finish` wants the `state` of the address, of the memory and of the `relais_login` cookie to be one: a login started elsewhere cannot be finished here.
+- `state`, `nonce` and the PKCE verifier wait in memory, single use, 10 minutes, `MAX_LOGINS` = 10,000 at most (oldest out). `finish` wants the `state` of the address, of the memory and of the `relais_login` cookie to be one: a login started elsewhere cannot be finished here.
 - ID token: read from the token endpoint over a verified TLS connection, which OpenID Connect Core 3.1.3.7 (6) accepts in place of the signature. Checked: `iss`, `aud` (with `azp` when there are several), `exp`, `iat`, `nonce`, 120 s of clock drift. A token that reaches Relais any other way is never read.
-- Address used by `RELAIS_OIDC_ALLOW`: `email` when `email_verified` is true; for an Entra ID tenant, `preferred_username`, which its administrators set. An unverified `email` never opens anything: its owner may have typed it.
+- Address used by `RELAIS_OIDC_ALLOW`: `email` when `email_verified` is true; for an Entra ID tenant, `preferred_username`, since Entra ID sends no `email_verified`. That name belongs to the tenant but can be changed or given to someone else, so Microsoft advises against deciding on it: the documentation puts assignment, app roles and groups first. An unverified `email` never opens anything: its owner may have typed it. At Google, a verified address counts only on gmail.com or with the `hd` claim of a Workspace organisation: a personal account created with a company address outlives the job.
 - `RELAIS_OIDC_GROUPS` looks in the `groups` and `roles` claims. With both settings, matching either is enough. With neither, every account of the provider is accepted.
 - User shown: the address above, else `preferred_username`, `email`, `name`, `sub`; printable characters only, 100 at most.
 
-## Routes and access (`handler.py`)
+## Routes and access (`login.py`, `access.py`)
 
 | Route | Mode | Effect |
 |---|---|---|
@@ -96,11 +96,11 @@ class Provider:
 
 A route of another mode answers 404.
 
-- Order in `gate`: shield, network, host, static files and `/verify`, token, browser pass, then session. Everything but `/` and the `/auth/` routes above answers 401 without a session. A 401 is not a strike (a page left open overnight gets some); a wrong password is a 403, so it is one.
+- Order in `gate`: shield, network, host, static files and `/verify`, token, browser pass (`Access.gate`), then session (`Login.gate`, which extends it). Everything but `/` and the `/auth/` routes above answers 401 without a session. A 401 is not a strike (a page left open overnight gets some); a wrong password is a 403, so it is one.
 - `/auth/password`, `/auth/login` and `/auth/callback` share the shield bucket `login`: 10 at once, then 1 every 20 seconds.
 - In `oidc` mode, `GET /` without a session under another address than `RELAIS_URL` goes to `RELAIS_URL`: the provider only knows that one.
-- `relais_session`: `HttpOnly; SameSite=Lax; Path=/`, `Max-Age` of the session, `Secure` over HTTPS or when `RELAIS_URL` is `https`. `relais_login`: the same, `Path=/auth`, 10 minutes, dropped at the callback.
-- A live page (`/events`) checks its session before each write, heartbeat included: a session that ended stops receiving within 20 seconds.
+- `relais_session`: `HttpOnly; SameSite=Lax; Path=/`, `Max-Age` of the session, `Secure` over HTTPS or when `RELAIS_URL` is `https`. `relais_login`: the same, `Path=/auth`, 10 minutes, dropped at the callback. `relais_pass` is `Secure` over HTTPS only: a browser that opens another address in clear needs it to be sent to `RELAIS_URL`.
+- A live page (`/events`) checks its session before each write, heartbeat included: a session that ended receives nothing more, and its stream closes within 20 seconds. Signing out wakes the streams, so the other tabs leave at once.
 - The log line gains the account after the address: `10.0.0.12 ana@corp.fr clip 64 o`. Sign-in, refusal and sign-out are logged; passwords, codes and tokens never are.
 
 ## Interface
