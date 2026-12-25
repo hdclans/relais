@@ -100,6 +100,6 @@ The CI fails when the committed bundle does not match the sources.
 - CI must pass: ruff, server tests on Python 3.9 and on 3.13 under coverage (90 % or more, 95 % for `auth.py` and `oidc.py`), ESLint, the interface build matching the committed bundle, `npm audit` with no high or critical issue, the browser tests, and the container started open, then with a password.
 - Dependabot opens monthly update pull requests (actions, development tools, interface). An interface update needs `web/static/app.js` rebuilt in the pull request.
 - Add a line to [CHANGELOG.md](CHANGELOG.md).
-- Keep [README.md](README.md) (English) and [README.fr.md](README.fr.md) (French) in step.
+- Keep [README.md](README.md) (English) and [README.fr.md](README.fr.md) (French) in step, and so for the sign-in guide ([English](docs/sign-in.md), [French](docs/sign-in.fr.md)).
 - Every user-facing text goes in both languages, in `locales/fr.json` and `locales/en.json` (`server` and `ui` parts). Code, comments and commit messages are English.
 - Pull requests are squash-merged.

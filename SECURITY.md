@@ -109,7 +109,7 @@ The address becomes `https://<server-name>:789`. A self-signed certificate raise
 3. **Firewall:** allow the Relais port only from those same VLANs, both on the inter-VLAN firewall and with `ufw` on the server (one `ufw allow from <subnet> to any port 789 proto tcp` per VLAN). Each one covers a mistake in the other.
 4. **Stable address:** a fixed IP or a DHCP reservation, and an internal DNS name such as `relais.example.lan`, added to `RELAIS_HOSTS`. Workstations then get an address that is easy to remember.
 5. **HTTPS:** recommended as soon as workstations connect over Wi-Fi, with a certificate from the internal certificate authority for that DNS name (see [HTTPS](#https)).
-6. **Sign-in:** if people who should not see the content share the allowed networks, set `RELAIS_AUTH` ([README](README.md#sign-in)), with HTTPS. With `oidc`, the server also needs DNS and outgoing HTTPS to the provider.
+6. **Sign-in:** if people who should not see the content share the allowed networks, set `RELAIS_AUTH` ([guide](docs/sign-in.md)), with HTTPS. With `oidc`, the server also needs DNS and outgoing HTTPS to the provider.
 7. **Service:** run Relais with the provided unit `deploy/relais.service`: unprivileged, read-only system, private data.
 8. **Updates:** install a release tag and update tag by tag.
 9. **No reverse proxy on the same machine:** every client would then come from `127.0.0.1`, which the network allowlist accepts and the shield exempts. A proxy that rewrites `Host` also makes every action fail the origin check. Relais serves HTTPS itself: a proxy is not needed.

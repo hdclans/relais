@@ -17,7 +17,7 @@ services:
       RELAIS_MAX_STORAGE: ${RELAIS_MAX_STORAGE:-2048}
       # Optional token for scripts, at least 16 characters (openssl rand -hex 16)
       RELAIS_TOKEN: ${RELAIS_TOKEN:-}
-      # Sign-in: none, password or oidc (see the README). What stands here shows in "docker inspect":
+      # Sign-in: none, password or oidc (see docs/sign-in.md). What stands here shows in "docker inspect":
       # rather give the password and the client secret as files, through secrets: in compose.override.yaml.
       RELAIS_AUTH: ${RELAIS_AUTH:-}
       RELAIS_SESSION: ${RELAIS_SESSION:-}
