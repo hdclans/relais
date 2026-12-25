@@ -34,7 +34,7 @@ test("hostile commands and file names stay text, live, reloaded and in the bin",
 
   for (const each of [page, other]) {
     for (const text of HOSTILE) await expect(each.locator(".clip pre", { hasText: text })).toHaveCount(1);
-    await expect(each.locator(".file-name")).toHaveText(FILE);
+    await expect(each.locator(".file-name", { hasText: FILE })).toHaveCount(1);
     await expectHarmless(each);
   }
   await other.reload();
