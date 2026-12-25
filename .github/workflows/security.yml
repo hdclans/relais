@@ -1,0 +1,71 @@
+# Looks for flaws with outside tools: CodeQL reads the code, OWASP ZAP attacks a running server.
+# Weekly too, since both learn new attacks while the code stays the same.
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write  # results in the Security tab
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended
+          # The bundle and the vendored libraries are built from, or checked in, elsewhere.
+          config: |
+            paths-ignore: [web/static/app.js, web/static/vendor]
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+
+  zap:
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: zap-token-0123456789abcdef
+      ZAP: docker run --rm --network host -e ZAP_AUTH_HEADER_VALUE -v /tmp/zap:/zap/wrk ghcr.io/zaproxy/zaproxy:stable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # From loopback, which the shield exempts: ZAP tries everything instead of being blocked.
+      - name: Start Relais with a password, over HTTPS
+        run: |
+          mkdir -m 777 /tmp/zap && cp tests/security/* /tmp/zap
+          RELAIS_HOST=127.0.0.1 RELAIS_PORT=8789 RELAIS_DIR=/tmp/relais RELAIS_LANG=en RELAIS_TOKEN=$TOKEN \
+            RELAIS_AUTH=password RELAIS_PASSWORD='zap shared password' \
+            RELAIS_TLS_CERT=tests/tls/cert.pem RELAIS_TLS_KEY=tests/tls/key.pem \
+            python3 -m relais > /tmp/relais.log 2>&1 &
+          curl -fsSk --retry 10 --retry-connrefused -o /dev/null https://127.0.0.1:8789/static/style.css
+          for body in clip "up?name=report.txt"; do
+            curl -fsSk -H "Authorization: Bearer $TOKEN" --data-binary Get-Disk "https://127.0.0.1:8789/$body"
+          done
+      - name: Attack every route, let in by the token
+        env:
+          ZAP_AUTH_HEADER_VALUE: Bearer zap-token-0123456789abcdef
+        run: $ZAP zap-api-scan.py -t openapi.yaml -f openapi -c zap.conf -w api.md
+      - name: Attack as a visitor, from the browser check and the sign-in page
+        if: success() || failure()
+        run: $ZAP zap-full-scan.py -t https://127.0.0.1:8789/ -j -m 3 -c zap.conf -w visitor.md
+      - name: The server is still up, without a crash
+        if: success() || failure()
+        run: |
+          curl -fsSk -o /dev/null https://127.0.0.1:8789/static/style.css
+          ! grep -A20 Traceback /tmp/relais.log
+      - if: always()
+        run: cat /tmp/zap/*.md >> "$GITHUB_STEP_SUMMARY"

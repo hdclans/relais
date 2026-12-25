@@ -14,7 +14,6 @@ import urllib.parse
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
 
-from . import __version__
 from .config import WEB
 from .shield import BAN_SECONDS, strike_weight
 
@@ -25,7 +24,7 @@ HEADER_TIMEOUT = 10             # the same while the request line and headers co
 HANDSHAKE_TIMEOUT = 10          # seconds a client gets to finish the TLS handshake
 
 PAGE_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-               "img-src 'self' data: blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+               "img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 
 
 def client_ip(address):
@@ -47,7 +46,6 @@ class Connection(BaseHTTPRequestHandler):
     """One request per connection (HTTP/1.0, the http.server default): an idle connection never
     holds one of the server's slots, and every reply ends by closing it."""
 
-    server_version = f"Relais/{__version__}"
     timeout = HEADER_TIMEOUT   # until the headers are in (parse_request), then SOCKET_TIMEOUT
     user = ""                  # account named in the log, once a layer above knows it
 
@@ -151,6 +149,11 @@ class Connection(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")  # no other site may embed a reply
+
+    def version_string(self):
+        """The Server header: no version, neither ours nor Python's, for a scanner to look up."""
+        return "Relais"
 
     def send_page(self, name, values, status=HTTPStatus.OK, headers=()):
         """An HTML page from web/, with {{lang}} and the {{placeholders}} of `values` filled in, escaped.
@@ -159,7 +162,7 @@ class Connection(BaseHTTPRequestHandler):
         page = re.sub(r"\{\{(\w+)\}\}", lambda found: html.escape(values[found[1]]),
                       (WEB / name).read_text(encoding="utf-8"))
         self.send(page, "text/html; charset=utf-8", status,
-                  headers=[("Content-Security-Policy", PAGE_POLICY), *headers])
+                  headers=[("Content-Security-Policy", PAGE_POLICY), ("Cross-Origin-Opener-Policy", "same-origin"), *headers])
 
     def fail(self, status, message, headers=()):
         """Refuse with a line of text. A refusal that replies otherwise calls strike() itself."""
