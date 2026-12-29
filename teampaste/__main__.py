@@ -10,7 +10,7 @@ from dataclasses import replace
 
 from . import __version__
 from .assets import single_file
-from .config import Config, ConfigError, renamed
+from .config import Config, ConfigError
 from .server import Server
 
 FREE_PORT = 8789  # open to every user, unlike 789 on Linux
@@ -24,7 +24,7 @@ def open_server(config):
     except PermissionError:
         if config.port >= 1024:
             raise
-        if single_file() is None or renamed(os.environ).get("TEAMPASTE_PORT"):
+        if single_file() is None or os.environ.get("TEAMPASTE_PORT"):
             sys.exit(f"cannot start: port {config.port} needs root here; "
                      f"set TEAMPASTE_PORT, for example to {FREE_PORT}")
         return Server(replace(config, port=FREE_PORT))

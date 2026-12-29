@@ -38,9 +38,9 @@ jobs:
           import importlib.metadata, pathlib, sys
           python = pathlib.Path(sys.base_prefix, "LICENSE.txt").read_text(encoding="utf-8")
           loader = next(f for f in importlib.metadata.files("pyinstaller") if f.name == "COPYING.txt").read_text(encoding="utf-8")
-          for name, text in (("PYTHON SOFTWARE FOUNDATION LICENSE", python), ("OpenSSL", python), ("Bootloader Exception", loader)):
+          for name, text in (("PYTHON SOFTWARE FOUNDATION LICENSE", python), ("Apache License", python), ("Bootloader Exception", loader)):
               if name not in text:
-                  sys.exit(f"missing licence text: {name}")
+                  sys.exit(f"missing licence text: {name}, among {len(text)} characters: {text[-1500:]}")
           pathlib.Path("dist/teampaste.exe.LICENSES.txt").write_text(f"{python}\n\n{'=' * 78}\n\n{loader}", encoding="utf-8")
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

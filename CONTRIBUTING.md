@@ -98,9 +98,9 @@ A version is a promise to the people who installed TeamPaste, not a record of th
 | Minor, 1.**2**.0 | A set of features worth an update, used for real on at least one site for two weeks |
 | Major, **2**.0.0 | An update that needs action from the administrator: a setting, the data or the API changes |
 
-Looks, texts, tests and documentation never justify a version alone. While something on `main` differs from the released version, the READMEs say so where it matters, since their commands install the released one.
+Looks, texts, tests and documentation never justify a version alone. The READMEs install and describe `main`, which only takes changes that passed every check.
 
-1. In the pull request, set the new version everywhere (a test checks it) and rename the `## Unreleased` section of `CHANGELOG.md` to `## X.Y.Z`. Remove from the READMEs what only concerned the version before, and turn what they announce for the next one into commands.
+1. In the pull request, set the new version everywhere (a test checks it) and rename the `## Unreleased` section of `CHANGELOG.md` to `## X.Y.Z`. Turn what the READMEs announce for the next version into commands.
 2. Once it is merged, tag `main` and push the tag:
 
    ```bash
