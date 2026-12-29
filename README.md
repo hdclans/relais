@@ -4,7 +4,7 @@
   <p><strong>Instant command and file sharing on the internal network.</strong></p>
   <p>Python standard library only, zero dependencies, no account needed, no telemetry: nothing is loaded from the Internet.</p>
   <p>
-    <img src="https://img.shields.io/badge/version-1.2.0-bb3b77" alt="version 1.2.0">
+    <img src="https://img.shields.io/badge/version-1.1.0-bb3b77" alt="version 1.1.0">
     <img src="https://img.shields.io/badge/python-3.9%2B-3b3f46" alt="Python 3.9+">
     <img src="https://img.shields.io/badge/license-MIT-3b3f46" alt="MIT license">
   </p>
@@ -36,8 +36,9 @@
 Requirements: a Linux server with Python 3.9 or later and systemd, or Docker. The `python3` of any maintained distribution works, RHEL 9 and its derivatives included.
 
 ```bash
-sudo git clone --branch v1.2.0 https://github.com/hdclans/relais.git /opt/relais
+sudo git clone --branch v1.1.0 https://github.com/hdclans/relais.git /opt/relais
 sudo cp /opt/relais/deploy/relais.service /etc/systemd/system/
+sudo sed -i 's/RELAIS_LANG=fr/RELAIS_LANG=en/' /etc/systemd/system/relais.service   # English interface
 sudo systemctl daemon-reload
 sudo systemctl enable --now relais
 ```
@@ -54,14 +55,14 @@ sudo ufw allow from 192.168.1.0/24 to any port 789 proto tcp
 
 ```bash
 sudo git -C /opt/relais fetch --tags
-sudo git -C /opt/relais checkout v1.2.0
+sudo git -C /opt/relais checkout v1.1.0
 sudo systemctl restart relais
 ```
 
 **With Docker**, instead of the service:
 
 ```bash
-git clone --branch v1.2.0 https://github.com/hdclans/relais.git && cd relais
+git clone --branch v1.1.0 https://github.com/hdclans/relais.git && cd relais
 docker compose up -d
 ```
 
@@ -88,7 +89,7 @@ RELAIS_PORT=8080 python3 -m relais
 | `RELAIS_TTL` | `168` | Hours before automatic deletion (`0` = never) |
 | `RELAIS_ALLOW` | `private` | Allowed networks: `private` (local and VPN ranges), CIDR list or `any` |
 | `RELAIS_HOSTS` | | Extra host names (IP addresses and the machine name are always accepted) |
-| `RELAIS_LANG` | `auto` | Interface language: `auto` (the browser's, with a switch in the page; French when it asks for neither), `fr` or `en` (that one only) |
+| `RELAIS_LANG` | `auto` | Interface language: `auto` (the browser's, with a switch in the page; French when it asks for neither), `fr` or `en` (that one only). In 1.1.0: `fr` (default) or `en` |
 | `RELAIS_TLS_CERT` | | PEM certificate: turns on HTTPS ([setup](SECURITY.md#https)) |
 | `RELAIS_TLS_KEY` | | PEM private key, when it is not in the certificate |
 | `RELAIS_TOKEN` | | Optional token for scripts, at least 16 characters ([usage](#command-line)) |

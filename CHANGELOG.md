@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0
+## Unreleased
 
 French, English, or both. An install whose settings name a language keeps it: `RELAIS_LANG=fr` in the service file of 1.1.0 still gives a French interface only.
 

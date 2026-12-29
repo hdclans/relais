@@ -4,7 +4,7 @@
   <p><strong>Partage instantané de commandes et de fichiers sur le réseau interne.</strong></p>
   <p>Python seul, sans dépendance, sans compte à créer ni télémétrie : rien n'est chargé depuis Internet.</p>
   <p>
-    <img src="https://img.shields.io/badge/version-1.2.0-bb3b77" alt="version 1.2.0">
+    <img src="https://img.shields.io/badge/version-1.1.0-bb3b77" alt="version 1.1.0">
     <img src="https://img.shields.io/badge/python-3.9%2B-3b3f46" alt="Python 3.9+">
     <img src="https://img.shields.io/badge/licence-MIT-3b3f46" alt="Licence MIT">
   </p>
@@ -36,7 +36,7 @@
 Prérequis : serveur Linux avec Python 3.9 ou plus récent et systemd, ou Docker. Le `python3` de toute distribution maintenue convient, celui de RHEL 9 et de ses dérivés compris.
 
 ```bash
-sudo git clone --branch v1.2.0 https://github.com/hdclans/relais.git /opt/relais
+sudo git clone --branch v1.1.0 https://github.com/hdclans/relais.git /opt/relais
 sudo cp /opt/relais/deploy/relais.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now relais
@@ -54,14 +54,14 @@ sudo ufw allow from 192.168.1.0/24 to any port 789 proto tcp
 
 ```bash
 sudo git -C /opt/relais fetch --tags
-sudo git -C /opt/relais checkout v1.2.0
+sudo git -C /opt/relais checkout v1.1.0
 sudo systemctl restart relais
 ```
 
 **Avec Docker**, à la place du service :
 
 ```bash
-git clone --branch v1.2.0 https://github.com/hdclans/relais.git && cd relais
+git clone --branch v1.1.0 https://github.com/hdclans/relais.git && cd relais
 docker compose up -d
 ```
 
@@ -88,7 +88,7 @@ RELAIS_PORT=8080 python3 -m relais
 | `RELAIS_TTL` | `168` | Délai avant effacement automatique, en heures (`0` = jamais) |
 | `RELAIS_ALLOW` | `private` | Réseaux autorisés : `private` (réseaux locaux et VPN), liste CIDR ou `any` |
 | `RELAIS_HOSTS` | | Noms d'hôte supplémentaires (adresses IP et nom de la machine déjà acceptés) |
-| `RELAIS_LANG` | `auto` | Langue de l'interface : `auto` (celle du navigateur, avec un bouton pour en changer ; français s'il ne demande ni l'un ni l'autre), `fr` ou `en` (celle-là seulement) |
+| `RELAIS_LANG` | `auto` | Langue de l'interface : `auto` (celle du navigateur, avec un bouton pour en changer ; français s'il ne demande ni l'un ni l'autre), `fr` ou `en` (celle-là seulement). En 1.1.0 : `fr` (défaut) ou `en` |
 | `RELAIS_TLS_CERT` | | Certificat PEM : active le HTTPS ([mise en place](SECURITY.md#https)) |
 | `RELAIS_TLS_KEY` | | Clé privée PEM, si elle n'est pas dans le certificat |
 | `RELAIS_TOKEN` | | Jeton facultatif pour les scripts, 16 caractères au moins ([usage](#en-ligne-de-commande)) |
