@@ -1,4 +1,4 @@
-// Thin client for the Relais HTTP API (listed in relais/handler.py).
+// Thin client for the TeamPaste HTTP API (listed in teampaste/handler.py).
 
 import { t } from "./i18n.js";
 

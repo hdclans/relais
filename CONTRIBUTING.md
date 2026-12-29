@@ -3,26 +3,26 @@
 ## Layout
 
 ```
-relais/          server package (Python standard library only)
+teampaste/          server package (Python standard library only)
   assets.py      the web files and texts, from the install folder or the single file
-  config.py      RELAIS_* settings
+  config.py      TEAMPASTE_* settings
   i18n.py        the texts, in the language set or the browser's
   storage.py     commands, files, quota, 10-minute bin, expiry
   shield.py      per-address limits and blocks
   check.py       one-time browser check and pass cookie
-  auth.py        shared password and sessions (RELAIS_AUTH)
+  auth.py        shared password and sessions (TEAMPASTE_AUTH)
   oidc.py        sign-in through an OpenID Connect provider
   connection.py  one connection: TLS handshake, replies, request parsing
   access.py      access control: shield, network, host, origin, token, browser check
   login.py       session check and /auth/ routes
   handler.py     routes of the shared space (API list in its docstring)
   server.py      threaded HTTP(S) server, connection limits
-  __main__.py    start: python3 -m relais
+  __main__.py    start: python3 -m teampaste
 locales/         texts in French and English, for the server and the interface
 web/             pages (app, browser check, sign-in), styles, animated background and the built interface
 ui/              React sources of the interface
 tests/           one test module per area, shared setup in helpers.py, a fake sign-in provider in fake_idp.py
-deploy/          systemd unit, build of the single files (bundle.py for relais.pyz, PyInstaller for relais.exe)
+deploy/          systemd unit, build of the single files (bundle.py for teampaste.pyz, PyInstaller for teampaste.exe)
 docs/specs/      contracts of the larger features
 ```
 
@@ -31,23 +31,23 @@ Design notes and conventions: [AGENTS.md](AGENTS.md). The sign-in modes follow [
 ## Run locally
 
 ```bash
-RELAIS_PORT=8080 python3 -m relais
+TEAMPASTE_PORT=8080 python3 -m teampaste
 ```
 
-Data goes to `./data`. Use `RELAIS_DIR` to point elsewhere. The web files are read at start: restart after a change in `web/` or `locales/`.
+Data goes to `./data`. Use `TEAMPASTE_DIR` to point elsewhere. The web files are read at start: restart after a change in `web/` or `locales/`.
 
-`python3 deploy/bundle.py` builds `dist/relais.pyz`; `python3 tests/check_single_file.py dist/relais.pyz` starts it alone in an empty folder and uses it.
+`python3 deploy/bundle.py` builds `dist/teampaste.pyz`; `python3 tests/check_single_file.py dist/teampaste.pyz` starts it alone in an empty folder and uses it.
 
 With a password, then with the fake provider of the tests, which signs its user in without a question:
 
 ```bash
-RELAIS_PORT=8080 RELAIS_AUTH=password RELAIS_PASSWORD=local-password python3 -m relais
+TEAMPASTE_PORT=8080 TEAMPASTE_AUTH=password TEAMPASTE_PASSWORD=local-password python3 -m teampaste
 ```
 
 ```bash
-python3 tests/fake_idp.py --port 8795 --client-id relais --client-secret local-secret --user ana@corp.fr &
-RELAIS_PORT=8080 RELAIS_AUTH=oidc RELAIS_URL=http://localhost:8080 RELAIS_OIDC_ISSUER=http://localhost:8795 \
-  RELAIS_OIDC_CLIENT_ID=relais RELAIS_OIDC_CLIENT_SECRET=local-secret python3 -m relais
+python3 tests/fake_idp.py --port 8795 --client-id teampaste --client-secret local-secret --user ana@corp.fr &
+TEAMPASTE_PORT=8080 TEAMPASTE_AUTH=oidc TEAMPASTE_URL=http://localhost:8080 TEAMPASTE_OIDC_ISSUER=http://localhost:8795 \
+  TEAMPASTE_OIDC_CLIENT_ID=teampaste TEAMPASTE_OIDC_CLIENT_SECRET=local-secret python3 -m teampaste
 ```
 
 ## Tests
@@ -62,7 +62,7 @@ Lint and coverage, as the CI runs them (tools pinned in `requirements-dev.txt`, 
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/ruff check .
 .venv/bin/coverage run -m unittest discover -s tests && .venv/bin/coverage report
-.venv/bin/coverage report --include='relais/auth.py,relais/oidc.py' --fail-under=95
+.venv/bin/coverage report --include='teampaste/auth.py,teampaste/oidc.py' --fail-under=95
 ```
 
 Coverage must stay at 90 % or more, and at 95 % or more for the two sign-in modules.
@@ -90,7 +90,7 @@ The CI fails when the committed bundle does not match the sources.
 
 ## Releasing
 
-A version is a promise to the people who installed Relais, not a record of the work. Finished work waits on `main`, under `## Unreleased` in the changelog, and the version number changes only in the pull request that releases.
+A version is a promise to the people who installed TeamPaste, not a record of the work. Finished work waits on `main`, under `## Unreleased` in the changelog, and the version number changes only in the pull request that releases.
 
 | Number | When |
 |---|---|
@@ -104,10 +104,10 @@ Looks, texts, tests and documentation never justify a version alone. While somet
 2. Once it is merged, tag `main` and push the tag:
 
    ```bash
-   git tag -a vX.Y.Z -m "Relais X.Y.Z" && git push origin vX.Y.Z
+   git tag -a vX.Y.Z -m "TeamPaste X.Y.Z" && git push origin vX.Y.Z
    ```
 
-3. The `Release` workflow publishes the GitHub Release with that CHANGELOG section as notes, `relais.pyz`, `relais.exe`, their checksums and signed proofs of origin, then the image on ghcr.io. The first time, check in the settings of the package that the image is public. It refuses a tag without one. For a tag that has no Release yet, run the workflow by hand, choosing the tag in "Use workflow from".
+3. The `Release` workflow publishes the GitHub Release with that CHANGELOG section as notes, `teampaste.pyz`, `teampaste.exe`, their checksums and signed proofs of origin, then the image on ghcr.io. The first time, check in the settings of the package that the image is public. It refuses a tag without one. For a tag that has no Release yet, run the workflow by hand, choosing the tag in "Use workflow from".
 
 ## Pull requests
 

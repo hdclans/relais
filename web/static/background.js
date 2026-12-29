@@ -2,10 +2,10 @@
 //
 // Effects = animated rings + glass distortion. They start off on machines without
 // hardware graphics (software WebGL renderer) or when the OS asks for reduced motion.
-// The user's choice is remembered per browser and exposed to the UI as window.relaisEffects.
+// The user's choice is remembered per browser and exposed to the UI as window.teampasteEffects.
 // three.js and Vanta (about 680 KB) are only downloaded once effects are on.
 (function () {
-  const STORAGE_KEY = "relais-effects";
+  const STORAGE_KEY = "teampaste-effects";
   const LIBRARIES = ["/static/vendor/three.min.js", "/static/vendor/vanta.rings.min.js"];
   let effect = null;
   let wanted = false;
@@ -73,9 +73,9 @@
   const saved = readPreference();
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.documentElement.classList.add("lite");
-  apply(saved ? saved === "on" : !reducedMotion && !relaisSoftwareRendering());
+  apply(saved ? saved === "on" : !reducedMotion && !teampasteSoftwareRendering());
 
-  window.relaisEffects = {
+  window.teampasteEffects = {
     isOn: () => wanted,
     toggle() {
       apply(!wanted);

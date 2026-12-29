@@ -32,7 +32,7 @@ class Login(Access):
 
     def find_session(self):
         """True when the cookie opens a session, which then names the request (`session`, `user`)."""
-        token = self.cookie("relais_session")
+        token = self.cookie("teampaste_session")
         user = self.sessions.find(token)
         if user is None:
             return False
@@ -50,11 +50,11 @@ class Login(Access):
 
     def open_session(self, user=""):
         """Always a new token, and the session it replaces ends. Returns the header of its cookie."""
-        self.sessions.revoke(self.cookie("relais_session"))
+        self.sessions.revoke(self.cookie("teampaste_session"))
         token = self.sessions.create(user)
         self.user = user
         self.log("signed in")
-        return self.set_cookie("relais_session", token, max(1, int(self.sessions.ttl)))
+        return self.set_cookie("teampaste_session", token, max(1, int(self.sessions.ttl)))
 
     def sign_out(self, query):
         """POST /auth/logout; a session that is already over is no error."""
@@ -64,12 +64,12 @@ class Login(Access):
             self.sessions.revoke(self.session)
             self.store.notify()  # wakes the live pages of this session, which end at once
             self.log("signed out")
-        self.send("ok", headers=[self.set_cookie("relais_session", "", 0)])
+        self.send("ok", headers=[self.set_cookie("teampaste_session", "", 0)])
 
     # -- sign-in page ---------------------------------------------------------
 
     def welcome(self):
-        """GET / without a session: the sign-in page. The provider only sends back to RELAIS_URL, so a browser
+        """GET / without a session: the sign-in page. The provider only sends back to TEAMPASTE_URL, so a browser
         that came by another address goes there first."""
         if self.config.auth == "oidc" and not self.at_home():
             self.send(status=HTTPStatus.FOUND, headers=[("Location", self.config.url + "/")])
@@ -77,7 +77,7 @@ class Login(Access):
             self.send_login_page()
 
     def at_home(self):
-        """True when the browser came by RELAIS_URL, "https://host" and "host:443" being the same."""
+        """True when the browser came by TEAMPASTE_URL, "https://host" and "host:443" being the same."""
         home = urllib.parse.urlsplit(self.config.url)
         default = 443 if home.scheme == "https" else 80
         try:
@@ -122,15 +122,15 @@ class Login(Access):
             self.provider_down(err)
             return
         self.send(status=HTTPStatus.FOUND, headers=[
-            ("Location", address), self.set_cookie("relais_login", state, LOGIN_TTL, "/auth")])
+            ("Location", address), self.set_cookie("teampaste_login", state, LOGIN_TTL, "/auth")])
 
     def back_from_provider(self, query):
         """GET /auth/callback"""
         if not self.limit("login"):
             return
-        forget = self.set_cookie("relais_login", "", 0, "/auth")
+        forget = self.set_cookie("teampaste_login", "", 0, "/auth")
         try:
-            user = self.provider.finish(query, self.cookie("relais_login"))
+            user = self.provider.finish(query, self.cookie("teampaste_login"))
         except ProviderDown as err:
             self.provider_down(err, forget)
         except LoginRefused as err:
@@ -147,7 +147,7 @@ class Login(Access):
 
     # -- routes ---------------------------------------------------------------
 
-    AUTH_ROUTES = {  # (method, path, RELAIS_AUTH) -> what answers
+    AUTH_ROUTES = {  # (method, path, TEAMPASTE_AUTH) -> what answers
         ("POST", "/auth/password", "password"): sign_in,
         ("GET", "/auth/login", "oidc"): leave_for_provider,
         ("GET", "/auth/callback", "oidc"): back_from_provider,

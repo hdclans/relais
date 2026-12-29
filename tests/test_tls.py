@@ -1,4 +1,4 @@
-"""HTTPS with RELAIS_TLS_CERT / RELAIS_TLS_KEY."""
+"""HTTPS with TEAMPASTE_TLS_CERT / TEAMPASTE_TLS_KEY."""
 
 import contextlib
 import json
@@ -15,9 +15,9 @@ from pathlib import Path
 
 from helpers import TEST_BITS, quiet, solve
 
-from relais.check import BrowserCheck
-from relais.config import Config, ConfigError
-from relais.server import Server, tls_context
+from teampaste.check import BrowserCheck
+from teampaste.config import Config, ConfigError
+from teampaste.server import Server, tls_context
 
 TLS = Path(__file__).resolve().parent / "tls"
 CERT, KEY = str(TLS / "cert.pem"), str(TLS / "key.pem")
@@ -26,7 +26,7 @@ CERT, KEY = str(TLS / "cert.pem"), str(TLS / "key.pem")
 class TlsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.data = Path(tempfile.mkdtemp(prefix="relais-tls-"))
+        cls.data = Path(tempfile.mkdtemp(prefix="teampaste-tls-"))
         cls.server = quiet(Server(Config(data=cls.data, tls_cert=CERT, tls_key=KEY), ("127.0.0.1", 0)))
         cls.server.check = BrowserCheck.load(cls.data, bits=TEST_BITS)
         cls.base = cls.server.url
@@ -86,7 +86,7 @@ class TlsTest(unittest.TestCase):
             tls_context(str(TLS / "missing.pem"))
         with self.assertRaises((OSError, ssl.SSLError)):
             tls_context(CERT)  # key not in the certificate file
-        with self.assertRaisesRegex(ConfigError, "RELAIS_TLS_CERT"):
+        with self.assertRaisesRegex(ConfigError, "TEAMPASTE_TLS_CERT"):
             Server(Config(data=self.data, tls_cert=str(TLS / "missing.pem")), ("127.0.0.1", 0))
 
 

@@ -1,4 +1,4 @@
-"""relais.pyz, Relais in one file, and what changes when it runs from there."""
+"""teampaste.pyz, TeamPaste in one file, and what changes when it runs from there."""
 
 import contextlib
 import io
@@ -13,10 +13,10 @@ from unittest import mock
 from check_single_file import check, free_port
 from helpers import ROOT
 
-from relais import __main__, storage
-from relais.assets import single_file
-from relais.config import Config
-from relais.server import Server
+from teampaste import __main__, storage
+from teampaste.assets import single_file
+from teampaste.config import Config
+from teampaste.server import Server
 
 sys.path.insert(0, str(ROOT / "deploy"))
 from bundle import build
@@ -24,11 +24,11 @@ from bundle import build
 
 class BundleTest(unittest.TestCase):
     def setUp(self):
-        self.folder = Path(tempfile.mkdtemp(prefix="relais-bundle-"))
+        self.folder = Path(tempfile.mkdtemp(prefix="teampaste-bundle-"))
         self.addCleanup(shutil.rmtree, self.folder, True)
 
     def test_runs_alone_with_its_data_next_to_it(self):
-        self.assertIn("Close this window or press Ctrl+C to stop.", check(build(self.folder / "relais.pyz")))
+        self.assertIn("Close this window or press Ctrl+C to stop.", check(build(self.folder / "teampaste.pyz")))
 
     def test_same_sources_same_bytes(self):
         first, second = (build(self.folder / name).read_bytes() for name in ("a.pyz", "b.pyz"))
@@ -38,15 +38,15 @@ class BundleTest(unittest.TestCase):
         self.assertIsNone(single_file())
         self.assertEqual(Config().data, ROOT / "data")
         with mock.patch.object(sys, "frozen", True, create=True), \
-                mock.patch.object(sys, "executable", str(self.folder / "relais.exe")):
-            self.assertEqual(Config().data, (self.folder / "relais-data").resolve())
+                mock.patch.object(sys, "executable", str(self.folder / "teampaste.exe")):
+            self.assertEqual(Config().data, (self.folder / "teampaste-data").resolve())
 
 
 class PortTest(unittest.TestCase):
     """The system refuses the usual port to someone who is not root."""
 
     def setUp(self):
-        self.data = Path(tempfile.mkdtemp(prefix="relais-port-"))
+        self.data = Path(tempfile.mkdtemp(prefix="teampaste-port-"))
         self.addCleanup(shutil.rmtree, self.data, True)
         self.config = Config(host="127.0.0.1", port=789, data=self.data)
         start = Server.__init__
@@ -64,19 +64,19 @@ class PortTest(unittest.TestCase):
     def open(self, alone, **env):
         with mock.patch.object(__main__, "single_file", return_value=alone), mock.patch.dict(os.environ, env):
             if not env:
-                os.environ.pop("RELAIS_PORT", None)
+                os.environ.pop("TEAMPASTE_PORT", None)
             return __main__.open_server(self.config)
 
     def test_the_single_file_takes_a_free_port(self):
-        server = self.open(self.data / "relais.pyz")
+        server = self.open(self.data / "teampaste.pyz")
         self.addCleanup(server.server_close)
         self.assertEqual(server.server_address[1], __main__.FREE_PORT)
 
     def test_a_port_asked_for_is_never_replaced(self):
-        for alone, env in ((None, {}), (self.data / "relais.pyz", {"RELAIS_PORT": "789"})):
+        for alone, env in ((None, {}), (self.data / "teampaste.pyz", {"TEAMPASTE_PORT": "789"})):
             with self.subTest(alone=alone), self.assertRaises(SystemExit) as stop:
                 self.open(alone, **env)
-            self.assertIn("port 789 needs root here; set RELAIS_PORT", str(stop.exception))
+            self.assertIn("port 789 needs root here; set TEAMPASTE_PORT", str(stop.exception))
 
 
 class WelcomeTest(unittest.TestCase):

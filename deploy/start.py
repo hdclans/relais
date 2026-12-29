@@ -1,11 +1,11 @@
-"""First file run in relais.pyz and relais.exe. Kept readable by any Python, to name the version needed."""
+"""First file run in teampaste.pyz and teampaste.exe. Kept readable by any Python, to name the version needed."""
 
 import sys
 
 if sys.version_info < (3, 9):
-    sys.exit("Relais needs Python 3.9 or later, not " + sys.version.split()[0])
+    sys.exit("TeamPaste needs Python 3.9 or later, not " + sys.version.split()[0])
 
-from relais.__main__ import main  # noqa: E402
+from teampaste.__main__ import main  # noqa: E402
 
 try:
     main()

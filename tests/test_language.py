@@ -1,4 +1,4 @@
-"""RELAIS_LANG: every text exists in both languages, and pages follow the setting or, with "auto", the browser."""
+"""TEAMPASTE_LANG: every text exists in both languages, and pages follow the setting or, with "auto", the browser."""
 
 import os
 import re
@@ -10,8 +10,8 @@ import unittest
 
 from helpers import ROOT, ServerTestCase
 
-from relais.i18n import Languages, Texts, load, preferred
-from relais.storage import MAX_CLIP
+from teampaste.i18n import Languages, Texts, load, preferred
+from teampaste.storage import MAX_CLIP
 
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
@@ -39,17 +39,17 @@ class TextsTest(unittest.TestCase):
             self.assertEqual(preferred(accept), lang, accept)
 
     def start(self, *command):
-        env = {**os.environ, "RELAIS_LANG": "de", "RELAIS_DIR": tempfile.mkdtemp(prefix="relais-lang-")}
+        env = {**os.environ, "TEAMPASTE_LANG": "de", "TEAMPASTE_DIR": tempfile.mkdtemp(prefix="teampaste-lang-")}
         try:
             return subprocess.run([sys.executable, *command], cwd=ROOT, env=env,
                                   capture_output=True, text=True, timeout=10)
         finally:
-            shutil.rmtree(env["RELAIS_DIR"], ignore_errors=True)
+            shutil.rmtree(env["TEAMPASTE_DIR"], ignore_errors=True)
 
     def test_unknown_language_refused_at_start(self):
-        run = self.start("-m", "relais")
+        run = self.start("-m", "teampaste")
         self.assertEqual(run.returncode, 1)
-        self.assertIn("RELAIS_LANG must be one of: auto, fr, en", run.stderr)
+        self.assertIn("TEAMPASTE_LANG must be one of: auto, fr, en", run.stderr)
 
 
 class PagesTest(ServerTestCase):
@@ -62,11 +62,11 @@ class PagesTest(ServerTestCase):
             self.assertIn(b'data-failed="The check failed. Reload the page."', body)
             self.assertNotIn(b"{{", body)
             page = self.request("GET", "/", headers={
-                "Accept-Language": "fr", "Cookie": f"{self.cookie}; relais_lang=fr"})[1]
+                "Accept-Language": "fr", "Cookie": f"{self.cookie}; teampaste_lang=fr"})[1]
             self.assertIn(b'<html lang="en" ', page)  # set: neither the browser nor a cookie changes it
             self.assertIn(b'data-other=""', page)
             self.assertEqual(self.request("GET", "/api", browser=False)[1],
-                             b"check required: open Relais in a browser\n")
+                             b"check required: open TeamPaste in a browser\n")
             self.assertIn(b"too large (max 256.0 KB)", self.request("POST", "/clip", b"x" * (MAX_CLIP + 1))[1])
         finally:
             self.server.languages = Languages("auto")
@@ -77,7 +77,7 @@ class PagesTest(ServerTestCase):
     def lang(self, accept=None, picked=None):
         headers = {} if accept is None else {"Accept-Language": accept}
         if picked is not None:
-            headers["Cookie"] = f"{self.cookie}; relais_lang={picked}"
+            headers["Cookie"] = f"{self.cookie}; teampaste_lang={picked}"
         page = self.request("GET", "/", headers=headers)[1].decode()
         return re.search(r'<html lang="(\w*)".* data-other="(\w*)">', page).groups()
 

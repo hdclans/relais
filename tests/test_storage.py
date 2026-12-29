@@ -7,13 +7,13 @@ from pathlib import Path
 
 from helpers import PRIVATE
 
-from relais.check import load_secret
-from relais.storage import MAX_NAME, Store, safe_name, unique_path
+from teampaste.check import load_secret
+from teampaste.storage import MAX_NAME, Store, safe_name, unique_path
 
 
 class StorageTest(unittest.TestCase):
     def setUp(self):
-        self.data = Path(tempfile.mkdtemp(prefix="relais-store-"))
+        self.data = Path(tempfile.mkdtemp(prefix="teampaste-store-"))
         self.addCleanup(shutil.rmtree, self.data, True)
 
     def store(self):

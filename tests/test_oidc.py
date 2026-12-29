@@ -14,7 +14,7 @@ from unittest import mock
 from fake_idp import DISCOVERY, FakeProvider, b64url
 from helpers import ROOT
 
-from relais.oidc import LoginRefused, Provider, ProviderDown, is_safe
+from teampaste.oidc import LoginRefused, Provider, ProviderDown, is_safe
 
 TESTS = Path(__file__).resolve().parent
 CALLBACK = "http://127.0.0.1:789/auth/callback"
@@ -33,7 +33,7 @@ class OidcTestCase(unittest.TestCase):
         self.provider = self.new_provider()
 
     def new_provider(self, **options):
-        provider = Provider(self.idp.issuer, "relais", SECRET, CALLBACK, **options)
+        provider = Provider(self.idp.issuer, "teampaste", SECRET, CALLBACK, **options)
         provider.timeout = 2
         return provider
 
@@ -78,7 +78,7 @@ class StartTest(OidcTestCase):
         self.assertTrue(address.startswith(self.idp.issuer + "/authorize?"))
         asked = {name: values[0] for name, values in query(address).items()}
         nonce, challenge = asked.pop("nonce"), asked.pop("code_challenge")
-        self.assertEqual(asked, {"response_type": "code", "client_id": "relais", "redirect_uri": CALLBACK,
+        self.assertEqual(asked, {"response_type": "code", "client_id": "teampaste", "redirect_uri": CALLBACK,
                                  "scope": "openid profile email", "state": state, "code_challenge_method": "S256"})
         self.assertEqual(len({state, nonce, challenge}), 3)
         self.assertGreaterEqual(min(map(len, (state, nonce, challenge))), 43)
@@ -101,7 +101,7 @@ class StartTest(OidcTestCase):
                 ("https://accounts.google.com", "Google", "google"),
                 ("https://sso.corp.fr:8443/realms/corp", "sso.corp.fr", "other"),
                 ("https://login.microsoftonline.com.evil.org/t", "login.microsoftonline.com.evil.org", "other")):
-            provider = Provider(issuer, "relais", SECRET, CALLBACK)
+            provider = Provider(issuer, "teampaste", SECRET, CALLBACK)
             self.assertEqual((provider.label, provider.brand), (label, brand))
             self.assertTrue((ROOT / f"web/static/providers/{brand}.svg").is_file())
 
@@ -139,7 +139,7 @@ class DiscoveryTest(OidcTestCase):
                 self.assertIn(name, self.down(self.provider.start))
 
     def test_issuer_must_be_https(self):
-        self.assertIn("https", self.down(Provider("http://sso.corp.fr", "relais", SECRET, CALLBACK).start))
+        self.assertIn("https", self.down(Provider("http://sso.corp.fr", "teampaste", SECRET, CALLBACK).start))
 
     def test_safe_addresses(self):
         for url in ("https://sso.corp.fr", "https://sso.corp.fr:8443/a?b=c", "http://localhost:1/x",
@@ -217,7 +217,7 @@ class TlsTest(unittest.TestCase):
         self.addCleanup(self.idp.stop)
 
     def provider(self):
-        return Provider(self.idp.issuer, "relais", SECRET, CALLBACK)
+        return Provider(self.idp.issuer, "teampaste", SECRET, CALLBACK)
 
     def test_unknown_authority(self):
         with mock.patch.object(self.idp.server, "handle_error"), self.assertRaises(ProviderDown) as caught:
@@ -327,12 +327,12 @@ class TokenEndpointTest(OidcTestCase):
             form, headers = self.token_request()
             self.assertNotIn("client_secret", form)
             pair = base64.b64decode(headers["Authorization"][len("Basic "):]).decode()
-            self.assertEqual(pair, "relais:" + urllib.parse.quote_plus(SECRET))
+            self.assertEqual(pair, "teampaste:" + urllib.parse.quote_plus(SECRET))
 
     def test_post_when_basic_is_not_listed(self):
         self.idp.auth_methods = ["client_secret_post"]
         form, headers = self.token_request()
-        self.assertEqual((form["client_id"], form["client_secret"], headers), ("relais", SECRET, {}))
+        self.assertEqual((form["client_id"], form["client_secret"], headers), ("teampaste", SECRET, {}))
 
     def test_wrong_secret(self):
         self.idp.client_secret += "changed"
@@ -391,11 +391,11 @@ class ClaimsTest(OidcTestCase):
             self.assertIn("issuer", self.down(lambda issuer=issuer: self.sign_in(iss=issuer)))
 
     def test_audience(self):
-        for claims in ({"aud": ["relais"]}, {"aud": ["relais", "api"], "azp": "relais"}):
+        for claims in ({"aud": ["teampaste"]}, {"aud": ["teampaste", "api"], "azp": "teampaste"}):
             self.assertEqual(self.sign_in(**claims), "ana@corp.fr")
-        for claims in ({"aud": None}, {"aud": "other"}, {"aud": "relais-2"}, {"aud": []}, {"aud": {"relais": 1}},
-                       {"aud": 5}, {"aud": ["relais", "api"]}, {"aud": ["relais", 5]},
-                       {"aud": ["relais", "api"], "azp": "api"}, {"aud": ["api", "web"], "azp": "relais"}):
+        for claims in ({"aud": None}, {"aud": "other"}, {"aud": "teampaste-2"}, {"aud": []}, {"aud": {"teampaste": 1}},
+                       {"aud": 5}, {"aud": ["teampaste", "api"]}, {"aud": ["teampaste", 5]},
+                       {"aud": ["teampaste", "api"], "azp": "api"}, {"aud": ["api", "web"], "azp": "teampaste"}):
             self.refused_claims(**claims)
 
     def test_nonce(self):
@@ -474,7 +474,7 @@ class EntraTest(OidcTestCase):
     """The fake provider cannot have Microsoft's host name: the claims are given directly."""
 
     def admit(self, claims, **options):
-        return Provider(TENANT, "relais", SECRET, CALLBACK, **options).admit({"sub": "s", **claims})
+        return Provider(TENANT, "teampaste", SECRET, CALLBACK, **options).admit({"sub": "s", **claims})
 
     def test_username_counts_not_the_email(self):
         corp = frozenset({"@corp.fr"})
@@ -502,7 +502,7 @@ class GoogleTest(unittest.TestCase):
 
     def admit(self, claims, issuer="https://accounts.google.com", **options):
         claims = {"sub": "s", "email_verified": True, **claims}
-        return Provider(issuer, "relais", SECRET, CALLBACK, **options).admit(claims)
+        return Provider(issuer, "teampaste", SECRET, CALLBACK, **options).admit(claims)
 
     def test_company_address_needs_a_workspace_account(self):
         for allow in ("@corp.fr", "ana@corp.fr"):
@@ -557,7 +557,7 @@ class FakeProviderTest(OidcTestCase):
             try:
                 issuer = process.stdout.readline().split()[-1]
                 self.assertTrue(issuer.startswith("http://localhost:"))
-                provider = Provider(issuer, "relais", SECRET, CALLBACK)
+                provider = Provider(issuer, "teampaste", SECRET, CALLBACK)
                 state, address = provider.start()
                 self.assertEqual(provider.finish(query(self.idp.approve(address)), state), "zoe@corp.fr")
             finally:

@@ -59,7 +59,7 @@ class Server(ThreadingHTTPServer):
                 self.tls = tls_context(config.tls_cert, config.tls_key)
             except (OSError, ssl.SSLError, TypeError) as err:
                 raise ConfigError(
-                    f"cannot load the TLS certificate (RELAIS_TLS_CERT / RELAIS_TLS_KEY): {err}") from None
+                    f"cannot load the TLS certificate (TEAMPASTE_TLS_CERT / TEAMPASTE_TLS_KEY): {err}") from None
         super().__init__(address or (config.host, config.port), Handler)
 
     @property

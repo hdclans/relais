@@ -1,4 +1,4 @@
-"""Who may use Relais: shield, network, host name, origin, then the browser check or the scripts' token."""
+"""Who may use TeamPaste: shield, network, host name, origin, then the browser check or the scripts' token."""
 
 import hmac
 import ipaddress
@@ -16,7 +16,7 @@ def is_public(path):
 
 
 class Access(Connection):
-    by_token = False     # let in by RELAIS_TOKEN: a script, not a browser
+    by_token = False     # let in by TEAMPASTE_TOKEN: a script, not a browser
     renew_pass = False   # the reply carries a new pass
 
     def gate(self, path, page=False):
@@ -104,7 +104,7 @@ class Access(Connection):
         return origin is None or urllib.parse.urlsplit(origin).netloc == self.headers.get("Host")
 
     def token_matches(self, header):
-        """True for "Bearer <RELAIS_TOKEN>"; never when no token is set."""
+        """True for "Bearer <TEAMPASTE_TOKEN>"; never when no token is set."""
         token = self.config.token
         scheme, _, value = header.strip().partition(" ")
         return bool(token) and scheme.lower() == "bearer" and hmac.compare_digest(
@@ -113,12 +113,12 @@ class Access(Connection):
     # -- browser check --------------------------------------------------------
 
     def pass_age(self):
-        return self.check.pass_age(self.cookie("relais_pass"))
+        return self.check.pass_age(self.cookie("teampaste_pass"))
 
     def pass_cookie(self):
-        """Secure over HTTPS only: whoever opens another address than an https RELAIS_URL must keep the pass
+        """Secure over HTTPS only: whoever opens another address than an https TEAMPASTE_URL must keep the pass
         to be sent there, or the check would start over for ever."""
-        return self.set_cookie("relais_pass", self.check.new_pass(), PASS_TTL, secure=self.secure)
+        return self.set_cookie("teampaste_pass", self.check.new_pass(), PASS_TTL, secure=self.secure)
 
     def send_common_headers(self):
         super().send_common_headers()

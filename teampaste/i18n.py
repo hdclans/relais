@@ -1,4 +1,4 @@
-"""User-facing texts, in the language RELAIS_LANG sets or, with "auto", in the one of each browser.
+"""User-facing texts, in the language TEAMPASTE_LANG sets or, with "auto", in the one of each browser.
 
 locales/<lang>.json holds both the server texts ("server") and the interface texts
 ("ui", bundled into web/static/app.js), so a translation lives in one file.
@@ -9,7 +9,7 @@ import json
 from .assets import assets
 from .config import LANGUAGES, MB
 
-COOKIE = "relais_lang"  # the language picked in the page (web/static/shared.js)
+COOKIE = "teampaste_lang"  # the language picked in the page (web/static/shared.js)
 
 
 def load(lang):

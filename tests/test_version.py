@@ -6,7 +6,7 @@ import unittest
 
 from helpers import ROOT
 
-from relais import __version__
+from teampaste import __version__
 
 
 class VersionTest(unittest.TestCase):

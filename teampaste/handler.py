@@ -15,16 +15,16 @@
     POST /undo?deleted=<id>   restore one bin entry; a non-empty body replaces the command's text
     POST /purge?deleted=<id>  delete one bin entry for good
     POST /verify              {"challenge", "nonce"}: pass the browser check, sets the pass cookie
-    POST /auth/password       sign in with the shared password as the body (RELAIS_AUTH=password)
-    GET  /auth/login          leave for the sign-in provider (RELAIS_AUTH=oidc)
+    POST /auth/password       sign in with the shared password as the body (TEAMPASTE_AUTH=password)
+    GET  /auth/login          leave for the sign-in provider (TEAMPASTE_AUTH=oidc)
     GET  /auth/callback       come back from it, signed in or with the reason why not
     POST /auth/logout         end the session (both modes)
 
-Every route except /, /static and /verify needs the pass cookie (relais.check), or, for scripts,
-"Authorization: Bearer <RELAIS_TOKEN>" when a token is set.
-When RELAIS_AUTH asks for it, a browser also needs a session (relais.auth): without one, / is the sign-in
+Every route except /, /static and /verify needs the pass cookie (teampaste.check), or, for scripts,
+"Authorization: Bearer <TEAMPASTE_TOKEN>" when a token is set.
+When TEAMPASTE_AUTH asks for it, a browser also needs a session (teampaste.auth): without one, / is the sign-in
 page and every other route but /auth/... answers 401.
-Every request goes through the shield (relais.shield) unless it comes from loopback.
+Every request goes through the shield (teampaste.shield) unless it comes from loopback.
 """
 
 import hashlib

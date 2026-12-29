@@ -6,9 +6,9 @@ Layout of the data directory:
     incoming/     uploads in progress, moved into files/ once complete
     deleted.json  commands in the bin
     deleted/      files in the bin, named "<deleted at, ns>-<name>"
-    secret        signing key of the browser check (relais.check), also the salt of the password
-                  fingerprint (relais.auth): without it, everyone signs in again
-    sessions.json who is signed in, when RELAIS_AUTH asks for it (relais.auth)
+    secret        signing key of the browser check (teampaste.check), also the salt of the password
+                  fingerprint (teampaste.auth): without it, everyone signs in again
+    sessions.json who is signed in, when TEAMPASTE_AUTH asks for it (teampaste.auth)
 
 Whatever is deleted, one by one or by "clear all", stays in the bin for UNDO_WINDOW:
 it can be restored (a command possibly edited first) or deleted for good.

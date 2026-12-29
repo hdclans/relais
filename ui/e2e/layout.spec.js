@@ -41,7 +41,7 @@ test("the page policy blocks nothing of ours, effects included", async ({ page }
   });
   await page.reload();
   await send(page, "Get-Disk\nGet-Volume");
-  await page.evaluate(() => window.relaisEffects.toggle());
+  await page.evaluate(() => window.teampasteEffects.toggle());
   await expect(page.locator("canvas.vanta-canvas")).toBeVisible();
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.blocked)).toEqual([]);

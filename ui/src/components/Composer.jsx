@@ -7,7 +7,7 @@ import { t } from "../lib/i18n.js";
 // Switch off: Enter sends, Shift+Enter adds a line. Switch on: Enter adds a line. Ctrl+Enter always sends.
 export default function Composer({ onSend }) {
   const [text, setText] = useState("");
-  const [newLine, setNewLine] = useState(() => loadPref("relais-enter") === "newline");
+  const [newLine, setNewLine] = useState(() => loadPref("teampaste-enter") === "newline");
 
   const send = async () => {
     if (!text.trim()) return;
@@ -16,7 +16,7 @@ export default function Composer({ onSend }) {
 
   const toggleNewLine = () =>
     setNewLine(on => {
-      savePref("relais-enter", on ? "send" : "newline");
+      savePref("teampaste-enter", on ? "send" : "newline");
       return !on;
     });
 

@@ -1,4 +1,4 @@
-"""Shared test setup: a real Relais server on a free port with its own data directory."""
+"""Shared test setup: a real TeamPaste server on a free port with its own data directory."""
 
 import contextlib
 import hashlib
@@ -22,11 +22,11 @@ ROOT = Path(__file__).resolve().parent.parent
 PRIVATE = 0o600 if os.name == "posix" else 0o666  # Windows has no such mode: the folder decides who reads
 sys.path.insert(0, str(ROOT))
 
-from relais.check import BrowserCheck  # noqa: E402
-from relais.config import MB, Config  # noqa: E402
-from relais.handler import Handler  # noqa: E402
-from relais.server import Server  # noqa: E402
-from relais.shield import Shield  # noqa: E402
+from teampaste.check import BrowserCheck  # noqa: E402
+from teampaste.config import MB, Config  # noqa: E402
+from teampaste.handler import Handler  # noqa: E402
+from teampaste.server import Server  # noqa: E402
+from teampaste.shield import Shield  # noqa: E402
 
 CERT, KEY = (str(ROOT / "tests" / "tls" / name) for name in ("cert.pem", "key.pem"))
 TEST_BITS = 8  # an easy browser check, solved instantly by the tests
@@ -63,7 +63,7 @@ class ServerTestCase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.data = Path(tempfile.mkdtemp(prefix="relais-test-"))
+        cls.data = Path(tempfile.mkdtemp(prefix="teampaste-test-"))
         cls.config = Config(data=cls.data, max_upload=MB, max_storage=2 * MB, ttl=3600, **cls.settings)
         cls.server = quiet(Server(cls.config, ("127.0.0.1", 0)))
         cls.store = cls.server.store
@@ -80,9 +80,9 @@ class ServerTestCase(unittest.TestCase):
         self.server.config = self.config
         self.server.shield = Shield()
         self.server.check = BrowserCheck.load(self.data, bits=TEST_BITS)
-        self.browser_pass = self.cookie = "relais_pass=" + self.server.check.new_pass()
+        self.browser_pass = self.cookie = "teampaste_pass=" + self.server.check.new_pass()
         if self.server.sessions is not None:
-            self.cookie += "; relais_session=" + self.server.sessions.create()
+            self.cookie += "; teampaste_session=" + self.server.sessions.create()
         self.request("POST", "/clear")
         for entry in self.store.deleted.iterdir():
             entry.unlink()

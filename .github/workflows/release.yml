@@ -1,8 +1,8 @@
 name: Release
 
-# A pushed tag vX.Y.Z gets its GitHub Release, with the matching CHANGELOG.md section as notes, relais.pyz,
-# relais.exe and their checksums, then its container image on ghcr.io. Each comes with a signed proof that
-# this repository built it: gh attestation verify relais.exe --repo hdclans/relais
+# A pushed tag vX.Y.Z gets its GitHub Release, with the matching CHANGELOG.md section as notes, teampaste.pyz,
+# teampaste.exe and their checksums, then its container image on ghcr.io. Each comes with a signed proof that
+# this repository built it: gh attestation verify teampaste.exe --repo hdclans/teampaste
 # Run it by hand, on the tag ("Use workflow from"), to publish the Release of a tag that has none yet.
 on:
   push:
@@ -78,13 +78,13 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           merge-multiple: true
-      - run: sha256sum relais.pyz relais.exe | tee SHA256SUMS
+      - run: sha256sum teampaste.pyz teampaste.exe | tee SHA256SUMS
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: SHA256SUMS
       - run: |
-          gh release create "$TAG" --title "Relais ${TAG#v}" --notes-file notes.md --verify-tag --latest="$LATEST" \
-            relais.pyz relais.exe SHA256SUMS
+          gh release create "$TAG" --title "TeamPaste ${TAG#v}" --notes-file notes.md --verify-tag --latest="$LATEST" \
+            teampaste.pyz teampaste.exe SHA256SUMS
 
   image:
     needs: [notes, release]

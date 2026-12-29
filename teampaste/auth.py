@@ -1,8 +1,8 @@
 """Who is signed in: the shared password and the sessions, whichever way they were opened.
 
-The browser holds a random token in its relais_session cookie; data/sessions.json holds only the SHA-256
+The browser holds a random token in its teampaste_session cookie; data/sessions.json holds only the SHA-256
 digest of each token, so a copy of the file opens nothing. The end of a session is fixed when it starts:
-an account disabled at the provider is out within RELAIS_SESSION.
+an account disabled at the provider is out within TEAMPASTE_SESSION.
 """
 
 import contextlib
@@ -58,7 +58,7 @@ class Sessions:
             self.save()                     # what was not kept leaves the disk too: old settings may come back
 
     def load(self):
-        """The sessions still valid, none when the file is damaged or from other settings. A RELAIS_SESSION
+        """The sessions still valid, none when the file is damaged or from other settings. A TEAMPASTE_SESSION
         made shorter since applies to them, a longer one does not."""
         now = time.time()
         try:

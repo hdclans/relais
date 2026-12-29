@@ -1,4 +1,4 @@
-"""Build relais.pyz, Relais in one file that any Python 3.9 or later runs: python3 deploy/bundle.py [target]
+"""Build teampaste.pyz, TeamPaste in one file that any Python 3.9 or later runs: python3 deploy/bundle.py [target]
 
 The same sources give the same bytes on any computer, so anyone can rebuild a release and compare its
 checksum. That is why nothing is compressed: the result would depend on the zlib of each Python.
@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDERS = {"relais": "*.py", "locales": "*.json", "web": "*"}
+FOLDERS = {"teampaste": "*.py", "locales": "*.json", "web": "*"}
 SHEBANG = b"#!/usr/bin/env python3\n"
 
 
@@ -37,6 +37,6 @@ def build(target):
 
 
 if __name__ == "__main__":
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "relais.pyz"
+    target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "teampaste.pyz"
     target.parent.mkdir(parents=True, exist_ok=True)
     print(build(target))

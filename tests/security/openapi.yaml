@@ -1,7 +1,7 @@
-# The HTTP API of Relais for the scanners of .github/workflows/security.yml, so that they attack every
-# parameter. The reference is the docstring of relais/handler.py: a new route goes in both.
+# The HTTP API of TeamPaste for the scanners of .github/workflows/security.yml, so that they attack every
+# parameter. The reference is the docstring of teampaste/handler.py: a new route goes in both.
 openapi: 3.0.3
-info: {title: Relais, version: "1"}
+info: {title: TeamPaste, version: "1"}
 servers: [{url: "https://127.0.0.1:8789"}]
 security: [{token: []}]
 components:
