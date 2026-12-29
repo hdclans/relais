@@ -84,7 +84,7 @@ jobs:
           subject-checksums: SHA256SUMS
       - run: |
           gh release create "$TAG" --title "TeamPaste ${TAG#v}" --notes-file notes.md --verify-tag --latest="$LATEST" \
-            teampaste.pyz teampaste.exe SHA256SUMS PYTHON-LICENSE.txt
+            teampaste.pyz teampaste.exe SHA256SUMS teampaste.exe.LICENSES.txt
 
   image:
     needs: [notes, release]
