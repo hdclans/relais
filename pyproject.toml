@@ -19,7 +19,8 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101", "S108", "S310", "S603", "E402"]
+"tests/*" = ["S101", "S105", "S108", "S310", "S603", "E402"]
+"deploy/start.py" = ["UP036"]  # an older Python must be able to say it is too old
 
 [tool.coverage.run]
 source = ["relais"]

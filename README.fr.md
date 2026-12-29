@@ -37,7 +37,7 @@
 | | Relais | LocalSend |
 |---|---|---|
 | Fait pour | Un espace que toute l'équipe consulte | Un envoi d'un appareil à un autre |
-| Sur chaque appareil | Un navigateur | L'application LocalSend |
+| Sur chaque appareil | Un navigateur | L'application LocalSend, ou sa page web pour un usage ponctuel |
 | Serveur | Un, sous Linux ou Docker | Aucun |
 | Pare-feu | Un port, sur le serveur | Port 53317 ouvert en entrée sur les appareils |
 | Contenu | Reste disponible pour tous, 7 jours par défaut | Va à l'appareil qui le reçoit |
@@ -46,6 +46,8 @@
 LocalSend convient aux appareils personnels, à un envoi vers une personne ou à un lieu sans serveur. Relais convient aux PC d'entreprise où rien ne peut être installé, ou à un texte dont tout le monde a besoin.
 
 ## Installation
+
+La prochaine version sera aussi proposée en un seul fichier à télécharger et à lancer (`relais.pyz`, `relais.exe` pour Windows) et en image Docker prête à l'emploi.
 
 Prérequis : serveur Linux avec Python 3.9 ou plus récent et systemd, ou Docker. Le `python3` de toute distribution maintenue convient, celui de RHEL 9 et de ses dérivés compris.
 

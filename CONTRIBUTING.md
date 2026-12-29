@@ -4,6 +4,7 @@
 
 ```
 relais/          server package (Python standard library only)
+  assets.py      the web files and texts, from the install folder or the single file
   config.py      RELAIS_* settings
   i18n.py        the texts, in the language set or the browser's
   storage.py     commands, files, quota, 10-minute bin, expiry
@@ -21,7 +22,7 @@ locales/         texts in French and English, for the server and the interface
 web/             pages (app, browser check, sign-in), styles, animated background and the built interface
 ui/              React sources of the interface
 tests/           one test module per area, shared setup in helpers.py, a fake sign-in provider in fake_idp.py
-deploy/          systemd unit
+deploy/          systemd unit, build of the single files (bundle.py for relais.pyz, PyInstaller for relais.exe)
 docs/specs/      contracts of the larger features
 ```
 
@@ -33,7 +34,9 @@ Design notes and conventions: [AGENTS.md](AGENTS.md). The sign-in modes follow [
 RELAIS_PORT=8080 python3 -m relais
 ```
 
-Data goes to `./data`. Use `RELAIS_DIR` to point elsewhere.
+Data goes to `./data`. Use `RELAIS_DIR` to point elsewhere. The web files are read at start: restart after a change in `web/` or `locales/`.
+
+`python3 deploy/bundle.py` builds `dist/relais.pyz`; `python3 tests/check_single_file.py dist/relais.pyz` starts it alone in an empty folder and uses it.
 
 With a password, then with the fake provider of the tests, which signs its user in without a question:
 
@@ -97,14 +100,14 @@ A version is a promise to the people who installed Relais, not a record of the w
 
 Looks, texts, tests and documentation never justify a version alone. While something on `main` differs from the released version, the READMEs say so where it matters, since their commands install the released one.
 
-1. In the pull request, set the new version everywhere (a test checks it) and rename the `## Unreleased` section of `CHANGELOG.md` to `## X.Y.Z`. Remove from the READMEs what only concerned the version before.
+1. In the pull request, set the new version everywhere (a test checks it) and rename the `## Unreleased` section of `CHANGELOG.md` to `## X.Y.Z`. Remove from the READMEs what only concerned the version before, and turn what they announce for the next one into commands.
 2. Once it is merged, tag `main` and push the tag:
 
    ```bash
    git tag -a vX.Y.Z -m "Relais X.Y.Z" && git push origin vX.Y.Z
    ```
 
-3. The `Release` workflow publishes the GitHub Release with that CHANGELOG section as notes. It refuses a tag without one. For a tag that has no Release yet, run the workflow by hand with the tag name.
+3. The `Release` workflow publishes the GitHub Release with that CHANGELOG section as notes, `relais.pyz`, `relais.exe`, their checksums and signed proofs of origin, then the image on ghcr.io. The first time, check in the settings of the package that the image is public. It refuses a tag without one. For a tag that has no Release yet, run the workflow by hand with the tag name.
 
 ## Pull requests
 

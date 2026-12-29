@@ -1,0 +1,48 @@
+name: Packages
+
+# Relais in one file: relais.pyz for any system with Python, relais.exe for Windows without it.
+# Called by the CI, which only checks them, and by the release, which publishes them.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: What to build, the commit of the caller by default
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  pyz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - run: python3 deploy/bundle.py
+      - run: python3 tests/check_single_file.py dist/relais.pyz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relais.pyz
+          path: dist/relais.pyz
+          if-no-files-found: error
+
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m unittest discover -s tests
+      - run: pip install --no-cache-dir -r deploy/requirements-exe.txt
+      - run: pyinstaller --onefile --name relais --paths . --add-data "web;web" --add-data "locales;locales" deploy/start.py
+      - run: python tests/check_single_file.py dist/relais.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relais.exe
+          path: dist/relais.exe
+          if-no-files-found: error
