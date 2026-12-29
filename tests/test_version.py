@@ -14,7 +14,7 @@ class VersionTest(unittest.TestCase):
         read = lambda name: (ROOT / name).read_text(encoding="utf-8")  # noqa: E731
         found = {
             "pyproject.toml": re.search(r'^version = "([^"]+)"', read("pyproject.toml"), re.M).group(1),
-            "CHANGELOG.md": re.search(r"^## (\S+)", read("CHANGELOG.md"), re.M).group(1),
+            "CHANGELOG.md": re.search(r"^## (\d\S*)", read("CHANGELOG.md"), re.M).group(1),
             "ui/package.json": json.loads(read("ui/package.json"))["version"],
         }
         for readme in ("README.md", "README.fr.md"):
