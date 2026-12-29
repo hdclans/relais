@@ -11,12 +11,31 @@
   <p><strong>English</strong>, <a href="README.fr.md">français</a></p>
 </div>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshot.en.png">
+    <source media="(max-width: 767px)" srcset="docs/demo-mobile.en.webp">
+    <img src="docs/demo.en.webp" alt="Two PCs: a command, then a picture, sent on one and copied or opened on the other" width="860">
+  </picture>
+</p>
+
 ## Why TeamPaste
 
 - Replaces the e-mail, chat message or USB stick used to move a text or a picture from one PC to the next
-- One space for the whole team, live on every open page, without an account
-- One server to install, in pure Python, that works without Internet and sends nothing outside
-- A shared password or the company accounts, if you want to choose who gets in
+- One space common to everyone, live on every open page, no account needed
+- One server to install and update, in pure Python, without any dependency or telemetry
+- Sign-in on request: a shared password or the company accounts
+- Works even without Internet
+- Files and screenshots dropped, picked or pasted with Ctrl+V over the files column
+- Deletions can be undone for 10 minutes
+
+## In everyday work
+
+- **A command found on one PC, needed on another.** Paste it, press Enter, copy it on the other side. No retyping, no typo.
+- **A screenshot for a colleague.** Ctrl+V on the page: it appears on every screen, with a preview.
+- **A freshly installed PC, with no account or mailbox yet.** Open the page, fetch the script or the driver.
+- **The information everyone asks for.** It stays on the page for a week, then clears itself.
+- **Something deleted too fast.** It waits 10 minutes in the trash.
 
 <p align="center">
   <img src="docs/screenshot.en.png" alt="TeamPaste interface" height="380">
@@ -51,13 +70,39 @@ TeamPaste is then at `http://<server-ip>:789` for every workstation on the netwo
 
 The next version will also come as a single file, with a Windows program, and as a ready container image.
 
+## Sign-in
+
+No account is needed by default. To choose who gets in, set `TEAMPASTE_AUTH`:
+
+| `TEAMPASTE_AUTH` | Who gets in |
+|---|---|
+| `none` (default) | any browser on an allowed network |
+| `password` | whoever knows the shared password |
+| `oidc` | company accounts: Microsoft Entra ID, Google, Keycloak or any OpenID Connect provider |
+
+`password` and `oidc` need HTTPS. Settings and setup, step by step: [sign-in guide](docs/sign-in.md).
+
+## TeamPaste or LocalSend?
+
+[LocalSend](https://github.com/localsend/localsend) is an excellent, more widely used tool for a different need.
+
+| | TeamPaste | LocalSend |
+|---|---|---|
+| Made for | A space the whole team reads | A transfer from one device to another |
+| On each device | A browser | The LocalSend app, or its web page for occasional use |
+| Server | One, on Linux or Docker | None |
+| Firewall | One port, on the server | Port 53317 open to incoming connections on the devices |
+| Content | Stays available to everyone, 7 days by default | Goes to the device that receives it |
+| Encryption | Once a [certificate](SECURITY.md#https) is set up | Built in |
+
+LocalSend suits personal devices, a transfer to one person or a place without a server. TeamPaste suits company PCs where nothing may be installed, or a text everyone needs.
+
 ## Documentation
 
 - [Installation and settings](docs/installation.md): firewall, updates, Docker, every setting
 - [Sign-in](docs/sign-in.md): shared password, Microsoft Entra ID, Google, Keycloak
 - [Command line](docs/command-line.md): send and fetch from PowerShell or curl
 - [Security](SECURITY.md): protections, HTTPS, personal data
-- [TeamPaste or LocalSend?](docs/localsend.md): which one for which need
 - [Changelog](CHANGELOG.md)
 
 ## Contributing
@@ -75,7 +120,17 @@ A bug or an idea: [open an issue](https://github.com/hdclans/teampaste/issues/ne
   <img src="https://img.shields.io/badge/esbuild-0.28-FFCF00?logo=esbuild&logoColor=black" alt="esbuild">
 </p>
 
-The authors of these projects and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). README layout inspired by [dither-ts](https://github.com/lilianpichard/dither-ts) by [Lilian Pichard](https://github.com/lilianpichard).
+## Credits
+
+TeamPaste builds on the following projects:
+
+- **Animated background**: [RINGS](https://www.vantajs.com/?effect=rings) effect from [Vanta.js](https://github.com/tengbao/vanta) by [Teng Bao](https://github.com/tengbao), with an adapted palette, on [three.js](https://github.com/mrdoob/three.js) by [Ricardo Cabello (mrdoob)](https://github.com/mrdoob) and contributors
+- **Glass panels**: [liquid-glass-react](https://github.com/rdev/liquid-glass-react) by [Max Rovensky](https://github.com/rdev)
+- **Interface**: [React](https://github.com/facebook/react) (Meta) and [esbuild](https://github.com/evanw/esbuild) by [Evan Wallace](https://github.com/evanw)
+- **Fonts**: [Inter](https://github.com/rsms/inter) by [Rasmus Andersson](https://github.com/rsms) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) by JetBrains
+- **README**: layout inspired by [dither-ts](https://github.com/lilianpichard/dither-ts) by [Lilian Pichard](https://github.com/lilianpichard)
+
+License details: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 
