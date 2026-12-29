@@ -1,21 +1,21 @@
 import { expect, test } from "@playwright/test";
-import { historyButton, open, reset, send, upload } from "./helpers.js";
+import { binButton, open, reset, send, upload } from "./helpers.js";
 
 test.beforeEach(async ({ page }) => {
   await open(page);
   await reset(page);
 });
 
-test("deleted items wait in History: restore, edit then restore, delete for good", async ({ page }) => {
+test("deleted items wait in the trash: restore, edit then restore, delete for good", async ({ page }) => {
   await send(page, "ping 10.0.0.1");
   await send(page, "hostname");
   await upload(page, "old.log", "x");
   await page.locator(".clip--latest button[title]").last().click();
   await page.locator(".file-list li button[title]").click();
-  await expect(historyButton(page).locator(".badge")).toHaveText("2");
+  await expect(binButton(page).locator(".badge")).toHaveText("2");
   await expect(page.locator(".notice")).toHaveCount(0);
 
-  await historyButton(page).click();
+  await binButton(page).click();
   await expect(page).toHaveURL(/#bin$/);
   await page.locator(".bin-file .primary").click();
   await expect(page.locator(".bin-file")).toHaveCount(0);
@@ -42,20 +42,20 @@ test("deleted items wait in History: restore, edit then restore, delete for good
   await expect(page.locator(".file-list .file-name", { hasText: "old.log" })).toBeVisible();
 
   await page.locator(".clip--latest button[title]").last().click();
-  await historyButton(page).click();
+  await binButton(page).click();
   await page.locator(".bin-entry button[title]").last().click();
   await expect(page.locator(".bin-entry")).toHaveCount(0);
   await page.goBack();
-  await expect(historyButton(page).locator(".badge")).toHaveCount(0);
+  await expect(binButton(page).locator(".badge")).toHaveCount(0);
 });
 
-test("Clear all moves everything to History, Restore all brings it back", async ({ page }) => {
+test("Clear all moves everything to the trash, Restore all brings it back", async ({ page }) => {
   await send(page, "ipconfig /all");
   await upload(page, "a.txt", "a");
   page.once("dialog", dialog => dialog.accept());
   await page.locator(".tool.danger").click();
   await expect(page.locator(".clip--latest")).toHaveCount(0);
-  await historyButton(page).click();
+  await binButton(page).click();
   await page.locator(".restore-all").click();
   await expect(page.locator(".bin-entry")).toHaveCount(0);
   await page.locator(".back").click();

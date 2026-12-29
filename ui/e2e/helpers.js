@@ -100,4 +100,4 @@ export async function upload(page, name, content) {
   await expect(page.locator(".file-list .file-name", { hasText: name })).toBeVisible();
 }
 
-export const historyButton = page => page.locator("button.tool-history");
+export const binButton = page => page.locator("button.tool-bin");

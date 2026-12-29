@@ -5,7 +5,7 @@
 ```
 relais/          server package (Python standard library only)
   config.py      RELAIS_* settings
-  i18n.py        texts of the chosen language
+  i18n.py        the texts, in the language set or the browser's
   storage.py     commands, files, quota, 10-minute bin, expiry
   shield.py      per-address limits and blocks
   check.py       one-time browser check and pass cookie

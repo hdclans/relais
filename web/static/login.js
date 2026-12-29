@@ -57,6 +57,8 @@
   });
   button.disabled = show.disabled = false;
 
+  document.getElementById("language").addEventListener("click", window.relaisSwitchLanguage);
+
   // The lights of the picture move where that is cheap (see login.svg).
   if (!window.relaisSoftwareRendering()) document.getElementById("scene").src = "/static/login.svg#live";
 

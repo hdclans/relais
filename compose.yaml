@@ -8,7 +8,7 @@ services:
     ports:
       - "789:789"
     environment:
-      RELAIS_LANG: ${RELAIS_LANG:-fr}
+      RELAIS_LANG: ${RELAIS_LANG:-auto}
       RELAIS_ALLOW: ${RELAIS_ALLOW:-private}
       # Names the server is reached by (IP addresses always work), for example relais,relais.lan
       RELAIS_HOSTS: ${RELAIS_HOSTS:-}

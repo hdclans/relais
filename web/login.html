@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{lang}}">
+<html lang="{{lang}}" data-other="{{other}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,13 +28,14 @@
       </form>
       <a id="provider" class="button" data-brand="{{brand}}" href="/auth/login">{{with}}</a>
       <p id="error" role="alert">{{error}}</p>
+      <button type="button" id="language" lang="{{other}}">{{language}}</button>
     </div>
     <div class="picture">
       <img id="scene" src="/static/login.svg" alt="">
       <i id="meteor"></i>
     </div>
   </main>
-  <script src="/static/gpu.js"></script>
+  <script src="/static/shared.js"></script>
   <script src="/static/login.js"></script>
 </body>
 </html>

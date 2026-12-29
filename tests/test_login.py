@@ -55,7 +55,8 @@ class CommonRules:
         self.request("POST", "/clip", b"private")
         for path in ROUTES:
             status, body, _ = self.signed_out("GET", path)
-            self.assertEqual((status, body.decode().strip()), (401, self.server.texts("login_required")), path)
+            self.assertEqual((status, body.decode().strip()), (401,
+                             self.server.languages.default("login_required")), path)
         for path in ("/clip", "/up?name=x.txt", "/del?file=x", "/clear", "/undo", "/purge?deleted=x", "/nope"):
             self.assertEqual(self.signed_out("POST", path, b"x")[0], 401, path)
         self.assertEqual([clip["t"] for clip in self.state()["clips"]], ["private"])
@@ -98,7 +99,7 @@ class CommonRules:
         with mock.patch.object(self.server.sessions, "find", side_effect=RuntimeError("boom")):
             for path in ("/", "/api", "/events"):
                 status, body, _ = self.request("GET", path)
-                self.assertEqual((status, body.decode().strip()), (500, self.server.texts("server_error")))
+                self.assertEqual((status, body.decode().strip()), (500, self.server.languages.default("server_error")))
 
     def test_scripts_keep_their_token(self):
         self.server.config = dataclasses.replace(self.config, token=TOKEN)
@@ -168,7 +169,7 @@ class CommonRules:
             return build()
 
         with mock.patch.object(self.store, "state_json", signed_out_meanwhile):
-            self.assertEqual(self.once().decode().strip(), self.server.texts("login_required"))
+            self.assertEqual(self.once().decode().strip(), self.server.languages.default("login_required"))
 
     def test_large_refused_upload_gets_its_reply(self):
         """The body is read first, or the page would see a lost connection and not the 401."""

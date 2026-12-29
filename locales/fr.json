@@ -1,5 +1,6 @@
 {
   "server": {
+    "language": "Français",
     "units": [
       "o",
       "Ko",
@@ -62,7 +63,7 @@
     "file": "{n} fichier",
     "files": "{n} fichiers",
     "and": "{a} et {b}",
-    "clearConfirm": "Tout vider ?\n\nCela déplace {what} dans « Historique » pour 10 minutes, sur tous les postes.",
+    "clearConfirm": "Tout vider ?\n\nCela déplace {what} dans la corbeille pour 10 minutes, sur tous les postes.",
     "actions": "Actions",
     "swap": "Inverser",
     "swapTitle": "Inverser les colonnes commandes et fichiers",
@@ -94,7 +95,7 @@
     "unfold": "Afficher tout",
     "fold": "Réduire",
     "copyFileFailed": "Copie impossible : télécharger le fichier.",
-    "binTitle": "Historique",
+    "binTitle": "Corbeille",
     "binWindow": "supprimés depuis moins de 10 min",
     "binSummary": "Supprimés depuis moins de 10 min : {what}",
     "restore": "Restaurer",

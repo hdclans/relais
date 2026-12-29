@@ -79,6 +79,14 @@ label { margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 }
 .button:hover { background: var(--accent-button-hover); }
 .button:active { background: var(--accent-button-press); }
+#language {
+  order: 3; justify-self: center; min-height: 32px; margin-top: 14px; padding: 0 12px;
+  border: 0; border-radius: 8px; background: none; color: #a49fae; font: 14px/1.4 Inter, system-ui, sans-serif;
+  cursor: pointer; transition: color .15s;
+}
+#language:hover { color: #ece8ee; }
+#language:empty { display: none; }
+
 /* The logo of the provider, whose rules ask for a plain light button: white for Microsoft and Google. */
 #provider { display: flex; justify-content: center; align-items: center; gap: 12px; }
 #provider::before { content: ""; flex: none; width: 21px; height: 21px; background: center / contain no-repeat; }

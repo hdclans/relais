@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { historyButton, open, reset, send } from "./helpers.js";
+import { binButton, open, reset, send } from "./helpers.js";
 
 const LONG = "Get-ChildItem -Recurse C:\\Logs |\n  Where-Object { $_.Length -gt 10MB } |\n  Sort-Object Length -Descending";
 
@@ -53,7 +53,7 @@ test("a deleted command folds away and the rows below rise, while the deletion i
   const tops = await track(page, [".clip:not(.clip--latest)", "ipconfig /all"], "top", async () => {
     await history.locator(".clip", { hasText: "sfc /scannow" }).locator("button[title]").last().click();
     // The server has it at once: the bin counts it while the row is still leaving.
-    await expect(historyButton(page).locator(".badge")).toHaveText("1");
+    await expect(binButton(page).locator(".badge")).toHaveText("1");
     await expect(ghost).toHaveCount(1);
     await expect(ghost).toHaveAttribute("aria-hidden", "true");
     expect(await ghost.evaluate(el => el.inert)).toBe(true);
@@ -133,7 +133,7 @@ test.describe("with Reduce Motion", () => {
     expect(await page.evaluate(() => [...document.querySelectorAll(".columns > section")].map(s => s.getAnimations().length)))
       .toEqual([0, 0]);
 
-    await historyButton(page).click();
+    await binButton(page).click();
     expect(await page.evaluate(() => document.documentElement.dataset.transition ?? null)).toBeNull();
     expect(await moving(page)).toBe(0);
     await page.locator(".back").click();

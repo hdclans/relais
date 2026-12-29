@@ -228,7 +228,7 @@ class Handler(Login):
             if target is None:  # whatever went wrong, nothing stays outside the quota
                 tmp.unlink(missing_ok=True)
                 store.release(length)
-        self.log(f"upload {target.name!r} {self.size(length)}")
+        self.log(f"upload {target.name!r} {self.server.languages.default.size(length)}")
         self.send(target.name)
 
     # Actions reply with a text, or with (status, message) when they are refused.
@@ -237,7 +237,7 @@ class Handler(Login):
         if not body.strip():
             return HTTPStatus.BAD_REQUEST, self.t("empty_clip")
         self.store.add_clip(body.decode("utf-8", "replace"))
-        self.log(f"clip {self.size(len(body))}")
+        self.log(f"clip {self.server.languages.default.size(len(body))}")
         return "ok"
 
     def delete(self, query, body):

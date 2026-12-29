@@ -1,5 +1,6 @@
+// What the app and the sign-in page share.
+
 // True on machines without hardware graphics (software WebGL renderer), where moving pictures cost too much.
-// Shared by the app (background.js) and the sign-in page (login.js).
 window.relaisSoftwareRendering = function () {
   try {
     const gl = document.createElement("canvas").getContext("webgl");
@@ -10,4 +11,11 @@ window.relaisSoftwareRendering = function () {
   } catch {
     return true;
   }
+};
+
+// Reload in the other language (<html data-other>, with RELAIS_LANG=auto), remembered for a year.
+window.relaisSwitchLanguage = function () {
+  const secure = location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `relais_lang=${document.documentElement.dataset.other}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  location.reload();
 };

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import * as api from "./lib/api.js";
 import { formatSize, formatTime, loadPref, savePref } from "./lib/browser.js";
-import { count, t } from "./lib/i18n.js";
+import { count, otherLanguage, otherLanguageName, t } from "./lib/i18n.js";
 import { hasSession, logoutTitle, signOut } from "./lib/session.js";
 import GlassPanel from "./components/GlassPanel.jsx";
 import Icon from "./components/Icon.jsx";
@@ -199,7 +199,7 @@ export default function App() {
   });
   const notices = usePresence(notice ? [notice] : [], byKey);
 
-  // The badge of the History button bounces once when its count changes (the class lasts one spring).
+  // The badge of the trash button bounces once when its count changes (the class lasts one spring).
   const [badge, setBadge] = useState({ count: null, pop: false });
   if (state.loads > 0 && bin.length !== badge.count) setBadge({ count: bin.length, pop: badge.count !== null });
   useEffect(() => {
@@ -221,16 +221,19 @@ export default function App() {
             <Icon name="effects" size={16} /> <span className="tool-label">{t("effects")}</span>
           </button>
           <button className="tool danger" onClick={clearAll} title={t("clearAllTitle")}>
-            <Icon name="trash" size={16} /> <span className="tool-label">{t("clearAll")}</span>
+            <Icon name="clear" size={16} /> <span className="tool-label">{t("clearAll")}</span>
           </button>
-          <button className="tool tool-history" onClick={openBin} title={bin.length ? t("binSummary", { what: binContent }) : t("binEmpty")}>
-            <Icon name="history" size={16} /> <span className="tool-label">{t("binTitle")}</span>
+          <button className="tool tool-bin" onClick={openBin} title={bin.length ? t("binSummary", { what: binContent }) : t("binEmpty")}>
+            <Icon name="trash" size={16} /> <span className="tool-label">{t("binTitle")}</span>
             {bin.length > 0 && <span key={bin.length} className={badge.pop ? "badge pop" : "badge"}>{bin.length}</span>}
           </button>
         </nav>}
         {page === "bin" && <span aria-hidden="true" />}
         <div className="header-end">
           {connection === "offline" && <span className="offline" title={t("offlineTitle")}>{t("offline")}</span>}
+          {otherLanguage && (
+            <button className="language" lang={otherLanguage} onClick={window.relaisSwitchLanguage}>{otherLanguageName}</button>
+          )}
           {hasSession && (
             <button className="logout" onClick={() => attempt(signOut, t("logoutFailed"))} title={logoutTitle} aria-label={logoutTitle}>
               <Icon name="logout" />

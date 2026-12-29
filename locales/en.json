@@ -1,5 +1,6 @@
 {
   "server": {
+    "language": "English",
     "units": [
       "B",
       "KB",
@@ -62,7 +63,7 @@
     "file": "{n} file",
     "files": "{n} files",
     "and": "{a} and {b}",
-    "clearConfirm": "Clear everything?\n\nThis moves {what} to \"History\" for 10 minutes, on every workstation.",
+    "clearConfirm": "Clear everything?\n\nThis moves {what} to the trash for 10 minutes, on every workstation.",
     "actions": "Actions",
     "swap": "Swap",
     "swapTitle": "Swap the commands and files columns",
@@ -94,7 +95,7 @@
     "unfold": "Show all",
     "fold": "Collapse",
     "copyFileFailed": "Copy failed: download the file instead.",
-    "binTitle": "History",
+    "binTitle": "Trash",
     "binWindow": "deleted in the last 10 min",
     "binSummary": "Deleted in the last 10 min: {what}",
     "restore": "Restore",
