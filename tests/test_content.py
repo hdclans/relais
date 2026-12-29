@@ -262,7 +262,7 @@ class ContentTest(ServerTestCase):
             with extra:
                 extra.sendall(b"GET /raw HTTP/1.1\r\n\r\n")
                 with contextlib.suppress(ConnectionError):  # how Windows reports the same end
-                self.assertEqual(extra.recv(100), b"")
+                    self.assertEqual(extra.recv(100), b"")
 
     def test_events_when_streams_are_full(self):
         saved = self.server.streams
