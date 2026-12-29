@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import helpers  # noqa: F401  (puts the project on sys.path)
+from helpers import PRIVATE
 
 from relais import auth
 from relais.auth import Sessions, fingerprint, password_matches
@@ -47,7 +47,7 @@ class SessionsTest(DataDirectory):
 
     def test_file_is_private_and_opens_nothing(self):
         token = self.sessions().create("ana@corp.fr")
-        self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), PRIVATE)
         self.assertNotIn(token, self.path.read_text())
         self.assertEqual([p.name for p in self.data.iterdir()], ["sessions.json"])  # no temporary file left
 

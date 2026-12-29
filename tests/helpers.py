@@ -4,6 +4,7 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import socket
@@ -18,6 +19,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+PRIVATE = 0o600 if os.name == "posix" else 0o666  # Windows has no such mode: the folder decides who reads
 sys.path.insert(0, str(ROOT))
 
 from relais.check import BrowserCheck  # noqa: E402

@@ -107,7 +107,7 @@ Looks, texts, tests and documentation never justify a version alone. While somet
    git tag -a vX.Y.Z -m "Relais X.Y.Z" && git push origin vX.Y.Z
    ```
 
-3. The `Release` workflow publishes the GitHub Release with that CHANGELOG section as notes, `relais.pyz`, `relais.exe`, their checksums and signed proofs of origin, then the image on ghcr.io. The first time, check in the settings of the package that the image is public. It refuses a tag without one. For a tag that has no Release yet, run the workflow by hand with the tag name.
+3. The `Release` workflow publishes the GitHub Release with that CHANGELOG section as notes, `relais.pyz`, `relais.exe`, their checksums and signed proofs of origin, then the image on ghcr.io. The first time, check in the settings of the package that the image is public. It refuses a tag without one. For a tag that has no Release yet, run the workflow by hand, choosing the tag in "Use workflow from".
 
 ## Pull requests
 

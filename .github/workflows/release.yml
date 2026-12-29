@@ -3,21 +3,17 @@ name: Release
 # A pushed tag vX.Y.Z gets its GitHub Release, with the matching CHANGELOG.md section as notes, relais.pyz,
 # relais.exe and their checksums, then its container image on ghcr.io. Each comes with a signed proof that
 # this repository built it: gh attestation verify relais.exe --repo hdclans/relais
-# Run it by hand to publish the Release of a tag that has none yet.
+# Run it by hand, on the tag ("Use workflow from"), to publish the Release of a tag that has none yet.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing tag to publish, for example v1.0.0
-        required: true
 
 permissions:
   contents: read
 
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
+  TAG: ${{ github.ref_name }}
 
 jobs:
   notes:
@@ -30,13 +26,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
       - name: Already published, highest version
         id: check
         run: |
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::$TAG is not a version: vX.Y.Z"
+            echo "::error::$TAG is not the tag of a version: vX.Y.Z"
             exit 1
           fi
           new=true
@@ -67,8 +62,6 @@ jobs:
     needs: notes
     if: needs.notes.outputs.new == 'true'
     uses: ./.github/workflows/package.yml
-    with:
-      ref: ${{ inputs.tag || github.ref }}
 
   release:
     needs: [notes, package]
@@ -106,8 +99,6 @@ jobs:
       LATEST: ${{ needs.notes.outputs.latest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.tag || github.ref }}
       - name: Tags, X.Y.Z then X.Y and latest for the highest version
         id: tags
         run: |
