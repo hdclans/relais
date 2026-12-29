@@ -31,7 +31,8 @@ jobs:
           queries: security-extended
           # The bundle and the vendored libraries are built from, or checked in, elsewhere.
           config: |
-            paths-ignore: [web/static/app.js, web/static/vendor]
+            # test_tls.py speaks an old protocol on purpose, to see it refused.
+            paths-ignore: [web/static/app.js, web/static/vendor, tests/test_tls.py]
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}

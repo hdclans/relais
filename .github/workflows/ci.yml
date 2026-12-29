@@ -111,12 +111,9 @@ jobs:
                 RELAIS_TLS_KEY: /run/secrets/relais_key
               secrets: [relais_password, relais_crt, relais_key]
           secrets:
-            relais_password:
-              file: $RUNNER_TEMP/password
-            relais_crt:
-              file: $RUNNER_TEMP/relais.crt
-            relais_key:
-              file: $RUNNER_TEMP/relais.key
+            relais_password: {file: $RUNNER_TEMP/password}
+            relais_crt: {file: $RUNNER_TEMP/relais.crt}
+            relais_key: {file: $RUNNER_TEMP/relais.key}
           EOF
           docker compose up -d --wait --wait-timeout 60
           export CURL_CA_BUNDLE=tests/tls/cert.pem SSL_CERT_FILE=tests/tls/cert.pem

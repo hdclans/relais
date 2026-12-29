@@ -21,6 +21,10 @@ French, English, or both. An install whose settings name a language keeps it: `R
 - Plainer interface: section titles in sentence case, no gradient on the switch, no button drifting towards the pointer.
 - File rows say when a file was received or deleted, in full on phones too. The trash says what it holds.
 
+**Security**
+
+- Static files are looked up in a list made at start: an address never becomes a path on the disk.
+
 ## 1.1.0
 
 Sign-in on request. An install that sets none of the new variables behaves as before: no account, nothing to change when updating.
