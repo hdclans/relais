@@ -1,5 +1,5 @@
 # TeamPaste with Docker Compose: docker compose up -d
-# Settings go in a .env file next to this one (see the README), for example TEAMPASTE_LANG=en.
+# Settings go in a .env file next to this one (see docs/installation.md), for example TEAMPASTE_LANG=en.
 services:
   teampaste:
     build: .

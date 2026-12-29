@@ -10,7 +10,7 @@ Please do not open a public issue. Report it privately with ["Report a vulnerabi
 
 ## Threat model
 
-TeamPaste is built for a **trusted internal network**: a team shares commands and files between workstations. It is open by default; `TEAMPASTE_AUTH` can ask for a shared password or for company accounts (see the [README](README.md#sign-in)).
+TeamPaste is built for a **trusted internal network**: a team shares commands and files between workstations. It is open by default; `TEAMPASTE_AUTH` can ask for a shared password or for company accounts (see the [sign-in guide](docs/sign-in.md)).
 
 **Assets:** the shared commands and files, the availability of the service, and the server it runs on.
 
