@@ -6,6 +6,7 @@ French, English, or both. An install whose settings name a language keeps it: `R
 
 **Name**
 
+- A new logo, two sheets, one just dropped in front of the other (`docs/brand/`).
 - Relais becomes TeamPaste. An install of 1.1.0 needs no change: its `RELAIS_` settings, its service file and its data are taken as they are. Two settings that contradict each other under both names stop the start.
 - Each browser passes the one-second check again, and people sign in again once.
 

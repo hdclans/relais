@@ -9,10 +9,6 @@
     <img src="https://img.shields.io/badge/license-MIT-3b3f46" alt="MIT license">
   </p>
   <p><strong>English</strong>, <a href="README.fr.md">français</a></p>
-  <picture>
-    <source media="(max-width: 767px)" srcset="docs/demo-mobile.en.avif">
-    <img src="docs/demo.en.avif" alt="Demo: a command is typed, sent and copied, a file is dropped, the columns are swapped, then a deleted command is restored from the History page" width="860">
-  </picture>
 </div>
 
 ## Why TeamPaste
