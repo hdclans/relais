@@ -49,13 +49,33 @@ export async function copyElementText(el) {
 // text and images there, and images only in a secure context (https).
 const TEXT_FILES = /\.(txt|log|csv|tsv|json|xml|ya?ml|ini|cfg|conf|toml|reg|inf|ps1|psm1|psd1|bat|cmd|vbs|sh|py|sql|md|html?|css|js)$/i;
 const IMAGE_FILES = /\.(png|jpe?g|gif|webp|bmp)$/i;
-const MAX_COPY = 1024 * 1024;
+const MAX_TEXT = 1024 * 1024;
+const MAX_IMAGE = 20 * 1024 * 1024;  // a full-screen capture takes a few MB
+const canCopyImages = Boolean(window.isSecureContext && window.ClipboardItem && navigator.clipboard?.write);
+
+export const hasPreview = (name, size) => IMAGE_FILES.test(name) && size <= MAX_IMAGE;
 
 export function copyKind(name, size) {
-  if (size > MAX_COPY) return null;
-  if (TEXT_FILES.test(name)) return "text";
-  if (IMAGE_FILES.test(name) && window.isSecureContext && window.ClipboardItem && navigator.clipboard?.write) return "image";
-  return null;
+  if (TEXT_FILES.test(name) && size <= MAX_TEXT) return "text";
+  return canCopyImages && hasPreview(name, size) ? "image" : null;
+}
+
+// What Ctrl+V shares as files, or null when the paste is only text. Office programs put a picture next to
+// the text they copy: the text wins, unless the paste is aimed at the files (`preferFiles`).
+export function pastedFiles(e, preferFiles) {
+  const data = e.clipboardData;
+  if (!data?.files.length) return null;
+  const inField = Boolean(e.target.closest?.("textarea, input"));
+  if (data.types.includes("text/plain") && (inField || !preferFiles)) return null;
+  return [...data.files].map(named);
+}
+
+// Browsers call every pasted capture "image.png": the date and time tell them apart in the list.
+function named(file) {
+  if (file.name !== "image.png") return file;
+  const now = new Date();
+  const local = new Date(now - now.getTimezoneOffset() * 60_000).toISOString();
+  return new File([file], `image ${local.slice(0, 19).replace("T", " ").replaceAll(":", "-")}.png`, { type: file.type });
 }
 
 // Windows scripts are often UTF-16 (PowerShell 5 Out-File) or ANSI rather than UTF-8.

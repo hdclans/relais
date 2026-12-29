@@ -117,6 +117,17 @@ class ContentTest(ServerTestCase):
             server_module.MAINTENANCE_EVERY = every
             del self.server.maintain
 
+    def test_only_pictures_keep_their_type(self):
+        """The page previews pictures; whatever could run stays plain bytes, and all are attachments."""
+        for name, expected in (("capture.PNG", "image/png"), ("photo.jpeg", "image/jpeg"), ("logo.svg", None),
+                               ("page.html", None), ("photo.png.html", None), ("sans-extension", None)):
+            with self.subTest(name):
+                self.request("POST", "/up?name=" + name, b"<script>1</script>")
+                headers = self.request("GET", "/f/" + name)[2]
+                self.assertEqual(headers["Content-Type"], expected or "application/octet-stream")
+                self.assertTrue(headers["Content-Disposition"].startswith("attachment"))
+                self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+
     def test_upload_limits(self):
         self.assertEqual(self.upload("big.bin", b"x" * (MB + 1))[0], 413)
         self.assertEqual(self.upload("a.bin", b"x" * MB)[0], 200)

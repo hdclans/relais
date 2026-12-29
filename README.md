@@ -1,8 +1,8 @@
 <div align="center">
   <img src="web/static/logo.svg" width="88" alt="Relais">
   <h1>Relais</h1>
-  <p><strong>Instant command and file sharing on the internal network.</strong></p>
-  <p>Python standard library only, zero dependencies, no account needed, no telemetry: nothing is loaded from the Internet.</p>
+  <p><strong>The shared clipboard of a team, on its own network.</strong></p>
+  <p>Paste a text, a command, a screenshot or a file on one PC, copy it on another. A browser is enough: nothing to install on the workstations.</p>
   <p>
     <img src="https://img.shields.io/badge/version-1.1.0-bb3b77" alt="version 1.1.0">
     <img src="https://img.shields.io/badge/python-3.9%2B-3b3f46" alt="Python 3.9+">
@@ -17,19 +17,33 @@
 
 ## Why Relais
 
-- Text and files shared instantly
-- Live communication between workstations
-- Common to everyone, no account needed
+- Replaces the e-mail, chat message or USB stick used to move a text or a picture from one PC to the next
+- One space common to everyone, live on every open page, no account needed
+- One server to install and update, in pure Python, without any dependency or telemetry
 - Sign-in on request: a shared password or the company accounts
 - Works even without Internet
-- Files dropped by drag and drop or Ctrl+V
+- Files and screenshots dropped, picked or pasted with Ctrl+V over the files column
 - Deletions can be undone for 10 minutes
-- Installed in a few commands
 
 <p align="center">
   <img src="docs/screenshot.en.png" alt="Relais interface" height="380">
   <img src="docs/screenshot-mobile.en.png" alt="Relais on mobile" height="380">
 </p>
+
+## Relais or LocalSend?
+
+[LocalSend](https://github.com/localsend/localsend) is an excellent, more widely used tool for a different need.
+
+| | Relais | LocalSend |
+|---|---|---|
+| Made for | A space the whole team reads | A transfer from one device to another |
+| On each device | A browser | The LocalSend app |
+| Server | One, on Linux or Docker | None |
+| Firewall | One port, on the server | Port 53317 open to incoming connections on the devices |
+| Content | Stays available to everyone, 7 days by default | Goes to the device that receives it |
+| Encryption | Once a [certificate](SECURITY.md#https) is set up | Built in |
+
+LocalSend suits personal devices, a transfer to one person or a place without a server. Relais suits company PCs where nothing may be installed, or a text everyone needs.
 
 ## Installation
 

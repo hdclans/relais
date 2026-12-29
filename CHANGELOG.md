@@ -9,6 +9,12 @@ French, English, or both. An install whose settings name a language keeps it: `R
 - `RELAIS_LANG=auto`, the new default: each page follows the language of its browser, French when it asks for neither French nor English, with a switch in the top right corner and on the sign-in page. The choice is remembered in the browser.
 - `RELAIS_LANG=fr` or `en` keeps one language for everyone, without the switch.
 
+**Pictures**
+
+- Ctrl+V shares a screenshot from anywhere on the page, the text field included, under a name with its date and time.
+- Shared pictures (PNG, JPEG, GIF, WebP and BMP, up to 20 MB) show in the files list and open at full size. The browser's own menu copies them, over plain HTTP too.
+- Over HTTPS, the Copy button of pictures goes up to 20 MB instead of 1 MB, enough for a full-screen capture.
+
 **Interface**
 
 - The page of deleted items is now the trash ("Corbeille"): "Historique" ("History") only names the previous commands.
