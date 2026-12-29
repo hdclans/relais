@@ -32,8 +32,11 @@ jobs:
       - run: pip install --no-cache-dir -r deploy/requirements-exe.txt
       - run: pyinstaller --onefile --name teampaste --icon deploy/teampaste.ico --paths . --add-data "web;web" --add-data "locales;locales" deploy/start.py
       - run: python tests/check_single_file.py dist/teampaste.exe
+      - run: cp (python -c "import sys; print(sys.base_prefix + '/LICENSE.txt')") dist/PYTHON-LICENSE.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: teampaste.exe
-          path: dist/teampaste.exe
+          path: |
+            dist/teampaste.exe
+            dist/PYTHON-LICENSE.txt
           if-no-files-found: error

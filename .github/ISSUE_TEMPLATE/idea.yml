@@ -1,0 +1,14 @@
+name: Idea
+description: Something TeamPaste could do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: The situation
+      description: What you are trying to do at work or at home, and what gets in the way today. French and English are both welcome.
+    validations: {required: true}
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help

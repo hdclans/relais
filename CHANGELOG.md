@@ -38,6 +38,11 @@ French, English, or both. An install whose settings name a language keeps it: `R
 
 - Static files are looked up in a list made at start: an address never becomes a path on the disk.
 
+**Licences and personal data**
+
+- The full licence texts of three.js, Vanta.js and React come with every form of TeamPaste, the container image included.
+- `SECURITY.md` lists the personal data kept, where and for how long.
+
 ## 1.1.0
 
 Sign-in on request. An install that sets none of the new variables behaves as before: no account, nothing to change when updating.

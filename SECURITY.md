@@ -6,7 +6,7 @@ Only the latest release receives security fixes. Install and update by release t
 
 ## Reporting a vulnerability
 
-Please do not open a public issue. Report it privately to the repository owner on GitHub, with the version, the steps to reproduce and the impact you expect. Reports get an answer within a few working days, and a fixed release once confirmed.
+Please do not open a public issue. Report it privately with ["Report a vulnerability"](https://github.com/hdclans/teampaste/security/advisories/new), with the version, the steps to reproduce and the impact you expect. Reports get an answer within a few working days, and a fixed release once confirmed.
 
 ## Threat model
 
@@ -63,6 +63,19 @@ Limits apply per client address and sit far above human use. Beyond a rate limit
 | Browser check difficulty | About 1 second, up to about 4 seconds while many checks are requested |
 
 Loopback addresses are exempt.
+
+## Personal data
+
+TeamPaste sends nothing outside: no telemetry, no third-party request from the page. The provider of `oidc` is contacted for sign-in only. Whoever runs the server is responsible for what it holds, under the GDPR for example:
+
+| Data | Where | How long |
+|---|---|---|
+| What people share | data folder | `TEAMPASTE_TTL`, 7 days by default; 10 more minutes in the trash once deleted |
+| Address of the workstation, action and file name; the account in `oidc` mode; never the content | the log of the server | as the log of the system keeps it |
+| Account name of open sessions (`oidc`) | `sessions.json` | until the end of the session or sign-out |
+| Cookies of the browser check, the session and the language | each browser | 30 days, the length of the session, a year at most |
+
+The cookies are needed for the service asked for and follow nobody. Tell your team that shared content is visible to everyone and that actions are logged.
 
 ## Known limitations
 

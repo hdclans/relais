@@ -11,6 +11,13 @@
   <p><strong>Français</strong>, <a href="README.md">English</a></p>
 </div>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshot.png">
+    <img src="docs/demo.webp" alt="Deux PC côte à côte : une commande puis une image, envoyées à gauche, copiée ou ouverte à droite" width="860">
+  </picture>
+</p>
+
 ## Pourquoi TeamPaste
 
 - Remplace l'e-mail, le message WhatsApp ou la clé USB pour passer un texte ou une image d'un PC à l'autre
@@ -174,7 +181,7 @@ Accès limité au réseau local, protégé contre les robots de passage et les a
 
 ## Contribuer
 
-Développement, tests et conventions : [CONTRIBUTING.md](CONTRIBUTING.md).
+Développement, tests et conventions : [CONTRIBUTING.md](CONTRIBUTING.md). Un bug ou une idée : [ouvrir une issue](https://github.com/hdclans/teampaste/issues/new/choose). À lire aussi : [code de conduite](CODE_OF_CONDUCT.md), [accessibilité](ACCESSIBILITY.md), [sécurité et données personnelles](SECURITY.md).
 
 ## Crédits
 

@@ -11,6 +11,13 @@
   <p><strong>English</strong>, <a href="README.fr.md">français</a></p>
 </div>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshot.en.png">
+    <img src="docs/demo.en.webp" alt="Two PCs side by side: a command, then a picture, sent on the left and copied or opened on the right" width="860">
+  </picture>
+</p>
+
 ## Why TeamPaste
 
 - Replaces the e-mail, chat message or USB stick used to move a text or a picture from one PC to the next
@@ -175,7 +182,7 @@ Access limited to the local network, protected against passing bots and abuse, w
 
 ## Contributing
 
-Development, tests and conventions: [CONTRIBUTING.md](CONTRIBUTING.md).
+Development, tests and conventions: [CONTRIBUTING.md](CONTRIBUTING.md). A bug or an idea: [open an issue](https://github.com/hdclans/teampaste/issues/new/choose). Also: [code of conduct](CODE_OF_CONDUCT.md), [accessibility](ACCESSIBILITY.md), [security and personal data](SECURITY.md).
 
 ## Credits
 

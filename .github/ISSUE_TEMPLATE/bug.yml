@@ -1,0 +1,36 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "A security problem? Do not open an issue: see [SECURITY.md](https://github.com/hdclans/teampaste/blob/main/SECURITY.md#reporting-a-vulnerability). French and English are both welcome."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what you expected
+      description: With the steps to see it again. A screenshot helps.
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: First line of the log, for example "TeamPaste 1.1.0 listening on..."
+    validations: {required: true}
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed as
+      options: [Linux service, Docker, Single file (.pyz), Windows program (.exe), From the sources]
+    validations: {required: true}
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      placeholder: Firefox 150 on Windows 11, over http
+  - type: textarea
+    id: log
+    attributes:
+      label: Lines of the log
+      description: "Linux service: journalctl -u teampaste -n 50. Remove names and addresses you do not want public."
+      render: text
