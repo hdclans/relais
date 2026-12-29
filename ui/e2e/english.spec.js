@@ -16,6 +16,6 @@ test("RELAIS_LANG=en: the check and the whole interface are English", async ({ p
     [...document.querySelectorAll("[title], [placeholder], [aria-label]")]
       .map(e => [e.title, e.placeholder, e.getAttribute("aria-label")].join(" ")).join(" "));
   expect(text).toContain("History");
-  // Only ASCII, plus the separators the interface uses in both languages.
-  expect(text.match(/[^\t\n -~·…✕]/g)).toBeNull();
+  // Plain ASCII: no French left, and no typographic separator either.
+  expect(text.match(/[^\t\n -~]/g)).toBeNull();
 });

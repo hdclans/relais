@@ -1,5 +1,5 @@
 import { useState } from "react";
-import LiquidButton from "./LiquidButton.jsx";
+import PrimaryButton from "./PrimaryButton.jsx";
 import { loadPref, savePref } from "../lib/browser.js";
 import { t } from "../lib/i18n.js";
 
@@ -42,7 +42,7 @@ export default function Composer({ onSend }) {
           </span>
         </button>
         <span className="spacer" />
-        <LiquidButton onClick={send}>{t("send")}</LiquidButton>
+        <PrimaryButton onClick={send}>{t("send")}</PrimaryButton>
       </div>
     </>
   );

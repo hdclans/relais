@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Plainer interface: section titles in sentence case, a ring icon for Effects, no gradient on the switch, no button drifting towards the pointer.
+- File rows say when a file was received or deleted, in full on phones too. The History page says what it holds.
+
 ## 1.1.0
 
 Sign-in on request. An install that sets none of the new variables behaves as before: no account, nothing to change when updating.

@@ -17,24 +17,23 @@ test("deleted items wait in History: restore, edit then restore, delete for good
 
   await historyButton(page).click();
   await expect(page).toHaveURL(/#bin$/);
-  await page.locator(".bin-file .lbtn-face").click();
+  await page.locator(".bin-file .primary").click();
   await expect(page.locator(".bin-file")).toHaveCount(0);
 
   const entry = page.locator(".bin-entry", { hasText: "hostname" });
-  // The button wrapper: its face drifts a little towards the pointer (magnet effect).
-  const restore = entry.locator(".lbtn");
+  const restore = entry.locator(".primary");
   const before = await restore.boundingBox();
-  await entry.locator("button.icon").click();
+  await entry.getByTitle("Modifier").click();
   const after = await restore.boundingBox();
   // Restore keeps its place (sub-pixel rounding aside) when the text turns into a field.
   expect(Math.abs(after.x + after.width - before.x - before.width)).toBeLessThanOrEqual(0.5);
   // An emptied field cannot be restored.
   await page.locator(".bin-entry.editing textarea").fill("  ");
-  await expect(page.locator(".bin-entry.editing .lbtn-face")).toHaveAttribute("aria-disabled", "true");
+  await expect(page.locator(".bin-entry.editing .primary")).toBeDisabled();
   await page.keyboard.press("Control+Enter");
   await expect(page.locator(".bin-entry.editing")).toHaveCount(1);
   await page.locator(".bin-entry.editing textarea").fill("hostname /fqdn");
-  await expect(page.locator(".bin-entry.editing .lbtn-face")).not.toHaveAttribute("aria-disabled");
+  await expect(page.locator(".bin-entry.editing .primary")).toBeEnabled();
   await page.keyboard.press("Control+Enter");
   await expect(page.locator(".bin-entry")).toHaveCount(0);
 

@@ -188,7 +188,7 @@ export default function App() {
 
   const [latest, ...history] = state.clips;
   const bin = state.bin ?? [];
-  const binSummary = describe(bin.filter(e => e.k === "clip").length, bin.filter(e => e.k === "file").length);
+  const binContent = describe(bin.filter(e => e.k === "clip").length, bin.filter(e => e.k === "file").length);
   const animate = state.loads > 1;
   const historyIds = history.map(byId);
   const latestRows = usePresence(latest ? [latest] : [], byId, {
@@ -223,7 +223,7 @@ export default function App() {
           <button className="tool danger" onClick={clearAll} title={t("clearAllTitle")}>
             <Icon name="trash" size={16} /> <span className="tool-label">{t("clearAll")}</span>
           </button>
-          <button className="tool tool-history" onClick={openBin} title={`${t("binTitle")} · ${t("binWindow")} · ${binSummary || t("binEmpty")}`}>
+          <button className="tool tool-history" onClick={openBin} title={bin.length ? t("binSummary", { what: binContent }) : t("binEmpty")}>
             <Icon name="history" size={16} /> <span className="tool-label">{t("binTitle")}</span>
             {bin.length > 0 && <span key={bin.length} className={badge.pop ? "badge pop" : "badge"}>{bin.length}</span>}
           </button>
@@ -249,7 +249,7 @@ export default function App() {
             <Composer onSend={send} />
           </GlassPanel>
           <GlassPanel>
-            <h2 className="section">{t("latest")}{latest && <span className="timestamp"> · {formatTime(latest.at)}</span>}</h2>
+            <h2 className="section">{t("latest")}{latest && <> <span className="timestamp">{formatTime(latest.at)}</span></>}</h2>
             {latestRows.length > 0 && (
               <div className="rows rows--slot">
                 {latestRows.map(e => (

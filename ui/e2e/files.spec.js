@@ -13,7 +13,7 @@ test("a file uploads, downloads and is copied when it is text", async ({ page, c
   const download = page.waitForEvent("download");
   await row.locator("a").click();
   expect((await download).suggestedFilename()).toBe("notes.txt");
-  await row.locator(".lbtn-face").click();
+  await row.locator(".primary").click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("Réseau : 10.0.0.1\n\tCâble à changer");
 });
 

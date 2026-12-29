@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import GlassPanel from "./GlassPanel.jsx";
 import Icon from "./Icon.jsx";
-import LiquidButton from "./LiquidButton.jsx";
+import PrimaryButton from "./PrimaryButton.jsx";
 import Row from "./Row.jsx";
 import { usePresence } from "./usePresence.js";
 import { heightMorph } from "../lib/motion.js";
@@ -22,19 +22,17 @@ export default function BinPage({ entries, animate, onBack, onRestore, onRestore
   const fileRows = usePresence(files, byId, { animate });
   return (
     <>
-      <GlassPanel>
-        <div className="bin-head">
-          <button className="back" onClick={onBack}>
-            <Icon name="back" size={20} /> {t("back")}
+      <div className="bin-head">
+        <button className="back" onClick={onBack}>
+          <Icon name="back" size={20} /> {t("back")}
+        </button>
+        <h2 className="bin-title">{t("binTitle")} <span className="timestamp">{t("binWindow")}</span></h2>
+        {entries.length > 0 && (
+          <button className="btn-ghost restore-all" onClick={onRestoreAll}>
+            <Icon name="history" size={16} /> {t("restoreAll")}
           </button>
-          <h2 className="bin-title">{t("binTitle")}<span className="timestamp"> · {t("binWindow")}</span></h2>
-          {entries.length > 0 && (
-            <button className="btn-ghost restore-all" onClick={onRestoreAll}>
-              <Icon name="history" size={16} /> {t("restoreAll")}
-            </button>
-          )}
-        </div>
-      </GlassPanel>
+        )}
+      </div>
       <div className="columns">
         <section className="col-commands">
           <GlassPanel>
@@ -122,8 +120,8 @@ function BinClip({ entry, ghost = false, onRestore, onPurge }) {
               </button>
             </>
           )}
-          <LiquidButton small disabled={blank} onClick={restore}>{t("restore")}</LiquidButton>
-          <button className={SMALL} title={t("purge")} onClick={() => onPurge(entry.id)}>✕</button>
+          <PrimaryButton small disabled={blank} onClick={restore}>{t("restore")}</PrimaryButton>
+          <button className={SMALL + " icon"} title={t("purge")} onClick={() => onPurge(entry.id)}><Icon name="close" size={14} /></button>
         </div>
       </div>
     </div>
@@ -137,12 +135,12 @@ function BinFile({ entry, ghost = false, onRestore, onPurge }) {
         <Icon name="file" size={16} />
         <span className="file-text">
           <span className="file-name">{entry.n}</span>
-          <small>{[formatSize(entry.s), t("deletedAt", { time: formatTime(entry.at) })].join(" · ")}</small>
+          <small>{formatSize(entry.s)}, {t("deletedAt", { time: formatTime(entry.at) })}</small>
         </span>
       </span>
       <div className="file-actions">
-        <LiquidButton small onClick={() => onRestore(entry.id)}>{t("restore")}</LiquidButton>
-        <button className={SMALL} title={t("purge")} onClick={() => onPurge(entry.id)}>✕</button>
+        <PrimaryButton small onClick={() => onRestore(entry.id)}>{t("restore")}</PrimaryButton>
+        <button className={SMALL + " icon"} title={t("purge")} onClick={() => onPurge(entry.id)}><Icon name="close" size={14} /></button>
       </div>
     </div>
   );
