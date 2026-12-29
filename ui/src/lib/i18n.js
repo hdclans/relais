@@ -1,11 +1,16 @@
-// Interface texts in the language chosen when the service is installed (RELAIS_LANG).
-// The server writes it into <html lang>, so the page itself never offers a language switch.
+// Interface texts in the language the server chose (RELAIS_LANG, or the browser's) and wrote into <html lang>.
+// <html data-other> names the one the page offers to switch to, if any (web/static/shared.js).
 // Texts live in locales/<lang>.json, next to the server's own.
 import fr from "../../../locales/fr.json";
 import en from "../../../locales/en.json";
 
-export const lang = document.documentElement.lang === "en" ? "en" : "fr";
-const texts = (lang === "en" ? en : fr).ui;
+const languages = { fr, en };
+const root = document.documentElement;
+
+export const lang = root.lang === "en" ? "en" : "fr";
+export const otherLanguage = root.dataset.other;
+export const otherLanguageName = languages[otherLanguage]?.server.language;
+const texts = languages[lang].ui;
 
 export function t(key, values = {}) {
   return texts[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);

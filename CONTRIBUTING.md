@@ -5,7 +5,7 @@
 ```
 relais/          server package (Python standard library only)
   config.py      RELAIS_* settings
-  i18n.py        texts of the chosen language
+  i18n.py        the texts, in the language set or the browser's
   storage.py     commands, files, quota, 10-minute bin, expiry
   shield.py      per-address limits and blocks
   check.py       one-time browser check and pass cookie
@@ -86,6 +86,16 @@ cd ui && npm ci && npm run build
 The CI fails when the committed bundle does not match the sources.
 
 ## Releasing
+
+A version is a promise to the people who installed Relais, not a record of the work. Finished work waits on `main`, under `## Unreleased` in the changelog, and the version number changes only in the pull request that releases.
+
+| Number | When |
+|---|---|
+| Patch, 1.1.**1** | The released version has a flaw someone can meet: a security problem at once, a bug as soon as it is fixed |
+| Minor, 1.**2**.0 | A set of features worth an update, used for real on at least one site for two weeks |
+| Major, **2**.0.0 | An update that needs action from the administrator: a setting, the data or the API changes |
+
+Looks, texts, tests and documentation never justify a version alone. While something on `main` differs from the released version, the READMEs say so where it matters, since their commands install the released one.
 
 1. In the pull request, set the new version everywhere (a test checks it) and open its `## X.Y.Z` section at the top of `CHANGELOG.md`.
 2. Once it is merged, tag `main` and push the tag:

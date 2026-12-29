@@ -7,8 +7,8 @@ Wants=network-online.target
 ExecStart=/usr/bin/python3 -m relais
 WorkingDirectory=/opt/relais
 Environment=RELAIS_DIR=/var/lib/relais
-# Interface language: fr or en.
-Environment=RELAIS_LANG=fr
+# Interface language: auto (the browser's, with a switch in the page), fr or en.
+Environment=RELAIS_LANG=auto
 # Unprivileged throwaway user; shared data lives in /var/lib/relais, readable by the service only.
 DynamicUser=yes
 StateDirectory=relais

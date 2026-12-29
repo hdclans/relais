@@ -13,7 +13,7 @@ test("a command shows up at once in another tab and is copied whole", async ({ p
   const script = "Get-Service |\n  Where-Object Status -eq Running |\n\tSort-Object Name";
   await send(page, script);
   await expect(other.locator(".clip--latest pre")).toHaveText(script);
-  await page.locator(".clip--latest .lbtn-face").click();
+  await page.locator(".clip--latest .primary").click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(script);
 });
 

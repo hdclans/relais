@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import LiquidButton from "./LiquidButton.jsx";
+import PrimaryButton from "./PrimaryButton.jsx";
+import Icon from "./Icon.jsx";
 import { FoldButton, FoldText, useActionsWidth, useFold } from "./Fold.jsx";
 import { copyElementText, formatTime } from "../lib/browser.js";
 import { t } from "../lib/i18n.js";
@@ -29,8 +30,8 @@ export default function Clip({ clip, latest = false, ghost = false, onDelete, on
         <div className="clip-actions" ref={actions}>
           {!latest && <small className="clip-time">{formatTime(clip.at)}</small>}
           <FoldButton fold={fold} className={small} size={latest ? 18 : 16} />
-          <LiquidButton onClick={copy} small={!latest} pulse={pulse}>{t("copy")}</LiquidButton>
-          <button className={small} title={t("delete")} onClick={() => onDelete(clip.id)}>✕</button>
+          <PrimaryButton onClick={copy} small={!latest} pulse={pulse}>{t("copy")}</PrimaryButton>
+          <button className={small + " icon"} title={t("delete")} onClick={() => onDelete(clip.id)}><Icon name="close" size={latest ? 16 : 14} /></button>
         </div>
       </div>
     </div>

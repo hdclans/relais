@@ -27,7 +27,7 @@ OIDC_VARIABLES = (
 class ConfigTest(unittest.TestCase):
     def test_defaults(self):
         config = Config.from_env({})
-        self.assertEqual((config.host, config.port, config.lang), ("0.0.0.0", 789, "fr"))
+        self.assertEqual((config.host, config.port, config.lang), ("0.0.0.0", 789, "auto"))
         self.assertEqual(config.data, ROOT / "data")
         self.assertEqual((config.max_upload, config.max_storage, config.ttl), (200 * MB, 2048 * MB, 168 * 3600))
         self.assertIn(ipaddress.ip_network("192.168.0.0/16"), config.allowed_networks)
@@ -60,7 +60,7 @@ class ConfigTest(unittest.TestCase):
             ({"RELAIS_MAX_UPLOAD": "-1"}, "RELAIS_MAX_UPLOAD must not be negative"),
             ({"RELAIS_TTL": "soon"}, "RELAIS_TTL must be a number"),
             ({"RELAIS_ALLOW": "10.0.0.300/8"}, "RELAIS_ALLOW"),
-            ({"RELAIS_LANG": "de"}, "RELAIS_LANG must be one of: fr, en"),
+            ({"RELAIS_LANG": "de"}, "RELAIS_LANG must be one of: auto, fr, en"),
             ({"RELAIS_TOKEN": "short"}, "RELAIS_TOKEN must be at least 16"),
             ({"RELAIS_TOKEN": "0123456789 abcdef"}, "RELAIS_TOKEN"),
         ):

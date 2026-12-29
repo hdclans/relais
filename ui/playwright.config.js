@@ -1,5 +1,5 @@
 // Browser tests: real servers on loopback, Chromium only. Two in the open mode (French and English), one
-// behind a password, two behind a fake OpenID Connect provider (the second accepts another account only).
+// behind a password, one behind a password in the language of the browser, two behind a fake OpenID Connect provider (the second accepts another account only).
 // Run with `npm run e2e` from ui/ (Python 3.9+ and `npx playwright install chromium` needed).
 import { defineConfig } from "@playwright/test";
 import { ACCOUNT, PASSWORD } from "./e2e/helpers.js";
@@ -38,8 +38,9 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: { browserName: "chromium", viewport: { width: 1280, height: 900 }, trace: "retain-on-failure" },
   projects: [
-    { name: "fr", testIgnore: /english|auth/, use: { baseURL: "http://localhost:8790" } },
+    { name: "fr", testIgnore: /english|auth|language/, use: { baseURL: "http://localhost:8790" } },
     { name: "en", testMatch: /english/, use: { baseURL: "http://localhost:8791" } },
+    { name: "auto", testMatch: /language/, use: { baseURL: "http://localhost:8796" } },
     { name: "password", testMatch: /auth/, grep: /password mode/, use: { baseURL: "http://localhost:8792" } },
     { name: "oidc", testMatch: /auth/, grep: /oidc mode/, use: { baseURL: "http://localhost:8793" } },
   ],
@@ -49,6 +50,7 @@ export default defineConfig({
     server("fr", 8792, "password", { RELAIS_AUTH: "password", RELAIS_PASSWORD: PASSWORD }),
     server("en", 8793, "oidc", oidc(8793, "@corp.fr")),
     server("fr", 8794, "oidc-refused", oidc(8794, "bob@corp.fr")),
+    server("auto", 8796, "auto", { RELAIS_AUTH: "password", RELAIS_PASSWORD: PASSWORD }),
     provider,
   ],
 });

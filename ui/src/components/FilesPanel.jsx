@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import Icon from "./Icon.jsx";
-import LiquidButton from "./LiquidButton.jsx";
+import PrimaryButton from "./PrimaryButton.jsx";
 import Row from "./Row.jsx";
 import { usePresence } from "./usePresence.js";
 import { fileUrl } from "../lib/api.js";
@@ -57,12 +57,12 @@ function FileRow({ file, onDelete, onCopyFailed }) {
         <Icon name="download" size={16} />
         <span className="file-text">
           <span className="file-name">{file.n}</span>
-          <small>{[formatSize(file.s), formatTime(file.at)].filter(Boolean).join(" · ")}</small>
+          <small>{formatSize(file.s)}, {t("receivedAt", { time: formatTime(file.at) })}</small>
         </span>
       </a>
       <div className="file-actions">
-        {kind && <LiquidButton onClick={copy} small pulse={pulse}>{t("copy")}</LiquidButton>}
-        <button className="btn-ghost btn-ghost--sm" title={t("delete")} onClick={() => onDelete(file.n)}>✕</button>
+        {kind && <PrimaryButton onClick={copy} small pulse={pulse}>{t("copy")}</PrimaryButton>}
+        <button className="btn-ghost btn-ghost--sm icon" title={t("delete")} onClick={() => onDelete(file.n)}><Icon name="close" size={14} /></button>
       </div>
     </div>
   );

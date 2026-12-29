@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+French, English, or both. An install whose settings name a language keeps it: `RELAIS_LANG=fr` in the service file of 1.1.0 still gives a French interface only.
+
+**Language**
+
+- `RELAIS_LANG=auto`, the new default: each page follows the language of its browser, French when it asks for neither French nor English, with a switch in the top right corner and on the sign-in page. The choice is remembered in the browser.
+- `RELAIS_LANG=fr` or `en` keeps one language for everyone, without the switch.
+
+**Interface**
+
+- The page of deleted items is now the trash ("Corbeille"): "Historique" ("History") only names the previous commands.
+- Plainer interface: section titles in sentence case, no gradient on the switch, no button drifting towards the pointer.
+- File rows say when a file was received or deleted, in full on phones too. The trash says what it holds.
+
 ## 1.1.0
 
 Sign-in on request. An install that sets none of the new variables behaves as before: no account, nothing to change when updating.

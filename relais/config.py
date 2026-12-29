@@ -10,7 +10,7 @@
                        "private" for LAN/VPN ranges or "any" (default: private)
     RELAIS_HOSTS       extra host names the UI is reached by, comma-separated
                        (IP addresses, localhost and this machine's name always work)
-    RELAIS_LANG        interface language, "fr" or "en" (default: fr)
+    RELAIS_LANG        interface language, "fr", "en", or "auto": the browser's, with a switch (default: auto)
     RELAIS_TLS_CERT    PEM certificate (chain): serve HTTPS instead of HTTP (default: unset)
     RELAIS_TLS_KEY     PEM private key, when it is not in RELAIS_TLS_CERT
     RELAIS_TOKEN       optional shared token for scripts and command-line tools, at least
@@ -49,7 +49,7 @@ ROOT = Path(__file__).resolve().parent.parent  # install folder: web/, locales/,
 WEB = ROOT / "web"
 LOCALES = ROOT / "locales"
 MB = 1024 * 1024
-LANGUAGES = ("fr", "en")
+LANGUAGES = ("fr", "en")  # the first one for browsers that ask for neither
 MIN_TOKEN = 16
 MIN_PASSWORD = 10    # characters
 MAX_PASSWORD = 1024  # bytes, also the largest body /auth/password reads
@@ -212,7 +212,7 @@ class Config:
     ttl: float = 168 * 3600.0  # seconds, 0 = never
     allowed_networks: tuple | None = field(default_factory=lambda: parse_networks("private"))
     host_names: frozenset = field(default_factory=known_host_names)
-    lang: str = "fr"
+    lang: str = "auto"
     tls_cert: str | None = None
     tls_key: str | None = None
     token: str | None = field(default=None, repr=False)  # never printed with the config
@@ -231,9 +231,9 @@ class Config:
         """Read RELAIS_* variables; raises ConfigError with a message naming the variable."""
         env = os.environ if env is None else env
 
-        lang = env.get("RELAIS_LANG", "fr").strip().lower()
-        if lang not in LANGUAGES:
-            raise ConfigError(f"RELAIS_LANG must be one of: {', '.join(LANGUAGES)}")
+        lang = env.get("RELAIS_LANG", "auto").strip().lower()
+        if lang not in ("auto", *LANGUAGES):
+            raise ConfigError(f"RELAIS_LANG must be one of: auto, {', '.join(LANGUAGES)}")
         port = number(env, "RELAIS_PORT", "789")
         if not 0 < port < 65536:
             raise ConfigError("RELAIS_PORT must be between 1 and 65535")

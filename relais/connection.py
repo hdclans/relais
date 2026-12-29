@@ -2,10 +2,11 @@
 
 The bottom layer of the handler: Connection, then Access (relais.access), Login (relais.login) and
 Handler (relais.handler), each knowing only the ones before it. Shared state is reached through the
-server: config, store, check, shield, texts, sessions, provider.
+server: config, store, check, shield, languages, sessions, provider.
 """
 
 import contextlib
+import functools
 import html
 import ipaddress
 import re
@@ -15,6 +16,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
 
 from .config import WEB
+from .i18n import COOKIE
 from .shield import BAN_SECONDS, strike_weight
 
 CHUNK = 256 * 1024
@@ -50,6 +52,7 @@ class Connection(BaseHTTPRequestHandler):
     """One request per connection (HTTP/1.0, the http.server default): an idle connection never
     holds one of the server's slots, and every reply ends by closing it."""
 
+    headers = {}               # until the request is read
     timeout = HEADER_TIMEOUT   # until the headers are in (parse_request), then SOCKET_TIMEOUT
     user = ""                  # account named in the log, once a layer above knows it
 
@@ -111,11 +114,16 @@ class Connection(BaseHTTPRequestHandler):
         self.connection.settimeout(SOCKET_TIMEOUT)
         return True
 
+    @functools.cached_property
+    def texts(self):
+        """The texts in the language of this request."""
+        return self.server.languages.pick(self.cookie(COOKIE), self.headers.get("Accept-Language") or "")
+
     def t(self, key, **values):
-        return self.server.texts(key, **values)
+        return self.texts(key, **values)
 
     def size(self, n):
-        return self.server.texts.size(n)
+        return self.texts.size(n)
 
     # -- log ------------------------------------------------------------------
 
@@ -160,9 +168,12 @@ class Connection(BaseHTTPRequestHandler):
         return "Relais"
 
     def send_page(self, name, values, status=HTTPStatus.OK, headers=()):
-        """An HTML page from web/, with {{lang}} and the {{placeholders}} of `values` filled in, escaped.
+        """An HTML page from web/, its {{placeholders}} filled in with `values`, escaped, and with {{lang}},
+        {{other}} and {{language}}: its language, then the code and name of the one it offers, if any.
         All at once, so a value that looks like a placeholder stays as it is."""
-        values = {"lang": self.server.texts.lang, **values}
+        other = self.server.languages.other(self.texts)
+        values = {"lang": self.texts.lang, "other": other.lang if other else "",
+                  "language": other("language") if other else "", **values}
         page = re.sub(r"\{\{(\w+)\}\}", lambda found: html.escape(values[found[1]]),
                       (WEB / name).read_text(encoding="utf-8"))
         self.send(page, "text/html; charset=utf-8", status, headers=[*PAGE_HEADERS, *headers])

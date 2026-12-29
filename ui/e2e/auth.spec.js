@@ -49,13 +49,13 @@ test.describe("password mode", () => {
 
   test("the lights of the picture move only with a graphics card", async ({ page }) => {
     const scene = page.locator("#scene");
-    await page.route("**/static/gpu.js", route => route.fulfill({ body: "window.relaisSoftwareRendering = () => true;" }));
+    await page.route("**/static/shared.js", route => route.fulfill({ body: "window.relaisSwitchLanguage = () => {}; window.relaisSoftwareRendering = () => true;" }));
     await openLogin(page);
     await expect(submit(page)).toBeEnabled();
     await expect(scene).toHaveAttribute("src", "/static/login.svg");
 
-    await page.unroute("**/static/gpu.js");
-    await page.route("**/static/gpu.js", route => route.fulfill({ body: "window.relaisSoftwareRendering = () => false;" }));
+    await page.unroute("**/static/shared.js");
+    await page.route("**/static/shared.js", route => route.fulfill({ body: "window.relaisSwitchLanguage = () => {}; window.relaisSoftwareRendering = () => false;" }));
     await page.reload();
     await expect(scene).toHaveAttribute("src", "/static/login.svg#live");
     const before = await scene.screenshot();
@@ -140,10 +140,10 @@ test.describe("password mode", () => {
       await signIn(page);
       await expect(signOut(page)).toBeVisible();
       await reset(page);
-      // Something in History, so its button carries a count.
+      // Something in the trash, so its button carries a count.
       await send(page, "hostname");
       await page.locator(".clip--latest button[title]").last().click();
-      await expect(page.locator(".tool-history .badge")).toHaveText("1");
+      await expect(page.locator(".tool-bin .badge")).toHaveText("1");
       await expectNoOverflow(page, "main");
       await expectToolBar(page, 4);
       await expectSignOutInCorner(page);

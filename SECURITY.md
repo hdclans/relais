@@ -41,7 +41,7 @@ Relais is built for a **trusted internal network**: a team shares commands and f
 | Path traversal | Uploaded names are reduced to a base name; downloads come from the files folder only; static paths are resolved and checked against their folder. |
 | Malicious files | Served as `application/octet-stream` attachments with `nosniff`: never rendered or executed by Relais. |
 | Disk and memory exhaustion | Per-file and total quotas, reserved when an upload starts and released on any failure; file names stripped of control characters and capped at 200 bytes; uploads and downloads streamed in 256 KB chunks; content expires after 7 days; connection limits. |
-| Accidental or malicious deletion | Everything deleted, one by one or with "Clear all", waits 10 minutes in the "Historique" ("History") page: it can be restored, or deleted for good. |
+| Accidental or malicious deletion | Everything deleted, one by one or with "Clear all", waits 10 minutes in the trash ("Corbeille"): it can be restored, or deleted for good. |
 | Eavesdropping on the network | HTTPS (TLS 1.2 or later), required as soon as people sign in: with `RELAIS_AUTH`, Relais refuses to start over HTTP on the network. Optional otherwise. Cookies are then marked `Secure`. |
 | Compromise of the service | Python standard library only, no shell or code evaluation. The provided systemd unit runs it as a throwaway user (`DynamicUser`) with only `CAP_NET_BIND_SERVICE`, a read-only system (`ProtectSystem=strict`), private data (`UMask=0077`), no devices, no kernel or clock access, network sockets only and a system call filter: `systemd-analyze security relais` rates it 1.4 (OK). |
 

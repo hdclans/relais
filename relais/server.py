@@ -9,7 +9,7 @@ from .auth import Sessions, fingerprint
 from .check import BrowserCheck
 from .config import ConfigError
 from .handler import Handler
-from .i18n import Texts
+from .i18n import Languages
 from .oidc import Provider
 from .shield import Shield
 from .storage import Store
@@ -29,12 +29,12 @@ def tls_context(cert, key=None):
 class Server(ThreadingHTTPServer):
     """Refuses connections beyond MAX_CONNECTIONS; serves HTTPS when the config has a certificate.
 
-    Holds what every request shares: config, store, browser check, shield, texts, sessions (None in mode
+    Holds what every request shares: config, store, browser check, shield, languages, sessions (None in mode
     "none") and sign-in provider (None unless in mode "oidc")."""
 
     def __init__(self, config, address=None):
         self.config = config
-        self.texts = Texts(config.lang)
+        self.languages = Languages(config.lang)
         self.store = Store(config.data, max_upload=config.max_upload,
                            max_storage=config.max_storage, ttl=config.ttl)
         self.check = BrowserCheck.load(config.data)

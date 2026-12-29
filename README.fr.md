@@ -88,7 +88,7 @@ RELAIS_PORT=8080 python3 -m relais
 | `RELAIS_TTL` | `168` | Délai avant effacement automatique, en heures (`0` = jamais) |
 | `RELAIS_ALLOW` | `private` | Réseaux autorisés : `private` (réseaux locaux et VPN), liste CIDR ou `any` |
 | `RELAIS_HOSTS` | | Noms d'hôte supplémentaires (adresses IP et nom de la machine déjà acceptés) |
-| `RELAIS_LANG` | `fr` | Langue de l'interface : `fr` ou `en` |
+| `RELAIS_LANG` | `auto` | Langue de l'interface : `auto` (celle du navigateur, avec un bouton pour en changer ; français s'il ne demande ni l'un ni l'autre), `fr` ou `en` (celle-là seulement). En 1.1.0 : `fr` (défaut) ou `en` |
 | `RELAIS_TLS_CERT` | | Certificat PEM : active le HTTPS ([mise en place](SECURITY.md#https)) |
 | `RELAIS_TLS_KEY` | | Clé privée PEM, si elle n'est pas dans le certificat |
 | `RELAIS_TOKEN` | | Jeton facultatif pour les scripts, 16 caractères au moins ([usage](#en-ligne-de-commande)) |

@@ -74,7 +74,7 @@ Relais filters and protects by workstation address. Standard Docker passes it th
 
 ```bash
 git clone https://github.com/hdclans/relais.git && cd relais
-RELAIS_LANG=en RELAIS_PORT=8080 python3 -m relais
+RELAIS_PORT=8080 python3 -m relais
 ```
 
 ## Configuration
@@ -89,7 +89,7 @@ RELAIS_LANG=en RELAIS_PORT=8080 python3 -m relais
 | `RELAIS_TTL` | `168` | Hours before automatic deletion (`0` = never) |
 | `RELAIS_ALLOW` | `private` | Allowed networks: `private` (local and VPN ranges), CIDR list or `any` |
 | `RELAIS_HOSTS` | | Extra host names (IP addresses and the machine name are always accepted) |
-| `RELAIS_LANG` | `fr` | Interface language: `fr` or `en` |
+| `RELAIS_LANG` | `auto` | Interface language: `auto` (the browser's, with a switch in the page; French when it asks for neither), `fr` or `en` (that one only). In 1.1.0: `fr` (default) or `en` |
 | `RELAIS_TLS_CERT` | | PEM certificate: turns on HTTPS ([setup](SECURITY.md#https)) |
 | `RELAIS_TLS_KEY` | | PEM private key, when it is not in the certificate |
 | `RELAIS_TOKEN` | | Optional token for scripts, at least 16 characters ([usage](#command-line)) |
