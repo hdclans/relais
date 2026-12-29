@@ -17,7 +17,9 @@ The sign-in button shows the logo of the provider, unmodified, from `web/static/
 ([branding guidelines](https://developers.google.com/identity/branding-guidelines)). They are trademarks of their
 owners, used only to name the account to sign in with; the MIT license of TeamPaste does not cover them.
 
-License texts: the minified files keep their headers, `web/static/app.js.LEGAL.txt` lists the
-notices esbuild keeps from the bundle (React, scheduler), `web/static/licenses/` holds those of
-bundled packages without such a notice (liquid-glass-react), and the font licenses are in
-`web/static/fonts/`.
+`teampaste.exe` also carries [Python](https://www.python.org) (PSF License) with the libraries it ships, such as OpenSSL, and the
+loader of [PyInstaller](https://pyinstaller.org) (GPL 2.0 or later, with an exception that lets any program use it). Their full
+texts are in `teampaste.exe.LICENSES.txt`, published next to it. The container image is built on the official Python image.
+
+License texts: `web/static/licenses/` for three.js, Vanta.js, React and liquid-glass-react, `web/static/fonts/` for the fonts.
+All of them travel with every form of TeamPaste.

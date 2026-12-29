@@ -14,6 +14,7 @@ WORKDIR /opt/teampaste
 COPY teampaste/ teampaste/
 COPY locales/ locales/
 COPY web/ web/
+COPY LICENSE THIRD_PARTY_NOTICES.md ./
 
 USER teampaste
 VOLUME /data

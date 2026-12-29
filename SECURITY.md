@@ -2,11 +2,11 @@
 
 ## Supported versions
 
-Only the latest release receives security fixes. Install and update by release tag (see the README).
+Security fixes go to `main`, which the README installs, and to the latest release.
 
 ## Reporting a vulnerability
 
-Please do not open a public issue. Report it privately to the repository owner on GitHub, with the version, the steps to reproduce and the impact you expect. Reports get an answer within a few working days, and a fixed release once confirmed.
+Please do not open a public issue. Report it privately with ["Report a vulnerability"](https://github.com/hdclans/teampaste/security/advisories/new), with the version, the steps to reproduce and the impact you expect. Reports get an answer within a few working days, and a fixed release once confirmed.
 
 ## Threat model
 
@@ -63,6 +63,19 @@ Limits apply per client address and sit far above human use. Beyond a rate limit
 | Browser check difficulty | About 1 second, up to about 4 seconds while many checks are requested |
 
 Loopback addresses are exempt.
+
+## Personal data
+
+TeamPaste sends nothing outside: no telemetry, no third-party request from the page. The provider of `oidc` is contacted for sign-in only. Whoever runs the server is responsible for what it holds, under the GDPR for example:
+
+| Data | Where | How long |
+|---|---|---|
+| What people share | data folder | `TEAMPASTE_TTL`, 7 days by default; 10 more minutes in the trash once deleted |
+| Address of the workstation, action and file name; the account in `oidc` mode; never the content | the log of the server | as the log of the system keeps it |
+| Account name of open sessions (`oidc`) | `sessions.json` | until the end of the session or sign-out |
+| Cookies of the browser check, the session and the language | each browser | 30 days, the length of the session, a year at most |
+
+The cookies are needed for the service asked for and follow nobody. Tell your team that shared content is visible to everyone and that actions are logged.
 
 ## Known limitations
 
@@ -121,6 +134,6 @@ sudo openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=teampaste.ex
 5. **HTTPS:** required to sign in, recommended in any case as soon as workstations connect over Wi-Fi, with a certificate from the internal certificate authority for that DNS name (see [HTTPS](#https)).
 6. **Sign-in:** if people who should not see the content share the allowed networks, set `TEAMPASTE_AUTH` ([guide](docs/sign-in.md)). With `oidc`, the server also needs DNS and outgoing HTTPS to the provider.
 7. **Service:** run TeamPaste with the provided unit `deploy/teampaste.service`: unprivileged, read-only system, private data.
-8. **Updates:** install a release tag and update tag by tag.
+8. **Updates:** read the changelog, then `git pull`; `main` only takes changes that passed every check.
 9. **No reverse proxy on the same machine:** every client would then come from `127.0.0.1`, which the network allowlist accepts and the shield exempts. A proxy that rewrites `Host` also makes every action fail the origin check. TeamPaste serves HTTPS itself: a proxy is not needed.
 10. **Backup:** everything lives in the data directory (`/var/lib/teampaste`): `clips.json` and `deleted.json` are replaced atomically, so a copy at any time is consistent. `secret` keeps browser passes valid and salts the check that the password has not changed: without it, each browser passes the one-second check again and, with `TEAMPASTE_AUTH=password`, everyone signs in again. `sessions.json` holds who is signed in, account names included, and no usable session: leave it out, everyone just signs in again. Keep copies as private as the folder, and keep `/etc/teampaste/` (password, client secret, TLS key) apart from them.

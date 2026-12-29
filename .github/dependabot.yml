@@ -12,7 +12,7 @@ updates:
     schedule:
       interval: monthly
   - package-ecosystem: pip
-    directory: /
+    directories: [/, /deploy]
     schedule:
       interval: monthly
   - package-ecosystem: npm

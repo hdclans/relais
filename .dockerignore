@@ -1,6 +1,8 @@
-# The image needs the server, its texts and the web files, nothing else.
+# The image needs the server, its texts, the web files and the licences, nothing else.
 *
 !teampaste/
 !locales/
 !web/
+!LICENSE
+!THIRD_PARTY_NOTICES.md
 **/__pycache__

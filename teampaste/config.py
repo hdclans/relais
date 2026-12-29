@@ -201,18 +201,6 @@ def read_auth(env):
     return settings
 
 
-def renamed(env):
-    """The settings under their present names. Up to 1.1.0 they started with RELAIS_, the former name of
-    TeamPaste: an install updated without a change keeps them all, its password above all."""
-    settings = {name: value for name, value in env.items() if not name.startswith("RELAIS_")}
-    for old in env.keys() - settings.keys():
-        name = "TEAMPASTE_" + old[len("RELAIS_"):]
-        if env[old].strip() and settings.get(name, "").strip() not in ("", env[old].strip()):
-            raise ConfigError(f"{old} and {name} say different things: keep {name} only")
-        settings[name] = settings.get(name, "").strip() and settings[name] or env[old]
-    return settings
-
-
 def default_data():
     """data/ in the install folder, teampaste-data/ next to the single file."""
     alone = single_file()
@@ -246,7 +234,7 @@ class Config:
     @classmethod
     def from_env(cls, env=None):
         """Read TEAMPASTE_* variables; raises ConfigError with a message naming the variable."""
-        env = renamed(os.environ if env is None else env)
+        env = os.environ if env is None else env
 
         lang = env.get("TEAMPASTE_LANG", "auto").strip().lower()
         if lang not in ("auto", *LANGUAGES):

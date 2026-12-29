@@ -11,6 +11,13 @@
   <p><strong>Français</strong>, <a href="README.md">English</a></p>
 </div>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshot.png">
+    <img src="docs/demo.webp" alt="Deux PC côte à côte : une commande puis une image, envoyées à gauche, copiée ou ouverte à droite" width="860">
+  </picture>
+</p>
+
 ## Pourquoi TeamPaste
 
 - Remplace l'e-mail, le message WhatsApp ou la clé USB pour passer un texte ou une image d'un PC à l'autre
@@ -45,15 +52,13 @@ LocalSend convient aux appareils personnels, à un envoi vers une personne ou à
 
 La prochaine version sera aussi proposée en un seul fichier à télécharger et à lancer (`teampaste.pyz`, `teampaste.exe` pour Windows) et en image Docker prête à l'emploi.
 
-La version 1.1.0 porte encore l'ancien nom de TeamPaste, Relais : ses commandes ci-dessous aussi, et ses réglages commencent par `RELAIS_` au lieu de `TEAMPASTE_`. La mise à jour vers la prochaine version gardera les réglages et les données.
-
 Prérequis : serveur Linux avec Python 3.9 ou plus récent et systemd, ou Docker. Le `python3` de toute distribution maintenue convient, celui de RHEL 9 et de ses dérivés compris.
 
 ```bash
-sudo git clone --branch v1.1.0 https://github.com/hdclans/relais.git /opt/relais
-sudo cp /opt/relais/deploy/relais.service /etc/systemd/system/
+sudo git clone https://github.com/hdclans/teampaste.git /opt/teampaste
+sudo cp /opt/teampaste/deploy/teampaste.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now relais
+sudo systemctl enable --now teampaste
 ```
 
 L'interface est ensuite accessible à l'adresse `http://<ip-du-serveur>:789` depuis tout poste du réseau. À la première visite, une vérification automatique d'environ une seconde précède l'ouverture de l'application.
@@ -64,24 +69,23 @@ Si le pare-feu `ufw` est actif, le port s'ouvre au réseau local (sous-réseau �
 sudo ufw allow from 192.168.1.0/24 to any port 789 proto tcp
 ```
 
-**Mise à jour**, vers une version publiée dans le [journal des versions](CHANGELOG.md) :
+**Mise à jour** (ce qui change : [journal des versions](CHANGELOG.md)) :
 
 ```bash
-sudo git -C /opt/relais fetch --tags
-sudo git -C /opt/relais checkout v1.1.0
-sudo systemctl restart relais
+sudo git -C /opt/teampaste pull
+sudo systemctl restart teampaste
 ```
 
 **Avec Docker**, à la place du service :
 
 ```bash
-git clone --branch v1.1.0 https://github.com/hdclans/relais.git && cd relais
+git clone https://github.com/hdclans/teampaste.git && cd teampaste
 docker compose up -d
 ```
 
-Les réglages vont dans un fichier `.env` à côté de `compose.yaml`, par exemple `RELAIS_LANG=en` ou `RELAIS_HOSTS=relais,relais.lan` : dans le conteneur, le nom de la machine n'est pas celui du serveur, donc les noms tapés dans la barre d'adresse sont à déclarer (les adresses IP marchent toujours). Les données restent dans le volume `relais-data`. Mise à jour : `git checkout <version>` puis `docker compose up -d --build`.
+Les réglages vont dans un fichier `.env` à côté de `compose.yaml`, par exemple `TEAMPASTE_LANG=en` ou `TEAMPASTE_HOSTS=teampaste,teampaste.lan` : dans le conteneur, le nom de la machine n'est pas celui du serveur, donc les noms tapés dans la barre d'adresse sont à déclarer (les adresses IP marchent toujours). Les données restent dans le volume `teampaste-data`. Mise à jour : `git pull` puis `docker compose up -d --build`.
 
-Relais filtre et protège par adresse de poste. Docker classique la transmet ; en mode *rootless* ou avec Podman sans privilèges, tous les postes arrivent sous une même adresse et le bouclier les traiterait ensemble : y préférer le service systemd.
+TeamPaste filtre et protège par adresse de poste. Docker classique la transmet ; en mode *rootless* ou avec Podman sans privilèges, tous les postes arrivent sous une même adresse et le bouclier les traiterait ensemble : y préférer le service systemd.
 
 **Essai rapide**, sans installation :
 
@@ -102,7 +106,7 @@ TEAMPASTE_PORT=8080 python3 -m teampaste
 | `TEAMPASTE_TTL` | `168` | Délai avant effacement automatique, en heures (`0` = jamais) |
 | `TEAMPASTE_ALLOW` | `private` | Réseaux autorisés : `private` (réseaux locaux et VPN), liste CIDR ou `any` |
 | `TEAMPASTE_HOSTS` | | Noms d'hôte supplémentaires (adresses IP et nom de la machine déjà acceptés) |
-| `TEAMPASTE_LANG` | `auto` | Langue de l'interface : `auto` (celle du navigateur, avec un bouton pour en changer ; français s'il ne demande ni l'un ni l'autre), `fr` ou `en` (celle-là seulement). En 1.1.0 : `fr` (défaut) ou `en` |
+| `TEAMPASTE_LANG` | `auto` | Langue de l'interface : `auto` (celle du navigateur, avec un bouton pour en changer ; français s'il ne demande ni l'un ni l'autre), `fr` ou `en` (celle-là seulement) |
 | `TEAMPASTE_TLS_CERT` | | Certificat PEM : active le HTTPS ([mise en place](SECURITY.md#https)) |
 | `TEAMPASTE_TLS_KEY` | | Clé privée PEM, si elle n'est pas dans le certificat |
 | `TEAMPASTE_TOKEN` | | Jeton facultatif pour les scripts, 16 caractères au moins ([usage](#en-ligne-de-commande)) |
@@ -174,7 +178,7 @@ Accès limité au réseau local, protégé contre les robots de passage et les a
 
 ## Contribuer
 
-Développement, tests et conventions : [CONTRIBUTING.md](CONTRIBUTING.md).
+Développement, tests et conventions : [CONTRIBUTING.md](CONTRIBUTING.md). Un bug ou une idée : [ouvrir une issue](https://github.com/hdclans/teampaste/issues/new/choose). À lire aussi : [code de conduite](CODE_OF_CONDUCT.md), [accessibilité](ACCESSIBILITY.md), [sécurité et données personnelles](SECURITY.md).
 
 ## Crédits
 

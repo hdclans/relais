@@ -2,12 +2,12 @@
 
 ## Unreleased
 
-French, English, or both. An install whose settings name a language keeps it: `RELAIS_LANG=fr` in the service file of 1.1.0 still gives a French interface only.
+French, English, or both. The project has a new name: see the first point before updating from 1.1.0.
 
 **Name**
 
 - A new logo, two sheets, one just dropped in front of the other (`docs/brand/`).
-- Relais becomes TeamPaste. An install of 1.1.0 needs no change: its `RELAIS_` settings, its service file and its data are taken as they are. Two settings that contradict each other under both names stop the start.
+- Relais becomes TeamPaste, everywhere. To update from 1.1.0, first rename what carries the former name: the `RELAIS_` settings become `TEAMPASTE_`, sign-in included (**a former `RELAIS_AUTH` is ignored, which leaves the server open**), the service becomes `teampaste.service`, its data moves from `/var/lib/relais` to `/var/lib/teampaste` and the Docker volume from `relais-data` to `teampaste-data`.
 - Each browser passes the one-second check again, and people sign in again once.
 
 **Language**
@@ -37,6 +37,11 @@ French, English, or both. An install whose settings name a language keeps it: `R
 **Security**
 
 - Static files are looked up in a list made at start: an address never becomes a path on the disk.
+
+**Licences and personal data**
+
+- The full licence texts of three.js, Vanta.js and React come with every form of TeamPaste, the container image included.
+- `SECURITY.md` lists the personal data kept, where and for how long.
 
 ## 1.1.0
 

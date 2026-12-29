@@ -26,18 +26,6 @@ OIDC_VARIABLES = (
 
 
 class ConfigTest(unittest.TestCase):
-    def test_former_names(self):
-        """An install of 1.1.0 stays as protected as it was."""
-        former = {name.replace("TEAMPASTE_", "RELAIS_"): value for name, value in PASSWORD.items()}
-        blank = {name: "" for name in PASSWORD}  # as Compose passes what is not set
-        for env in (former, {**blank, **former}, {**PASSWORD, **former}):
-            config = Config.from_env(env)
-            self.assertEqual((config.auth, config.password), ("password", PASSWORD["TEAMPASTE_PASSWORD"]))
-        with self.assertRaisesRegex(ConfigError, "RELAIS_AUTH and TEAMPASTE_AUTH say different things"):
-            Config.from_env({**former, "TEAMPASTE_AUTH": "none"})
-        with self.assertRaisesRegex(ConfigError, "TEAMPASTE_OIDC_ALOW is not a setting"):
-            Config.from_env({"RELAIS_OIDC_ALOW": "x"})
-
     def test_defaults(self):
         config = Config.from_env({})
         self.assertEqual((config.host, config.port, config.lang), ("0.0.0.0", 789, "auto"))
