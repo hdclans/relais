@@ -37,7 +37,8 @@ from .connection import CHUNK
 from .login import Login
 from .storage import MAX_CLIP, Gone, StorageFull
 
-STATIC = (WEB / "static").resolve()
+# The whole of what /static serves: a name asked for is looked up here, never turned into a path.
+STATIC = {path.relative_to(WEB / "static").as_posix(): path for path in (WEB / "static").rglob("*") if path.is_file()}
 STREAM_RETRY_MS = 10000         # when streams are full, a page reloads the state this often
 BUCKETS = {"/verify": "check", "/up": "upload", "/auth/password": "login"}  # rate limits of POST routes, else "write"
 
@@ -87,8 +88,8 @@ class Handler(Login):
 
     def send_static(self, name):
         """Assets are revalidated on every load: an unchanged one costs a 304, not its bytes."""
-        target = (STATIC / name).resolve()
-        if not (target.is_relative_to(STATIC) and target.is_file()):
+        target = STATIC.get(name)
+        if target is None:
             self.fail(HTTPStatus.NOT_FOUND, self.t("not_found"))
             return
         st = target.stat()

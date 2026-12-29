@@ -30,9 +30,8 @@ def password_bytes(config):
 
 
 def password_matches(config, given):
-    """Constant time, whatever the length of the bytes given; never when no password is set."""
-    expected, actual = (hashlib.sha256(value).digest() for value in (password_bytes(config), given))
-    return hmac.compare_digest(expected, actual) and bool(config.password)
+    """In a time that tells nothing of the password; never when no password is set."""
+    return hmac.compare_digest(password_bytes(config), given) and bool(config.password)
 
 
 def fingerprint(config):

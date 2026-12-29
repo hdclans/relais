@@ -211,6 +211,7 @@ class DiscoveryTest(OidcTestCase):
 class TlsTest(unittest.TestCase):
     def setUp(self):
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(TESTS / "tls" / "cert.pem", TESTS / "tls" / "key.pem")
         self.idp = FakeProvider(client_secret=SECRET, tls=context).start()
         self.addCleanup(self.idp.stop)
