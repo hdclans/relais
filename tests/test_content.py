@@ -15,12 +15,12 @@ from pathlib import Path
 
 from helpers import ROOT, ServerTestCase, quiet
 
-from relais import handler
-from relais import server as server_module
-from relais.config import MB
-from relais.handler import STREAM_RETRY_MS, Handler
-from relais.server import Server
-from relais.storage import MAX_CLIP
+from teampaste import handler
+from teampaste import server as server_module
+from teampaste.config import MB
+from teampaste.handler import STREAM_RETRY_MS, Handler
+from teampaste.server import Server
+from teampaste.storage import MAX_CLIP
 
 
 class ContentTest(ServerTestCase):
@@ -30,7 +30,7 @@ class ContentTest(ServerTestCase):
         self.assertIn(b'id="root"', body)
         self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
         self.assertNotIn("unsafe", headers["Content-Security-Policy"])
-        self.assertEqual(headers["Server"], "Relais")  # no version to look up
+        self.assertEqual(headers["Server"], "TeamPaste")  # no version to look up
         status, _, headers = self.request("GET", "/static/style.css")
         self.assertEqual(status, 200)
         self.assertEqual(headers["Cross-Origin-Resource-Policy"], "same-origin")
@@ -248,7 +248,7 @@ class ContentTest(ServerTestCase):
     def test_connections_beyond_the_limit_are_closed(self):
         # A server of its own, limited to one connection from the start: on the shared one,
         # connections of earlier tests still finishing would free slots at any moment.
-        data = Path(tempfile.mkdtemp(prefix="relais-slots-"))
+        data = Path(tempfile.mkdtemp(prefix="teampaste-slots-"))
         self.addCleanup(shutil.rmtree, data, True)
         server = quiet(Server(dataclasses.replace(self.config, data=data), ("127.0.0.1", 0)))
         server.slots = threading.BoundedSemaphore(1)

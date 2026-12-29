@@ -7,7 +7,8 @@ endpoint: client authentication, redirect address, single use of the code, PKCE 
         idp.claims = {"email": "bob@corp.fr", "groups": None}   # None removes a claim
         back = idp.approve(address)                             # the browser's part: callback address
 
-For the browser tests: python3 tests/fake_idp.py --port 8795 --client-id relais --client-secret <s> --user ana@corp.fr
+For the browser tests: python3 tests/fake_idp.py --port 8795 --client-id teampaste --client-secret <s> \\
+    --user ana@corp.fr
 """
 
 import argparse
@@ -40,7 +41,7 @@ def merged(base, changes):
 
 
 class FakeProvider:
-    def __init__(self, port=0, client_id="relais", client_secret="s3cret of the tests",  # noqa: S107 - a fake one
+    def __init__(self, port=0, client_id="teampaste", client_secret="s3cret of the tests",  # noqa: S107 - a fake one
                  user="ana@corp.fr", host="127.0.0.1", tls=None):
         self.client_id = client_id
         self.client_secret = client_secret
@@ -82,7 +83,7 @@ class FakeProvider:
         self.stop()
 
     def approve(self, address):
-        """What the browser does with the address Relais gives: returns the callback address it is sent to."""
+        """What the browser does with the address TeamPaste gives: returns the callback address it is sent to."""
         opener = urllib.request.build_opener(NoRedirect, urllib.request.ProxyHandler({}))
         try:
             with opener.open(address, timeout=5) as res:
@@ -200,7 +201,7 @@ class FakeHandler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description="Fake OpenID Connect provider, for the tests only.")
     parser.add_argument("--port", type=int, default=8795)
-    parser.add_argument("--client-id", default="relais")
+    parser.add_argument("--client-id", default="teampaste")
     parser.add_argument("--client-secret", required=True)
     parser.add_argument("--user", default="ana@corp.fr")
     options = parser.parse_args()

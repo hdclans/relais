@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { open, reset, send } from "./helpers.js";
 
-test("RELAIS_LANG=en: the check and the whole interface are English", async ({ page }) => {
+test("TEAMPASTE_LANG=en: the check and the whole interface are English", async ({ page }) => {
   await page.route("**/static/verify.js", route => route.abort());
   await page.goto("/");
   await expect(page.locator("#status")).toHaveText("Browser check");

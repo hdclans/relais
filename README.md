@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="web/static/logo.svg" width="88" alt="Relais">
-  <h1>Relais</h1>
+  <img src="web/static/logo.svg" width="88" alt="TeamPaste">
+  <h1>TeamPaste</h1>
   <p><strong>The shared clipboard of a team, on its own network.</strong></p>
   <p>Paste a text, a command, a screenshot or a file on one PC, copy it on another. A browser is enough: nothing to install on the workstations.</p>
   <p>
@@ -9,13 +9,9 @@
     <img src="https://img.shields.io/badge/license-MIT-3b3f46" alt="MIT license">
   </p>
   <p><strong>English</strong>, <a href="README.fr.md">français</a></p>
-  <picture>
-    <source media="(max-width: 767px)" srcset="docs/demo-mobile.en.avif">
-    <img src="docs/demo.en.avif" alt="Demo: a command is typed, sent and copied, a file is dropped, the columns are swapped, then a deleted command is restored from the History page" width="860">
-  </picture>
 </div>
 
-## Why Relais
+## Why TeamPaste
 
 - Replaces the e-mail, chat message or USB stick used to move a text or a picture from one PC to the next
 - One space common to everyone, live on every open page, no account needed
@@ -26,15 +22,15 @@
 - Deletions can be undone for 10 minutes
 
 <p align="center">
-  <img src="docs/screenshot.en.png" alt="Relais interface" height="380">
-  <img src="docs/screenshot-mobile.en.png" alt="Relais on mobile" height="380">
+  <img src="docs/screenshot.en.png" alt="TeamPaste interface" height="380">
+  <img src="docs/screenshot-mobile.en.png" alt="TeamPaste on mobile" height="380">
 </p>
 
-## Relais or LocalSend?
+## TeamPaste or LocalSend?
 
 [LocalSend](https://github.com/localsend/localsend) is an excellent, more widely used tool for a different need.
 
-| | Relais | LocalSend |
+| | TeamPaste | LocalSend |
 |---|---|---|
 | Made for | A space the whole team reads | A transfer from one device to another |
 | On each device | A browser | The LocalSend app, or its web page for occasional use |
@@ -43,11 +39,13 @@
 | Content | Stays available to everyone, 7 days by default | Goes to the device that receives it |
 | Encryption | Once a [certificate](SECURITY.md#https) is set up | Built in |
 
-LocalSend suits personal devices, a transfer to one person or a place without a server. Relais suits company PCs where nothing may be installed, or a text everyone needs.
+LocalSend suits personal devices, a transfer to one person or a place without a server. TeamPaste suits company PCs where nothing may be installed, or a text everyone needs.
 
 ## Installation
 
-The next version will also come as one file to download and run (`relais.pyz`, `relais.exe` for Windows) and as a ready container image.
+The next version will also come as one file to download and run (`teampaste.pyz`, `teampaste.exe` for Windows) and as a ready container image.
+
+Version 1.1.0 still bears the former name of TeamPaste, Relais: its commands below do too, and its settings start with `RELAIS_` instead of `TEAMPASTE_`. Updating to the next version will keep the settings and the data.
 
 Requirements: a Linux server with Python 3.9 or later and systemd, or Docker. The `python3` of any maintained distribution works, RHEL 9 and its derivatives included.
 
@@ -89,40 +87,40 @@ Relais filters and protects by workstation address. Standard Docker passes it th
 **Quick try**, without installing:
 
 ```bash
-git clone https://github.com/hdclans/relais.git && cd relais
-RELAIS_PORT=8080 python3 -m relais
+git clone https://github.com/hdclans/teampaste.git && cd teampaste
+TEAMPASTE_PORT=8080 python3 -m teampaste
 ```
 
 ## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `RELAIS_PORT` | `789` | Listening port |
-| `RELAIS_HOST` | `0.0.0.0` | Listening address |
-| `RELAIS_DIR` | `./data` (`/var/lib/relais` with the service) | Commands and files folder |
-| `RELAIS_MAX_UPLOAD` | `200` | Maximum size of one file, in MB |
-| `RELAIS_MAX_STORAGE` | `2048` | Total file space, in MB |
-| `RELAIS_TTL` | `168` | Hours before automatic deletion (`0` = never) |
-| `RELAIS_ALLOW` | `private` | Allowed networks: `private` (local and VPN ranges), CIDR list or `any` |
-| `RELAIS_HOSTS` | | Extra host names (IP addresses and the machine name are always accepted) |
-| `RELAIS_LANG` | `auto` | Interface language: `auto` (the browser's, with a switch in the page; French when it asks for neither), `fr` or `en` (that one only). In 1.1.0: `fr` (default) or `en` |
-| `RELAIS_TLS_CERT` | | PEM certificate: turns on HTTPS ([setup](SECURITY.md#https)) |
-| `RELAIS_TLS_KEY` | | PEM private key, when it is not in the certificate |
-| `RELAIS_TOKEN` | | Optional token for scripts, at least 16 characters ([usage](#command-line)) |
-| `RELAIS_AUTH` | `none` | [Sign-in](#sign-in): `none`, `password` or `oidc` |
+| `TEAMPASTE_PORT` | `789` | Listening port |
+| `TEAMPASTE_HOST` | `0.0.0.0` | Listening address |
+| `TEAMPASTE_DIR` | `./data` (`/var/lib/teampaste` with the service) | Commands and files folder |
+| `TEAMPASTE_MAX_UPLOAD` | `200` | Maximum size of one file, in MB |
+| `TEAMPASTE_MAX_STORAGE` | `2048` | Total file space, in MB |
+| `TEAMPASTE_TTL` | `168` | Hours before automatic deletion (`0` = never) |
+| `TEAMPASTE_ALLOW` | `private` | Allowed networks: `private` (local and VPN ranges), CIDR list or `any` |
+| `TEAMPASTE_HOSTS` | | Extra host names (IP addresses and the machine name are always accepted) |
+| `TEAMPASTE_LANG` | `auto` | Interface language: `auto` (the browser's, with a switch in the page; French when it asks for neither), `fr` or `en` (that one only). In 1.1.0: `fr` (default) or `en` |
+| `TEAMPASTE_TLS_CERT` | | PEM certificate: turns on HTTPS ([setup](SECURITY.md#https)) |
+| `TEAMPASTE_TLS_KEY` | | PEM private key, when it is not in the certificate |
+| `TEAMPASTE_TOKEN` | | Optional token for scripts, at least 16 characters ([usage](#command-line)) |
+| `TEAMPASTE_AUTH` | `none` | [Sign-in](#sign-in): `none`, `password` or `oidc` |
 
-With the service, settings go in `sudo systemctl edit relais`, followed by `sudo systemctl restart relais`:
+With the service, settings go in `sudo systemctl edit teampaste`, followed by `sudo systemctl restart teampaste`:
 
 ```ini
 [Service]
-Environment=RELAIS_ALLOW=127.0.0.0/8,192.168.1.0/24
+Environment=TEAMPASTE_ALLOW=127.0.0.0/8,192.168.1.0/24
 ```
 
 ## Sign-in
 
-No account is needed by default. To choose who gets in, set `RELAIS_AUTH`:
+No account is needed by default. To choose who gets in, set `TEAMPASTE_AUTH`:
 
-| `RELAIS_AUTH` | Who gets in |
+| `TEAMPASTE_AUTH` | Who gets in |
 |---|---|
 | `none` (default) | any browser on an allowed network |
 | `password` | whoever knows the shared password |
@@ -132,33 +130,33 @@ No account is needed by default. To choose who gets in, set `RELAIS_AUTH`:
 
 ## Command line
 
-For a script or a workstation without a browser (a freshly installed PC, a server), Relais accepts a token in place of the browser check and of the sign-in. It is optional: without it, nothing changes. Generate it once, for example with `openssl rand -hex 16`, then add it with `sudo systemctl edit relais`:
+For a script or a workstation without a browser (a freshly installed PC, a server), TeamPaste accepts a token in place of the browser check and of the sign-in. It is optional: without it, nothing changes. Generate it once, for example with `openssl rand -hex 16`, then add it with `sudo systemctl edit teampaste`:
 
 ```ini
 [Service]
-Environment=RELAIS_TOKEN=<token>
+Environment=TEAMPASTE_TOKEN=<token>
 ```
 
 PowerShell:
 
 ```powershell
 $h = @{ Authorization = "Bearer <token>" }
-irm http://relais:789/raw -Headers $h                                   # latest command
-irm http://relais:789/clip -Method Post -Headers $h -Body "Get-Disk" -ContentType "text/plain; charset=utf-8"
-irm "http://relais:789/up?name=report.txt" -Method Post -Headers $h -InFile .\report.txt
-irm http://relais:789/f/report.txt -Headers $h -OutFile report.txt
+irm http://teampaste:789/raw -Headers $h                                   # latest command
+irm http://teampaste:789/clip -Method Post -Headers $h -Body "Get-Disk" -ContentType "text/plain; charset=utf-8"
+irm "http://teampaste:789/up?name=report.txt" -Method Post -Headers $h -InFile .\report.txt
+irm http://teampaste:789/f/report.txt -Headers $h -OutFile report.txt
 ```
 
 curl:
 
 ```bash
-curl -H "Authorization: Bearer <token>" http://relais:789/raw
-curl -H "Authorization: Bearer <token>" --data-binary @script.sh http://relais:789/clip
-curl -H "Authorization: Bearer <token>" --data-binary @report.txt "http://relais:789/up?name=report.txt"
-curl -H "Authorization: Bearer <token>" -O http://relais:789/f/report.txt
+curl -H "Authorization: Bearer <token>" http://teampaste:789/raw
+curl -H "Authorization: Bearer <token>" --data-binary @script.sh http://teampaste:789/clip
+curl -H "Authorization: Bearer <token>" --data-binary @report.txt "http://teampaste:789/up?name=report.txt"
+curl -H "Authorization: Bearer <token>" -O http://teampaste:789/f/report.txt
 ```
 
-The token gives the same access as the page, from allowed networks only and in every sign-in mode. Keep it out of shared scripts; to change it, edit the variable, then `sudo systemctl restart relais`. Without HTTPS it travels in clear.
+The token gives the same access as the page, from allowed networks only and in every sign-in mode. Keep it out of shared scripts; to change it, edit the variable, then `sudo systemctl restart teampaste`. Without HTTPS it travels in clear.
 
 ## Security
 
@@ -181,7 +179,7 @@ Development, tests and conventions: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
-Relais builds on the following projects:
+TeamPaste builds on the following projects:
 
 - **Animated background**: [RINGS](https://www.vantajs.com/?effect=rings) effect from [Vanta.js](https://github.com/tengbao/vanta) by [Teng Bao](https://github.com/tengbao), with an adapted palette, on [three.js](https://github.com/mrdoob/three.js) by [Ricardo Cabello (mrdoob)](https://github.com/mrdoob) and contributors
 - **Glass panels**: [liquid-glass-react](https://github.com/rdev/liquid-glass-react) by [Max Rovensky](https://github.com/rdev)

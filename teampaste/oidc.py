@@ -200,7 +200,7 @@ class Provider:
         if status != 200:
             raise ProviderDown(f"discovery answered {status}")
         if found.get("issuer") != self.issuer:
-            raise ProviderDown("discovery names another issuer than RELAIS_OIDC_ISSUER")
+            raise ProviderDown("discovery names another issuer than TEAMPASTE_OIDC_ISSUER")
         for name in ("authorization_endpoint", "token_endpoint"):
             if not is_safe(found.get(name)):
                 raise ProviderDown(f"discovery gives no https {name}")
@@ -236,7 +236,7 @@ class Provider:
             handlers.append(urllib.request.ProxyHandler({}))  # plain http never leaves this machine
         req = urllib.request.Request(  # noqa: S310 - is_safe() checked the scheme
             url, data=urllib.parse.urlencode(form).encode() if form else None,
-            headers={"Accept": "application/json", "User-Agent": "Relais", **(headers or {})})
+            headers={"Accept": "application/json", "User-Agent": "TeamPaste", **(headers or {})})
         deadline = time.monotonic() + self.timeout
         try:
             try:

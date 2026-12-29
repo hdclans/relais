@@ -4,10 +4,16 @@
 
 French, English, or both. An install whose settings name a language keeps it: `RELAIS_LANG=fr` in the service file of 1.1.0 still gives a French interface only.
 
+**Name**
+
+- A new logo, two sheets, one just dropped in front of the other (`docs/brand/`).
+- Relais becomes TeamPaste. An install of 1.1.0 needs no change: its `RELAIS_` settings, its service file and its data are taken as they are. Two settings that contradict each other under both names stop the start.
+- Each browser passes the one-second check again, and people sign in again once.
+
 **Language**
 
-- `RELAIS_LANG=auto`, the new default: each page follows the language of its browser, French when it asks for neither French nor English, with a switch in the top right corner and on the sign-in page. The choice is remembered in the browser.
-- `RELAIS_LANG=fr` or `en` keeps one language for everyone, without the switch.
+- `TEAMPASTE_LANG=auto`, the new default: each page follows the language of its browser, French when it asks for neither French nor English, with a switch in the top right corner and on the sign-in page. The choice is remembered in the browser.
+- `TEAMPASTE_LANG=fr` or `en` keeps one language for everyone, without the switch.
 
 **Pictures**
 
@@ -17,10 +23,10 @@ French, English, or both. An install whose settings name a language keeps it: `R
 
 **Installation**
 
-- `relais.pyz`: Relais in one file of 1.2 MB, for any computer with Python 3.9 or later. `python3 relais.pyz` starts it and prints the address to open; its data stays in `relais-data` next to it. Without root, it uses port 8789 when 789 is refused.
-- `relais.exe`: the same for Windows, without Python. The server now runs on Windows.
-- A ready container image, `ghcr.io/hdclans/relais`, for x86-64 and ARM.
-- Each of them comes with a signed proof that this repository built it (`gh attestation verify relais.exe --repo hdclans/relais`), and the files with their checksums.
+- `teampaste.pyz`: TeamPaste in one file of 1.2 MB, for any computer with Python 3.9 or later. `python3 teampaste.pyz` starts it and prints the address to open; its data stays in `teampaste-data` next to it. Without root, it uses port 8789 when 789 is refused.
+- `teampaste.exe`: the same for Windows, without Python. The server now runs on Windows.
+- A ready container image, `ghcr.io/hdclans/teampaste`, for x86-64 and ARM.
+- Each of them comes with a signed proof that this repository built it (`gh attestation verify teampaste.exe --repo hdclans/teampaste`), and the files with their checksums.
 
 **Interface**
 

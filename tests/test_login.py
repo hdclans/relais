@@ -17,9 +17,9 @@ from unittest import mock
 from fake_idp import DISCOVERY, FakeProvider
 from helpers import CERT, KEY, ServerTestCase, quiet, solve
 
-from relais import auth
-from relais.config import MAX_PASSWORD, Config
-from relais.server import Server
+from teampaste import auth
+from teampaste.config import MAX_PASSWORD, Config
+from teampaste.server import Server
 
 PASSWORD = "Réseau du 3e étage"  # noqa: S105  (test values)
 TOKEN = "0123456789abcdef0123"  # noqa: S105
@@ -43,7 +43,7 @@ class SignInCase(ServerTestCase):
 
     def assert_signed_in(self, token, user):
         self.assertEqual(self.server.sessions.find(token), user)
-        status, body, _ = self.signed_out("GET", "/", more="; relais_session=" + token)
+        status, body, _ = self.signed_out("GET", "/", more="; teampaste_session=" + token)
         self.assertEqual(status, 200)
         self.assertIn(f'data-auth="{self.config.auth}" data-user="{user}"'.encode(), body)
 
@@ -86,14 +86,14 @@ class CommonRules:
         sessions.revoke(ended)
         sessions.sessions[auth.digest(over)] = "", time.time() - 1
         for bad in ("", "x", ended, over, '"', '"\\777"', "é", next(iter(sessions.sessions))):
-            self.assertEqual(self.signed_out("GET", "/api", more="; relais_session=" + bad)[0], 401, bad)
+            self.assertEqual(self.signed_out("GET", "/api", more="; teampaste_session=" + bad)[0], 401, bad)
 
     def test_cookies_of_other_services_are_harmless(self):
         """Cookies ignore the port: whatever runs on the same host sends its own along."""
-        for odd in ("a,b=1", "(x)[y]={1}", "novalue", ";;=;", "relais_session2=x"):
+        for odd in ("a,b=1", "(x)[y]={1}", "novalue", ";;=;", "teampaste_session2=x"):
             sent = {"Cookie": f"{odd}; {self.cookie}; {odd}"}
             self.assertEqual(self.request("GET", "/api", headers=sent)[0], 200, odd)
-        self.assertEqual(self.request("GET", "/api", headers={"Cookie": "relais_pass=1.é"}, browser=False)[0], 403)
+        self.assertEqual(self.request("GET", "/api", headers={"Cookie": "teampaste_pass=1.é"}, browser=False)[0], 403)
 
     def test_failing_lookup_refuses(self):
         with mock.patch.object(self.server.sessions, "find", side_effect=RuntimeError("boom")):
@@ -126,8 +126,8 @@ class CommonRules:
         self.assertEqual(self.request("GET", "/api")[0], 200)
         status, body, headers = self.request("POST", "/auth/logout", b"")
         self.assertEqual((status, body), (200, b"ok"))
-        self.assertEqual(cookies(headers)["relais_session"],
-                         "relais_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")
+        self.assertEqual(cookies(headers)["teampaste_session"],
+                         "teampaste_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")
         self.assertIsNone(self.server.sessions.find(token))
         self.assertEqual(self.request("GET", "/api")[0], 401)
         self.assertEqual(self.request("POST", "/auth/logout")[0], 200)  # again: nothing left to end
@@ -202,7 +202,7 @@ class PasswordTest(CommonRules, SignInCase):
     def test_right_password(self):
         status, body, headers = self.sign_in(Origin=self.base)
         self.assertEqual((status, body), (200, b"ok"))
-        cookie = cookies(headers)["relais_session"]
+        cookie = cookies(headers)["teampaste_session"]
         self.assertTrue(cookie.endswith("; Path=/; Max-Age=7200; HttpOnly; SameSite=Lax"), cookie)
         self.assert_signed_in(value(cookie), "")
 
@@ -221,11 +221,11 @@ class PasswordTest(CommonRules, SignInCase):
         self.assertEqual(self.sign_in(Origin="null")[0], 403)
 
     def test_signing_in_again_replaces_the_session(self):
-        first = value(cookies(self.sign_in()[2])["relais_session"])
-        second = value(cookies(self.sign_in(more="; relais_session=" + first)[2])["relais_session"])
+        first = value(cookies(self.sign_in()[2])["teampaste_session"])
+        second = value(cookies(self.sign_in(more="; teampaste_session=" + first)[2])["teampaste_session"])
         self.assertIsNone(self.server.sessions.find(first))
         self.assert_signed_in(second, "")
-        planted = value(cookies(self.sign_in(more="; relais_session=planted")[2])["relais_session"])
+        planted = value(cookies(self.sign_in(more="; teampaste_session=planted")[2])["teampaste_session"])
         self.assertNotEqual(planted, "planted")  # a token chosen by someone else is never taken over
         self.assertIsNone(self.server.sessions.find("planted"))
 
@@ -236,7 +236,7 @@ class PasswordTest(CommonRules, SignInCase):
             self.assertEqual(self.request("POST", "/auth/login", b"", {"Cookie": cookie})[0], 404)
 
     def test_secure_cookies_over_https(self):
-        data = Path(tempfile.mkdtemp(prefix="relais-login-"))
+        data = Path(tempfile.mkdtemp(prefix="teampaste-login-"))
         self.addCleanup(shutil.rmtree, data, True)
         config = Config(data=data, auth="password", password=PASSWORD, tls_cert=CERT, tls_key=KEY)
         server = quiet(Server(config, ("127.0.0.1", 0)))
@@ -247,23 +247,23 @@ class PasswordTest(CommonRules, SignInCase):
                                              context=ssl.create_default_context(cafile=CERT))
         with contextlib.closing(client):
             client.request("POST", "/auth/password", PASSWORD.encode(),
-                           {"Cookie": "relais_pass=" + server.check.new_pass()})
+                           {"Cookie": "teampaste_pass=" + server.check.new_pass()})
             reply = client.getresponse()
             self.assertEqual((reply.status, reply.read()), (200, b"ok"))
-            self.assertTrue(cookies(reply.headers)["relais_session"].endswith("; Secure"))
+            self.assertTrue(cookies(reply.headers)["teampaste_session"].endswith("; Secure"))
 
     def test_renewed_pass_comes_with_the_session(self):
         """Two Set-Cookie headers in one reply."""
         check = self.server.check
         issued = str(int(time.time()) - 2 * 86400)
-        self.browser_pass = f"relais_pass={issued}.{check.sign('pass:' + issued)}"
+        self.browser_pass = f"teampaste_pass={issued}.{check.sign('pass:' + issued)}"
         found = cookies(self.sign_in()[2])
-        self.assertEqual(sorted(found), ["relais_pass", "relais_session"])
-        self.assertIsNotNone(check.pass_age(value(found["relais_pass"])))
+        self.assertEqual(sorted(found), ["teampaste_pass", "teampaste_session"])
+        self.assertIsNotNone(check.pass_age(value(found["teampaste_pass"])))
 
     def test_log(self):
         with self.log_lines() as lines:
-            token = value(cookies(self.sign_in()[2])["relais_session"])
+            token = value(cookies(self.sign_in()[2])["teampaste_session"])
             self.sign_in("wrong password")
             self.request("POST", "/clip", b"x" * 64)
             self.request("POST", "/auth/logout")
@@ -295,12 +295,12 @@ class OidcTest(CommonRules, SignInCase):
         self.server.provider.discovered = None
 
     def leave(self):
-        """Up to the provider and back: (path of the callback, relais_login cookie of the browser)."""
+        """Up to the provider and back: (path of the callback, teampaste_login cookie of the browser)."""
         status, _, headers = self.signed_out("GET", "/auth/login")
         self.assertEqual(status, 302)
         back = self.idp.approve(headers["Location"])
         self.assertTrue(back.startswith(self.base + "/auth/callback?"))
-        return back[len(self.base):], "; relais_login=" + value(cookies(headers)["relais_login"])
+        return back[len(self.base):], "; teampaste_login=" + value(cookies(headers)["teampaste_login"])
 
     def sign_in(self, more=""):
         path, login = self.leave()
@@ -311,28 +311,29 @@ class OidcTest(CommonRules, SignInCase):
         self.assertEqual(reply[0], status)
         self.assertIn(b"/static/login.js", reply[1])
         self.assertIn(f'role="alert">{text}</p>', reply[1].decode())
-        self.assertNotIn("relais_session", cookies(reply[2]))
-        self.assertIn("; Path=/auth; Max-Age=0;", cookies(reply[2])["relais_login"])
+        self.assertNotIn("teampaste_session", cookies(reply[2]))
+        self.assertIn("; Path=/auth; Max-Age=0;", cookies(reply[2])["teampaste_login"])
 
     def test_sign_in(self):
         _, _, headers = self.signed_out("GET", "/auth/login")
         self.assertTrue(headers["Location"].startswith(self.idp.issuer + "/authorize?"))
-        self.assertTrue(cookies(headers)["relais_login"].endswith("; Path=/auth; Max-Age=600; HttpOnly; SameSite=Lax"))
+        login = cookies(headers)["teampaste_login"]
+        self.assertTrue(login.endswith("; Path=/auth; Max-Age=600; HttpOnly; SameSite=Lax"))
         status, body, headers = self.sign_in()
         self.assertEqual((status, body, headers["Location"]), (303, b"", "/"))
         found = cookies(headers)
-        self.assertTrue(found["relais_session"].endswith("; Path=/; Max-Age=7200; HttpOnly; SameSite=Lax"))
-        self.assertIn("; Path=/auth; Max-Age=0;", found["relais_login"])
-        self.assert_signed_in(value(found["relais_session"]), "ana@corp.fr")
+        self.assertTrue(found["teampaste_session"].endswith("; Path=/; Max-Age=7200; HttpOnly; SameSite=Lax"))
+        self.assertIn("; Path=/auth; Max-Age=0;", found["teampaste_login"])
+        self.assert_signed_in(value(found["teampaste_session"]), "ana@corp.fr")
 
     def test_signing_in_again_replaces_the_session(self):
         old = self.cookie.rpartition("=")[2]
-        self.assertEqual(self.sign_in("; relais_session=" + old)[0], 303)
+        self.assertEqual(self.sign_in("; teampaste_session=" + old)[0], 303)
         self.assertIsNone(self.server.sessions.find(old))
 
     def test_account_not_allowed(self):
         self.idp.claims = {"email": "eve@other.example"}
-        self.assert_refused(self.sign_in(), 403, "Le compte eve@other.example n&#x27;a pas accès à Relais.")
+        self.assert_refused(self.sign_in(), 403, "Le compte eve@other.example n&#x27;a pas accès à TeamPaste.")
 
     def test_account_name_cannot_write_in_the_page(self):
         name = '"><script>alert(1)</script>{{mode}}'
@@ -341,14 +342,14 @@ class OidcTest(CommonRules, SignInCase):
         self.assertNotIn("<script>alert", body)
         self.assertIn("&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;{{mode}}", body)
         token = self.server.sessions.create(name)
-        body = self.signed_out("GET", "/", more="; relais_session=" + token)[1].decode()
+        body = self.signed_out("GET", "/", more="; teampaste_session=" + token)[1].decode()
         self.assertIn('data-user="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;{{mode}}"', body)
 
     def test_callbacks_that_are_not_ours(self):
         failed = "La connexion n&#x27;a pas abouti. Réessayer."
         path, login = self.leave()
         self.assert_refused(self.signed_out("GET", path), 403, failed)  # started in another browser
-        self.assert_refused(self.signed_out("GET", path, more="; relais_login=other"), 403, failed)
+        self.assert_refused(self.signed_out("GET", path, more="; teampaste_login=other"), 403, failed)
         self.assert_refused(self.signed_out("GET", "/auth/callback", more=login), 403, failed)
         self.assertEqual(self.signed_out("GET", path, more=login)[0], 303)
         self.assert_refused(self.signed_out("GET", path, more=login), 403, failed)  # works once
@@ -374,7 +375,7 @@ class OidcTest(CommonRules, SignInCase):
         self.assertEqual(self.request("GET", "/api")[0], 200)  # who is signed in keeps working
 
     def test_starts_without_the_provider(self):
-        data = Path(tempfile.mkdtemp(prefix="relais-auth-"))
+        data = Path(tempfile.mkdtemp(prefix="teampaste-auth-"))
         self.addCleanup(shutil.rmtree, data, True)
         config = dataclasses.replace(self.config, data=data, oidc_issuer="http://127.0.0.1:9")
         server = Server(config, ("127.0.0.1", 0))
@@ -393,23 +394,26 @@ class OidcTest(CommonRules, SignInCase):
 
     def test_cookies_behind_an_https_proxy(self):
         """Those of the sign-in are Secure. The pass is not: a browser on another address, in clear, would lose it
-        and start the check again and again instead of going to RELAIS_URL."""
+        and start the check again and again instead of going to TEAMPASTE_URL."""
         path, login = self.leave()
-        self.server.config = dataclasses.replace(self.config, url="https://relais.corp.fr")
+        self.server.config = dataclasses.replace(self.config, url="https://teampaste.corp.fr")
         found = {**cookies(self.signed_out("GET", "/auth/login")[2]),
                  **cookies(self.signed_out("GET", path, more=login)[2])}
-        self.assertEqual(sorted(found), ["relais_login", "relais_session"])
+        self.assertEqual(sorted(found), ["teampaste_login", "teampaste_session"])
         for cookie in found.values():
             self.assertTrue(cookie.endswith("; Secure"), cookie)
         challenge = self.check_page_challenge()
         self.assertNotIn("Secure", self.verify(challenge, solve(challenge))[2]["Set-Cookie"])
 
     def test_same_address_written_otherwise(self):
-        names = self.config.host_names | {"relais.corp.fr"}
+        names = self.config.host_names | {"teampaste.corp.fr"}
         for url, home, away in (
-                ("https://relais.corp.fr", ("Relais.Corp.FR", "relais.corp.fr.:443"), ("relais.corp.fr:80",)),
-                ("https://relais.corp.fr:443", ("relais.corp.fr", "relais.corp.fr:443"), ("relais.corp.fr:789",)),
-                ("https://relais.corp.fr:8443", ("relais.corp.fr:8443",), ("relais.corp.fr", "relais.corp.fr:443")),
+                ("https://teampaste.corp.fr", ("TeamPaste.Corp.FR", "teampaste.corp.fr.:443"),
+                 ("teampaste.corp.fr:80",)),
+                ("https://teampaste.corp.fr:443", ("teampaste.corp.fr", "teampaste.corp.fr:443"),
+                 ("teampaste.corp.fr:789",)),
+                ("https://teampaste.corp.fr:8443", ("teampaste.corp.fr:8443",),
+                 ("teampaste.corp.fr", "teampaste.corp.fr:443")),
                 ("http://localhost", ("localhost", "LOCALHOST:80"), ("localhost:443",)),
                 ("http://[::1]:789", ("[::1]:789",), ("[::1]",))):
             self.server.config = dataclasses.replace(self.config, url=url, host_names=names)
@@ -427,8 +431,8 @@ class OidcTest(CommonRules, SignInCase):
     def test_log_names_the_account(self):
         with self.log_lines() as lines:
             path, login = self.leave()
-            token = value(cookies(self.signed_out("GET", path, more=login)[2])["relais_session"])
-            mine = {"Cookie": f"{self.browser_pass}; relais_session={token}"}
+            token = value(cookies(self.signed_out("GET", path, more=login)[2])["teampaste_session"])
+            mine = {"Cookie": f"{self.browser_pass}; teampaste_session={token}"}
             self.request("POST", "/clip", b"x" * 64, mine)
             self.request("POST", "/auth/logout", b"", mine)
             self.signed_out("GET", path, more=login)
@@ -447,7 +451,7 @@ class OidcTest(CommonRules, SignInCase):
     def test_account_name_cannot_forge_a_log_line(self):
         token = self.server.sessions.create("ana\n10.0.0.9 clear\x1b[2K\u202e")
         with self.log_lines() as lines:
-            self.request("POST", "/clear", b"", {"Cookie": f"{self.browser_pass}; relais_session={token}"})
+            self.request("POST", "/clear", b"", {"Cookie": f"{self.browser_pass}; teampaste_session={token}"})
         self.assertEqual(lines, ["127.0.0.1 ana?10.0.0.9 clear?[2K? clear"])
 
     def test_maintenance_prunes_abandoned_sign_ins(self):
@@ -458,7 +462,7 @@ class OidcTest(CommonRules, SignInCase):
 
 
 class OpenTest(ServerTestCase):
-    """Without RELAIS_AUTH, nothing asks for a session and the sign-in routes do not exist."""
+    """Without TEAMPASTE_AUTH, nothing asks for a session and the sign-in routes do not exist."""
 
     def test_no_sign_in(self):
         self.assertIsNone(self.server.sessions)

@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="web/static/logo.svg" width="88" alt="Relais">
-  <h1>Relais</h1>
+  <img src="web/static/logo.svg" width="88" alt="TeamPaste">
+  <h1>TeamPaste</h1>
   <p><strong>Le presse-papiers partagé de l'équipe, sur son propre réseau.</strong></p>
   <p>Coller un texte, une commande, une capture d'écran ou un fichier sur un PC, le copier sur un autre. Un navigateur suffit : rien à installer sur les postes.</p>
   <p>
@@ -9,13 +9,9 @@
     <img src="https://img.shields.io/badge/licence-MIT-3b3f46" alt="Licence MIT">
   </p>
   <p><strong>Français</strong>, <a href="README.md">English</a></p>
-  <picture>
-    <source media="(max-width: 767px)" srcset="docs/demo-mobile.avif">
-    <img src="docs/demo.avif" alt="Démonstration : une commande est saisie, envoyée et copiée, un fichier est déposé, les colonnes sont inversées, puis une commande supprimée est restaurée depuis l'Historique" width="860">
-  </picture>
 </div>
 
-## Pourquoi Relais
+## Pourquoi TeamPaste
 
 - Remplace l'e-mail, le message WhatsApp ou la clé USB pour passer un texte ou une image d'un PC à l'autre
 - Un espace commun à tous, en direct sur chaque page ouverte, sans compte à créer
@@ -26,15 +22,15 @@
 - Suppressions annulables pendant 10 minutes
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="Interface de Relais" height="380">
-  <img src="docs/screenshot-mobile.png" alt="Relais sur mobile" height="380">
+  <img src="docs/screenshot.png" alt="Interface de TeamPaste" height="380">
+  <img src="docs/screenshot-mobile.png" alt="TeamPaste sur mobile" height="380">
 </p>
 
-## Relais ou LocalSend ?
+## TeamPaste ou LocalSend ?
 
 [LocalSend](https://github.com/localsend/localsend) est un excellent outil, bien plus répandu, pour un autre besoin.
 
-| | Relais | LocalSend |
+| | TeamPaste | LocalSend |
 |---|---|---|
 | Fait pour | Un espace que toute l'équipe consulte | Un envoi d'un appareil à un autre |
 | Sur chaque appareil | Un navigateur | L'application LocalSend, ou sa page web pour un usage ponctuel |
@@ -43,11 +39,13 @@
 | Contenu | Reste disponible pour tous, 7 jours par défaut | Va à l'appareil qui le reçoit |
 | Chiffrement | Une fois un [certificat](SECURITY.md#https) en place | D'origine |
 
-LocalSend convient aux appareils personnels, à un envoi vers une personne ou à un lieu sans serveur. Relais convient aux PC d'entreprise où rien ne peut être installé, ou à un texte dont tout le monde a besoin.
+LocalSend convient aux appareils personnels, à un envoi vers une personne ou à un lieu sans serveur. TeamPaste convient aux PC d'entreprise où rien ne peut être installé, ou à un texte dont tout le monde a besoin.
 
 ## Installation
 
-La prochaine version sera aussi proposée en un seul fichier à télécharger et à lancer (`relais.pyz`, `relais.exe` pour Windows) et en image Docker prête à l'emploi.
+La prochaine version sera aussi proposée en un seul fichier à télécharger et à lancer (`teampaste.pyz`, `teampaste.exe` pour Windows) et en image Docker prête à l'emploi.
+
+La version 1.1.0 porte encore l'ancien nom de TeamPaste, Relais : ses commandes ci-dessous aussi, et ses réglages commencent par `RELAIS_` au lieu de `TEAMPASTE_`. La mise à jour vers la prochaine version gardera les réglages et les données.
 
 Prérequis : serveur Linux avec Python 3.9 ou plus récent et systemd, ou Docker. Le `python3` de toute distribution maintenue convient, celui de RHEL 9 et de ses dérivés compris.
 
@@ -88,40 +86,40 @@ Relais filtre et protège par adresse de poste. Docker classique la transmet ; e
 **Essai rapide**, sans installation :
 
 ```bash
-git clone https://github.com/hdclans/relais.git && cd relais
-RELAIS_PORT=8080 python3 -m relais
+git clone https://github.com/hdclans/teampaste.git && cd teampaste
+TEAMPASTE_PORT=8080 python3 -m teampaste
 ```
 
 ## Configuration
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `RELAIS_PORT` | `789` | Port d'écoute |
-| `RELAIS_HOST` | `0.0.0.0` | Adresse d'écoute |
-| `RELAIS_DIR` | `./data` (`/var/lib/relais` avec le service) | Dossier des commandes et fichiers |
-| `RELAIS_MAX_UPLOAD` | `200` | Taille maximale d'un fichier, en Mo |
-| `RELAIS_MAX_STORAGE` | `2048` | Espace total des fichiers, en Mo |
-| `RELAIS_TTL` | `168` | Délai avant effacement automatique, en heures (`0` = jamais) |
-| `RELAIS_ALLOW` | `private` | Réseaux autorisés : `private` (réseaux locaux et VPN), liste CIDR ou `any` |
-| `RELAIS_HOSTS` | | Noms d'hôte supplémentaires (adresses IP et nom de la machine déjà acceptés) |
-| `RELAIS_LANG` | `auto` | Langue de l'interface : `auto` (celle du navigateur, avec un bouton pour en changer ; français s'il ne demande ni l'un ni l'autre), `fr` ou `en` (celle-là seulement). En 1.1.0 : `fr` (défaut) ou `en` |
-| `RELAIS_TLS_CERT` | | Certificat PEM : active le HTTPS ([mise en place](SECURITY.md#https)) |
-| `RELAIS_TLS_KEY` | | Clé privée PEM, si elle n'est pas dans le certificat |
-| `RELAIS_TOKEN` | | Jeton facultatif pour les scripts, 16 caractères au moins ([usage](#en-ligne-de-commande)) |
-| `RELAIS_AUTH` | `none` | [Connexion](#connexion) : `none`, `password` ou `oidc` |
+| `TEAMPASTE_PORT` | `789` | Port d'écoute |
+| `TEAMPASTE_HOST` | `0.0.0.0` | Adresse d'écoute |
+| `TEAMPASTE_DIR` | `./data` (`/var/lib/teampaste` avec le service) | Dossier des commandes et fichiers |
+| `TEAMPASTE_MAX_UPLOAD` | `200` | Taille maximale d'un fichier, en Mo |
+| `TEAMPASTE_MAX_STORAGE` | `2048` | Espace total des fichiers, en Mo |
+| `TEAMPASTE_TTL` | `168` | Délai avant effacement automatique, en heures (`0` = jamais) |
+| `TEAMPASTE_ALLOW` | `private` | Réseaux autorisés : `private` (réseaux locaux et VPN), liste CIDR ou `any` |
+| `TEAMPASTE_HOSTS` | | Noms d'hôte supplémentaires (adresses IP et nom de la machine déjà acceptés) |
+| `TEAMPASTE_LANG` | `auto` | Langue de l'interface : `auto` (celle du navigateur, avec un bouton pour en changer ; français s'il ne demande ni l'un ni l'autre), `fr` ou `en` (celle-là seulement). En 1.1.0 : `fr` (défaut) ou `en` |
+| `TEAMPASTE_TLS_CERT` | | Certificat PEM : active le HTTPS ([mise en place](SECURITY.md#https)) |
+| `TEAMPASTE_TLS_KEY` | | Clé privée PEM, si elle n'est pas dans le certificat |
+| `TEAMPASTE_TOKEN` | | Jeton facultatif pour les scripts, 16 caractères au moins ([usage](#en-ligne-de-commande)) |
+| `TEAMPASTE_AUTH` | `none` | [Connexion](#connexion) : `none`, `password` ou `oidc` |
 
-Avec le service, les réglages s'ajoutent par `sudo systemctl edit relais`, puis `sudo systemctl restart relais` :
+Avec le service, les réglages s'ajoutent par `sudo systemctl edit teampaste`, puis `sudo systemctl restart teampaste` :
 
 ```ini
 [Service]
-Environment=RELAIS_ALLOW=127.0.0.0/8,192.168.1.0/24
+Environment=TEAMPASTE_ALLOW=127.0.0.0/8,192.168.1.0/24
 ```
 
 ## Connexion
 
-Par défaut, aucun compte n'est nécessaire. Pour choisir qui entre, régler `RELAIS_AUTH` :
+Par défaut, aucun compte n'est nécessaire. Pour choisir qui entre, régler `TEAMPASTE_AUTH` :
 
-| `RELAIS_AUTH` | Qui entre |
+| `TEAMPASTE_AUTH` | Qui entre |
 |---|---|
 | `none` (défaut) | tout navigateur d'un réseau autorisé |
 | `password` | qui connaît le mot de passe commun |
@@ -131,33 +129,33 @@ Par défaut, aucun compte n'est nécessaire. Pour choisir qui entre, régler `RE
 
 ## En ligne de commande
 
-Pour un script ou un poste sans navigateur (PC fraîchement installé, serveur), Relais accepte un jeton à la place de la vérification du navigateur et de la connexion. Il est facultatif : sans lui, rien ne change. Le générer une fois, par exemple avec `openssl rand -hex 16`, puis l'ajouter par `sudo systemctl edit relais` :
+Pour un script ou un poste sans navigateur (PC fraîchement installé, serveur), TeamPaste accepte un jeton à la place de la vérification du navigateur et de la connexion. Il est facultatif : sans lui, rien ne change. Le générer une fois, par exemple avec `openssl rand -hex 16`, puis l'ajouter par `sudo systemctl edit teampaste` :
 
 ```ini
 [Service]
-Environment=RELAIS_TOKEN=<jeton>
+Environment=TEAMPASTE_TOKEN=<jeton>
 ```
 
 PowerShell :
 
 ```powershell
 $h = @{ Authorization = "Bearer <jeton>" }
-irm http://relais:789/raw -Headers $h                                   # dernière commande
-irm http://relais:789/clip -Method Post -Headers $h -Body "Get-Disk" -ContentType "text/plain; charset=utf-8"
-irm "http://relais:789/up?name=rapport.txt" -Method Post -Headers $h -InFile .\rapport.txt
-irm http://relais:789/f/rapport.txt -Headers $h -OutFile rapport.txt
+irm http://teampaste:789/raw -Headers $h                                   # dernière commande
+irm http://teampaste:789/clip -Method Post -Headers $h -Body "Get-Disk" -ContentType "text/plain; charset=utf-8"
+irm "http://teampaste:789/up?name=rapport.txt" -Method Post -Headers $h -InFile .\rapport.txt
+irm http://teampaste:789/f/rapport.txt -Headers $h -OutFile rapport.txt
 ```
 
 curl :
 
 ```bash
-curl -H "Authorization: Bearer <jeton>" http://relais:789/raw
-curl -H "Authorization: Bearer <jeton>" --data-binary @script.sh http://relais:789/clip
-curl -H "Authorization: Bearer <jeton>" --data-binary @rapport.txt "http://relais:789/up?name=rapport.txt"
-curl -H "Authorization: Bearer <jeton>" -O http://relais:789/f/rapport.txt
+curl -H "Authorization: Bearer <jeton>" http://teampaste:789/raw
+curl -H "Authorization: Bearer <jeton>" --data-binary @script.sh http://teampaste:789/clip
+curl -H "Authorization: Bearer <jeton>" --data-binary @rapport.txt "http://teampaste:789/up?name=rapport.txt"
+curl -H "Authorization: Bearer <jeton>" -O http://teampaste:789/f/rapport.txt
 ```
 
-Le jeton donne le même accès que la page, depuis les réseaux autorisés seulement et dans tous les modes de connexion. Le garder hors des scripts partagés ; pour le changer, modifier la variable puis `sudo systemctl restart relais`. Sans HTTPS, il circule en clair.
+Le jeton donne le même accès que la page, depuis les réseaux autorisés seulement et dans tous les modes de connexion. Le garder hors des scripts partagés ; pour le changer, modifier la variable puis `sudo systemctl restart teampaste`. Sans HTTPS, il circule en clair.
 
 ## Sécurité
 
@@ -180,7 +178,7 @@ Développement, tests et conventions : [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Crédits
 
-Relais s'appuie sur les projets suivants :
+TeamPaste s'appuie sur les projets suivants :
 
 - **Fond animé** : effet [RINGS](https://www.vantajs.com/?effect=rings) de [Vanta.js](https://github.com/tengbao/vanta) par [Teng Bao](https://github.com/tengbao), palette adaptée, sur [three.js](https://github.com/mrdoob/three.js) de [Ricardo Cabello (mrdoob)](https://github.com/mrdoob) et ses contributeurs
 - **Panneaux en verre** : [liquid-glass-react](https://github.com/rdev/liquid-glass-react) par [Max Rovensky](https://github.com/rdev)

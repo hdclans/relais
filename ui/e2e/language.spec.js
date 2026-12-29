@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectAccessible, expectNoOverflow, expectToolBar, openLogin, reset, signIn } from "./helpers.js";
 
-// RELAIS_LANG=auto: the browser's language, and a switch.
+// TEAMPASTE_LANG=auto: the browser's language, and a switch.
 const page = locale => async ({ browser, baseURL }, use) => {
   const context = await browser.newContext({ locale, baseURL });
   await use(await context.newPage());
@@ -52,7 +52,7 @@ it("the header holds from 320 to 1440 px with the switch and Sign out, offline t
     await expectToolBar(french, 4);
     const [title, end, tools] = await Promise.all(["h1", ".header-end", ".tools"].map(s => french.locator(s).boundingBox()));
     const left = Math.min(...await french.locator(".header-end > *").evaluateAll(all => all.map(e => e.getBoundingClientRect().left)));
-    expect(left, `${width} px`).toBeGreaterThan(title.x + 75);
+    expect(left, `${width} px`).toBeGreaterThan(title.x + 100);
     if (Math.abs(end.y - tools.y) < 20) expect(left, `${width} px`).toBeGreaterThan(tools.x + tools.width);
   }
 });

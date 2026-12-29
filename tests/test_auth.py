@@ -1,4 +1,4 @@
-"""Sessions and the shared password (relais.auth), without a browser."""
+"""Sessions and the shared password (teampaste.auth), without a browser."""
 
 import contextlib
 import dataclasses
@@ -14,17 +14,17 @@ from unittest import mock
 
 from helpers import PRIVATE
 
-from relais import auth
-from relais.auth import Sessions, fingerprint, password_matches
-from relais.config import Config
-from relais.server import Server
+from teampaste import auth
+from teampaste.auth import Sessions, fingerprint, password_matches
+from teampaste.config import Config
+from teampaste.server import Server
 
 PASSWORD = "Réseau du 3e étage"  # noqa: S105  (test value)
 
 
 class DataDirectory(unittest.TestCase):
     def setUp(self):
-        self.data = Path(tempfile.mkdtemp(prefix="relais-auth-"))
+        self.data = Path(tempfile.mkdtemp(prefix="teampaste-auth-"))
         self.addCleanup(shutil.rmtree, self.data, True)
         self.path = self.data / "sessions.json"
 
@@ -66,16 +66,16 @@ class SessionsTest(DataDirectory):
     def test_end_is_fixed_at_sign_in(self):
         sessions = self.sessions(ttl=100)
         token, now = sessions.create(), time.time()
-        with mock.patch("relais.auth.time.time", lambda: now + 99):
+        with mock.patch("teampaste.auth.time.time", lambda: now + 99):
             self.assertEqual(sessions.find(token), "")
-        with mock.patch("relais.auth.time.time", lambda: now + 101):
+        with mock.patch("teampaste.auth.time.time", lambda: now + 101):
             self.assertIsNone(sessions.find(token))  # being used did not push the end back
             self.assertIsNone(self.sessions(ttl=100).find(token))
 
     def test_shorter_setting_applies_to_open_sessions(self):
         token, now = self.sessions(ttl=1000).create(), time.time()
         shorter, longer = self.sessions(ttl=10), self.sessions(ttl=5000)
-        with mock.patch("relais.auth.time.time", lambda: now + 11):
+        with mock.patch("teampaste.auth.time.time", lambda: now + 11):
             self.assertIsNone(shorter.find(token))
             self.assertIsNone(longer.find(token))  # the shorter end was kept
 
@@ -106,7 +106,7 @@ class SessionsTest(DataDirectory):
         written = self.path.stat().st_mtime_ns
         sessions.prune()
         self.assertEqual(self.path.stat().st_mtime_ns, written)  # nothing ended, nothing written
-        with mock.patch("relais.auth.time.time", lambda: now + 50):
+        with mock.patch("teampaste.auth.time.time", lambda: now + 50):
             sessions.prune()
         self.assertEqual(list(sessions.sessions), [auth.digest(kept)])
         self.assertNotIn(auth.digest(old), self.path.read_text())
@@ -115,7 +115,8 @@ class SessionsTest(DataDirectory):
         """The file cannot be written: it goes, so the session ended here is not in it at the next start."""
         sessions, out = self.sessions(), io.StringIO()
         ended, kept = sessions.create(), sessions.create()
-        with mock.patch("relais.auth.write_private", side_effect=OSError("disk full")), contextlib.redirect_stdout(out):
+        with mock.patch("teampaste.auth.write_private", side_effect=OSError("disk full")), \
+                contextlib.redirect_stdout(out):
             sessions.revoke(ended)
         self.assertIn("sessions not saved", out.getvalue())
         self.assertEqual((sessions.find(ended), sessions.find(kept)), (None, ""))
@@ -125,8 +126,8 @@ class SessionsTest(DataDirectory):
 
 class SettingsTest(DataDirectory):
     def oidc(self, **values):
-        return Config(**{"data": self.data, "auth": "oidc", "url": "https://relais.corp.fr",
-                         "oidc_issuer": "https://sso.corp.fr", "oidc_client_id": "relais",
+        return Config(**{"data": self.data, "auth": "oidc", "url": "https://teampaste.corp.fr",
+                         "oidc_issuer": "https://sso.corp.fr", "oidc_client_id": "teampaste",
                          "oidc_client_secret": "s", "oidc_allow": frozenset({"@corp.fr", "eve@x.fr"}), **values})
 
     def test_fingerprint_follows_who_gets_in(self):
@@ -141,7 +142,7 @@ class SettingsTest(DataDirectory):
 
     def test_password_fingerprint_is_slow_and_salted(self):
         config = Config(data=self.data, auth="password", password=PASSWORD)
-        with mock.patch("relais.auth.hashlib.pbkdf2_hmac", return_value=b"x") as slow:
+        with mock.patch("teampaste.auth.hashlib.pbkdf2_hmac", return_value=b"x") as slow:
             fingerprint(config)
         _, password, salt, rounds = slow.call_args[0]
         self.assertEqual((password, salt.hex()), (PASSWORD.encode(), (self.data / "secret").read_text()))

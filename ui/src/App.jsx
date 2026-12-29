@@ -45,8 +45,8 @@ function describe(clips, files) {
 export default function App() {
   // `loads` counts the states received: the first one appears without motion.
   const [state, setState] = useState({ clips: [], files: [], bin: [], loads: 0 });
-  const [effects, setEffects] = useState(() => !!window.relaisEffects?.isOn());
-  const [swapped, setSwapped] = useState(() => loadPref("relais-swap") === "1");
+  const [effects, setEffects] = useState(() => !!window.teampasteEffects?.isOn());
+  const [swapped, setSwapped] = useState(() => loadPref("teampaste-swap") === "1");
   const [dragging, setDragging] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
   const [connection, setConnection] = useState("connecting");
@@ -153,7 +153,7 @@ export default function App() {
   // takes each column from where it was).
   const toggleSwap = () => {
     const next = !swapped;
-    savePref("relais-swap", next ? "1" : "0");
+    savePref("teampaste-swap", next ? "1" : "0");
     flip([...document.querySelectorAll(".columns > section")], () => flushSync(() => setSwapped(next)));
   };
 
@@ -211,12 +211,12 @@ export default function App() {
   return (
     <main className={swapped ? "swapped" : undefined}>
       <header>
-        <h1>Relais<span>.</span></h1>
+        <h1>TeamPaste<span>.</span></h1>
         {page === "main" && <nav className="tools" aria-label={t("actions")}>
           <button className="tool" onClick={toggleSwap} title={t("swapTitle")}>
             <Icon name="swap" size={16} /> <span className="tool-label">{t("swap")}</span>
           </button>
-          <button className="tool" aria-pressed={effects} onClick={() => setEffects(window.relaisEffects?.toggle() ?? false)}
+          <button className="tool" aria-pressed={effects} onClick={() => setEffects(window.teampasteEffects?.toggle() ?? false)}
             title={t("effectsTitle")}>
             <Icon name="effects" size={16} /> <span className="tool-label">{t("effects")}</span>
           </button>
@@ -232,7 +232,7 @@ export default function App() {
         <div className="header-end">
           {connection === "offline" && <span className="offline" title={t("offlineTitle")}>{t("offline")}</span>}
           {otherLanguage && (
-            <button className="language" lang={otherLanguage} onClick={window.relaisSwitchLanguage}>{otherLanguageName}</button>
+            <button className="language" lang={otherLanguage} onClick={window.teampasteSwitchLanguage}>{otherLanguageName}</button>
           )}
           {hasSession && (
             <button className="logout" onClick={() => attempt(signOut, t("logoutFailed"))} title={logoutTitle} aria-label={logoutTitle}>

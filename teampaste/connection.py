@@ -1,7 +1,7 @@
 """One connection: TLS handshake, timeouts, log, replies, and reading the request.
 
-The bottom layer of the handler: Connection, then Access (relais.access), Login (relais.login) and
-Handler (relais.handler), each knowing only the ones before it. Shared state is reached through the
+The bottom layer of the handler: Connection, then Access (teampaste.access), Login (teampaste.login) and
+Handler (teampaste.handler), each knowing only the ones before it. Shared state is reached through the
 server: config, store, check, shield, languages, sessions, provider.
 """
 
@@ -128,7 +128,7 @@ class Connection(BaseHTTPRequestHandler):
     # -- log ------------------------------------------------------------------
 
     def log(self, action):
-        """One line per action with the client address and account, never contents (journalctl -u relais)."""
+        """One line per action with the client address and account, never contents (journalctl -u teampaste)."""
         print(printable(" ".join(filter(None, (self.client_address[0], self.user, action)))), flush=True)
 
     def log_message(self, *args):
@@ -165,7 +165,7 @@ class Connection(BaseHTTPRequestHandler):
 
     def version_string(self):
         """The Server header: no version, neither ours nor Python's, for a scanner to look up."""
-        return "Relais"
+        return "TeamPaste"
 
     def send_page(self, name, values, status=HTTPStatus.OK, headers=()):
         """An HTML page from web/, its {{placeholders}} filled in with `values`, escaped, and with {{lang}},
@@ -196,7 +196,7 @@ class Connection(BaseHTTPRequestHandler):
 
     def set_cookie(self, name, value, max_age, path="/", secure=None):
         """The header that sets a cookie, or drops it with a `max_age` of 0. Secure, unless told otherwise,
-        over HTTPS or when RELAIS_URL says that a proxy serves it, so the browser never sends it in clear."""
+        over HTTPS or when TEAMPASTE_URL says that a proxy serves it, so the browser never sends it in clear."""
         if secure is None:
             secure = self.secure or (self.config.url or "").startswith("https:")
         return "Set-Cookie", (f"{name}={value}; Path={path}; Max-Age={max_age}; HttpOnly; SameSite=Lax"

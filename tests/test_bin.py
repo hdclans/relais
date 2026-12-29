@@ -6,8 +6,8 @@ import urllib.parse
 
 from helpers import ServerTestCase
 
-from relais.config import MB
-from relais.storage import MAX_CLIPS, UNDO_WINDOW, Store
+from teampaste.config import MB
+from teampaste.storage import MAX_CLIPS, UNDO_WINDOW, Store
 
 
 class BinTest(ServerTestCase):

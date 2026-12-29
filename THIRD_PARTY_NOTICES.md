@@ -1,6 +1,6 @@
 # Third-party software
 
-Relais ships or bundles the following open-source components.
+TeamPaste ships or bundles the following open-source components.
 
 | Component | Version | License | Where |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Relais ships or bundles the following open-source components.
 The sign-in button shows the logo of the provider, unmodified, from `web/static/providers/`: Microsoft
 ([branding guidelines](https://learn.microsoft.com/en-us/entra/identity-platform/howto-add-branding-in-apps)) and Google
 ([branding guidelines](https://developers.google.com/identity/branding-guidelines)). They are trademarks of their
-owners, used only to name the account to sign in with; the MIT license of Relais does not cover them.
+owners, used only to name the account to sign in with; the MIT license of TeamPaste does not cover them.
 
 License texts: the minified files keep their headers, `web/static/app.js.LEGAL.txt` lists the
 notices esbuild keeps from the bundle (React, scheduler), `web/static/licenses/` holds those of

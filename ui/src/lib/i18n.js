@@ -1,4 +1,4 @@
-// Interface texts in the language the server chose (RELAIS_LANG, or the browser's) and wrote into <html lang>.
+// Interface texts in the language the server chose (TEAMPASTE_LANG, or the browser's) and wrote into <html lang>.
 // <html data-other> names the one the page offers to switch to, if any (web/static/shared.js).
 // Texts live in locales/<lang>.json, next to the server's own.
 import fr from "../../../locales/fr.json";
