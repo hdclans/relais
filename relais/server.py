@@ -1,5 +1,6 @@
 """The threaded HTTP(S) server: connection limits, optional TLS and the shared state."""
 
+import os
 import ssl
 import threading
 import time
@@ -31,6 +32,8 @@ class Server(ThreadingHTTPServer):
 
     Holds what every request shares: config, store, browser check, shield, languages, sessions (None in mode
     "none") and sign-in provider (None unless in mode "oidc")."""
+
+    allow_reuse_address = os.name != "nt"  # on Windows it would let another program take the port over
 
     def __init__(self, config, address=None):
         self.config = config

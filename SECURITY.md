@@ -69,6 +69,7 @@ Loopback addresses are exempt.
 These are accepted trade-offs for an internal tool:
 
 - **One shared space.** Whatever the mode, everyone who gets in sees and can delete everything. Relais is not meant for passwords or secrets.
+- **On Windows, the folder decides who reads the data.** The files private to the service on Linux take the permissions of the folder Relais stands in: keep it in a personal folder, not in one every account of the computer can open.
 - **No authentication by default.** With `RELAIS_AUTH=none`, everyone on an allowed network gets in.
 - **The shared password names no one.** The log shows an address, not a person. When someone leaves, change the password: everyone signs in again.
 - **A disabled account keeps its session** until `RELAIS_SESSION` ends, 12 hours by default with `oidc`: Relais asks the provider at sign-in only. To cut access at once, change `RELAIS_OIDC_ALLOW` or `RELAIS_OIDC_GROUPS`, or delete `sessions.json` while Relais is stopped: everyone signs in again.

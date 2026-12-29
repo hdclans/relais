@@ -37,7 +37,7 @@
 | | Relais | LocalSend |
 |---|---|---|
 | Made for | A space the whole team reads | A transfer from one device to another |
-| On each device | A browser | The LocalSend app |
+| On each device | A browser | The LocalSend app, or its web page for occasional use |
 | Server | One, on Linux or Docker | None |
 | Firewall | One port, on the server | Port 53317 open to incoming connections on the devices |
 | Content | Stays available to everyone, 7 days by default | Goes to the device that receives it |
@@ -46,6 +46,8 @@
 LocalSend suits personal devices, a transfer to one person or a place without a server. Relais suits company PCs where nothing may be installed, or a text everyone needs.
 
 ## Installation
+
+The next version will also come as one file to download and run (`relais.pyz`, `relais.exe` for Windows) and as a ready container image.
 
 Requirements: a Linux server with Python 3.9 or later and systemd, or Docker. The `python3` of any maintained distribution works, RHEL 9 and its derivatives included.
 

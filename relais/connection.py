@@ -15,7 +15,7 @@ import urllib.parse
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
 
-from .config import WEB
+from .assets import assets
 from .i18n import COOKIE
 from .shield import BAN_SECONDS, strike_weight
 
@@ -175,7 +175,7 @@ class Connection(BaseHTTPRequestHandler):
         values = {"lang": self.texts.lang, "other": other.lang if other else "",
                   "language": other("language") if other else "", **values}
         page = re.sub(r"\{\{(\w+)\}\}", lambda found: html.escape(values[found[1]]),
-                      (WEB / name).read_text(encoding="utf-8"))
+                      assets()[f"web/{name}"].decode())
         self.send(page, "text/html; charset=utf-8", status, headers=[*PAGE_HEADERS, *headers])
 
     def fail(self, status, message, headers=()):

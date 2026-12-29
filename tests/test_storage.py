@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import helpers  # noqa: F401  (puts the project on sys.path)
+from helpers import PRIVATE
 
 from relais.check import load_secret
 from relais.storage import MAX_NAME, Store, safe_name, unique_path
@@ -65,7 +65,7 @@ class StorageTest(unittest.TestCase):
             secret = load_secret(path)
             self.assertEqual(len(secret), 32)
             self.assertEqual(load_secret(path), secret)
-            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(path.stat().st_mode & 0o777, PRIVATE)
 
     def test_leftover_uploads_are_removed_at_start(self):
         (self.data / "incoming").mkdir()

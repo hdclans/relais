@@ -43,11 +43,9 @@ import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .assets import ROOT, single_file
 from .oidc import ENTRA_HOSTS, GOOGLE_HOST, is_loopback, is_safe
 
-ROOT = Path(__file__).resolve().parent.parent  # install folder: web/, locales/, data/
-WEB = ROOT / "web"
-LOCALES = ROOT / "locales"
 MB = 1024 * 1024
 LANGUAGES = ("fr", "en")  # the first one for browsers that ask for neither
 MIN_TOKEN = 16
@@ -202,11 +200,17 @@ def read_auth(env):
     return settings
 
 
+def default_data():
+    """data/ in the install folder, relais-data/ next to the single file."""
+    alone = single_file()
+    return alone.with_name("relais-data") if alone else ROOT / "data"
+
+
 @dataclass(frozen=True)
 class Config:
     host: str = "0.0.0.0"
     port: int = 789
-    data: Path = ROOT / "data"
+    data: Path = field(default_factory=default_data)
     max_upload: int = 200 * MB
     max_storage: int = 2048 * MB
     ttl: float = 168 * 3600.0  # seconds, 0 = never
@@ -254,7 +258,7 @@ class Config:
         return cls(
             host=host,
             port=port,
-            data=Path(env.get("RELAIS_DIR") or ROOT / "data"),
+            data=Path(env.get("RELAIS_DIR") or default_data()),
             max_upload=number(env, "RELAIS_MAX_UPLOAD", "200") * MB,
             max_storage=number(env, "RELAIS_MAX_STORAGE", "2048") * MB,
             ttl=number(env, "RELAIS_TTL", "168", float) * 3600,

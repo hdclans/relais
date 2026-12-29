@@ -1,5 +1,6 @@
 """Sharing commands and files, downloads, quotas and live updates."""
 
+import contextlib
 import dataclasses
 import os
 import re
@@ -260,7 +261,8 @@ class ContentTest(ServerTestCase):
             extra = socket.create_connection(server.server_address, timeout=5)
             with extra:
                 extra.sendall(b"GET /raw HTTP/1.1\r\n\r\n")
-                self.assertEqual(extra.recv(100), b"")
+                with contextlib.suppress(ConnectionError):  # how Windows reports the same end
+                    self.assertEqual(extra.recv(100), b"")
 
     def test_events_when_streams_are_full(self):
         saved = self.server.streams

@@ -139,3 +139,6 @@ jobs:
           grep -q 'RELAIS_AUTH=password needs HTTPS' refused.txt
       - if: always()
         run: docker compose logs
+
+  package:
+    uses: ./.github/workflows/package.yml

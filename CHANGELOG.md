@@ -15,6 +15,13 @@ French, English, or both. An install whose settings name a language keeps it: `R
 - Shared pictures (PNG, JPEG, GIF, WebP and BMP, up to 20 MB) show in the files list and open at full size. The browser's own menu copies them, over plain HTTP too.
 - Over HTTPS, the Copy button of pictures goes up to 20 MB instead of 1 MB, enough for a full-screen capture.
 
+**Installation**
+
+- `relais.pyz`: Relais in one file of 1.2 MB, for any computer with Python 3.9 or later. `python3 relais.pyz` starts it and prints the address to open; its data stays in `relais-data` next to it. Without root, it uses port 8789 when 789 is refused.
+- `relais.exe`: the same for Windows, without Python. The server now runs on Windows.
+- A ready container image, `ghcr.io/hdclans/relais`, for x86-64 and ARM.
+- Each of them comes with a signed proof that this repository built it (`gh attestation verify relais.exe --repo hdclans/relais`), and the files with their checksums.
+
 **Interface**
 
 - The page of deleted items is now the trash ("Corbeille"): "Historique" ("History") only names the previous commands.

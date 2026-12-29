@@ -5,6 +5,11 @@ data/
 .env
 compose.override.yaml
 
+# Packages (deploy/bundle.py, PyInstaller)
+dist/
+build/
+*.spec
+
 # UI build dependencies
 ui/node_modules/
 

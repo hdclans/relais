@@ -6,13 +6,14 @@ locales/<lang>.json holds both the server texts ("server") and the interface tex
 
 import json
 
-from .config import LANGUAGES, LOCALES, MB
+from .assets import assets
+from .config import LANGUAGES, MB
 
 COOKIE = "relais_lang"  # the language picked in the page (web/static/shared.js)
 
 
 def load(lang):
-    return json.loads((LOCALES / f"{lang}.json").read_text(encoding="utf-8"))
+    return json.loads(assets()[f"locales/{lang}.json"])
 
 
 class Texts:
