@@ -1,7 +1,7 @@
 [project]
 name = "relais"
 version = "1.1.0"
-description = "Instant command and file sharing on the internal network"
+description = "Shared clipboard for a team on the local network: texts, commands, screenshots and files"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"

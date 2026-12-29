@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import * as api from "./lib/api.js";
-import { formatSize, formatTime, loadPref, savePref } from "./lib/browser.js";
+import { formatSize, formatTime, loadPref, pastedFiles, savePref } from "./lib/browser.js";
 import { count, otherLanguage, otherLanguageName, t } from "./lib/i18n.js";
 import { hasSession, logoutTitle, signOut } from "./lib/session.js";
 import GlassPanel from "./components/GlassPanel.jsx";
@@ -157,22 +157,22 @@ export default function App() {
     flip([...document.querySelectorAll(".columns > section")], () => flushSync(() => setSwapped(next)));
   };
 
-  // Ctrl+V with the pointer over the files column shares the clipboard files
-  // (screenshots, files copied in the file manager). Text pasted into a field stays text.
+  // Ctrl+V anywhere on the main page shares the clipboard files (screenshots, files copied in the
+  // file manager). The trash has no upload status to show, so nothing is shared from there.
   const overFiles = useRef(false);
   const uploadRef = useRef(upload);
   useEffect(() => { uploadRef.current = upload; });
   useEffect(() => {
+    if (page !== "main") return;
     const onPaste = e => {
-      const data = e.clipboardData;
-      if (!overFiles.current || !data?.files.length) return;
-      if (e.target.closest?.("textarea, input") && data.types.includes("text/plain")) return;
+      const files = pastedFiles(e, overFiles.current);
+      if (!files) return;
       e.preventDefault();
-      uploadRef.current(data.files);
+      uploadRef.current(files);
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
-  }, []);
+  }, [page]);
 
   const dropHandlers = {
     onPointerEnter: () => { overFiles.current = true; },

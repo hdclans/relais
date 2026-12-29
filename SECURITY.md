@@ -39,7 +39,7 @@ Relais is built for a **trusted internal network**: a team shares commands and f
 | Malicious websites open in a user's browser (CSRF, DNS rebinding, clickjacking) | Origin check on every POST, host-name allowlist, Content-Security-Policy without inline scripts or styles, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Cross-Origin-Resource-Policy`, `nosniff`, `no-referrer`. |
 | Floods, scanners and brute force | Shield, see below. |
 | Path traversal | Uploaded names are reduced to a base name; downloads come from the files folder only; static paths are resolved and checked against their folder. |
-| Malicious files | Served as `application/octet-stream` attachments with `nosniff`: never rendered or executed by Relais. |
+| Malicious files | Always served as attachments, with `nosniff`, and as `application/octet-stream` except PNG, JPEG, GIF, WebP and BMP pictures, which the page previews and which cannot run anything (SVG can, so it is not previewed). |
 | Disk and memory exhaustion | Per-file and total quotas, reserved when an upload starts and released on any failure; file names stripped of control characters and capped at 200 bytes; uploads and downloads streamed in 256 KB chunks; content expires after 7 days; connection limits. |
 | Accidental or malicious deletion | Everything deleted, one by one or with "Clear all", waits 10 minutes in the trash ("Corbeille"): it can be restored, or deleted for good. |
 | Eavesdropping on the network | HTTPS (TLS 1.2 or later), required as soon as people sign in: with `RELAIS_AUTH`, Relais refuses to start over HTTP on the network. Optional otherwise. Cookies are then marked `Secure`. |

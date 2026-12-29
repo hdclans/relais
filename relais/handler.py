@@ -51,6 +51,17 @@ CONTENT_TYPES = {
     ".txt": "text/plain; charset=utf-8",
 }
 
+# Shared files the page previews. Pictures cannot run anything; every other file, SVG included, goes
+# out as plain bytes, and all of them as attachments: opening an address downloads, never displays.
+PREVIEW_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".bmp": "image/bmp",
+}
+
 
 class Handler(Login):
     # -- GET ------------------------------------------------------------------
@@ -100,7 +111,7 @@ class Handler(Login):
             return
         with f:
             self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Type", PREVIEW_TYPES.get(target.suffix.lower(), "application/octet-stream"))
             self.send_header("Content-Length", str(os.fstat(f.fileno()).st_size))
             self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(target.name))
             self.send_header("Cache-Control", "no-store")

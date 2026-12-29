@@ -97,7 +97,7 @@ A version is a promise to the people who installed Relais, not a record of the w
 
 Looks, texts, tests and documentation never justify a version alone. While something on `main` differs from the released version, the READMEs say so where it matters, since their commands install the released one.
 
-1. In the pull request, set the new version everywhere (a test checks it) and open its `## X.Y.Z` section at the top of `CHANGELOG.md`.
+1. In the pull request, set the new version everywhere (a test checks it) and rename the `## Unreleased` section of `CHANGELOG.md` to `## X.Y.Z`. Remove from the READMEs what only concerned the version before.
 2. Once it is merged, tag `main` and push the tag:
 
    ```bash

@@ -1,8 +1,8 @@
 <div align="center">
   <img src="web/static/logo.svg" width="88" alt="Relais">
   <h1>Relais</h1>
-  <p><strong>Partage instantané de commandes et de fichiers sur le réseau interne.</strong></p>
-  <p>Python seul, sans dépendance, sans compte à créer ni télémétrie : rien n'est chargé depuis Internet.</p>
+  <p><strong>Le presse-papiers partagé de l'équipe, sur son propre réseau.</strong></p>
+  <p>Coller un texte, une commande, une capture d'écran ou un fichier sur un PC, le copier sur un autre. Un navigateur suffit : rien à installer sur les postes.</p>
   <p>
     <img src="https://img.shields.io/badge/version-1.1.0-bb3b77" alt="version 1.1.0">
     <img src="https://img.shields.io/badge/python-3.9%2B-3b3f46" alt="Python 3.9+">
@@ -17,19 +17,33 @@
 
 ## Pourquoi Relais
 
-- Texte et fichiers partagés instantanément
-- Communication en direct entre les postes
-- Commun à tous, sans compte à créer
+- Remplace l'e-mail, le message WhatsApp ou la clé USB pour passer un texte ou une image d'un PC à l'autre
+- Un espace commun à tous, en direct sur chaque page ouverte, sans compte à créer
+- Un seul serveur à installer et à mettre à jour, en Python seul, sans dépendance ni télémétrie
 - Connexion à la demande : mot de passe commun ou comptes de l'entreprise
 - Fonctionne même sans Internet
-- Fichiers déposés par glisser-déposer ou Ctrl+V
+- Fichiers et captures d'écran glissés, choisis ou collés avec Ctrl+V sur la colonne des fichiers
 - Suppressions annulables pendant 10 minutes
-- Installé en quelques commandes
 
 <p align="center">
   <img src="docs/screenshot.png" alt="Interface de Relais" height="380">
   <img src="docs/screenshot-mobile.png" alt="Relais sur mobile" height="380">
 </p>
+
+## Relais ou LocalSend ?
+
+[LocalSend](https://github.com/localsend/localsend) est un excellent outil, bien plus répandu, pour un autre besoin.
+
+| | Relais | LocalSend |
+|---|---|---|
+| Fait pour | Un espace que toute l'équipe consulte | Un envoi d'un appareil à un autre |
+| Sur chaque appareil | Un navigateur | L'application LocalSend |
+| Serveur | Un, sous Linux ou Docker | Aucun |
+| Pare-feu | Un port, sur le serveur | Port 53317 ouvert en entrée sur les appareils |
+| Contenu | Reste disponible pour tous, 7 jours par défaut | Va à l'appareil qui le reçoit |
+| Chiffrement | Une fois un [certificat](SECURITY.md#https) en place | D'origine |
+
+LocalSend convient aux appareils personnels, à un envoi vers une personne ou à un lieu sans serveur. Relais convient aux PC d'entreprise où rien ne peut être installé, ou à un texte dont tout le monde a besoin.
 
 ## Installation
 
