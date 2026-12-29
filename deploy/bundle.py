@@ -1,6 +1,7 @@
 """Build relais.pyz, Relais in one file that any Python 3.9 or later runs: python3 deploy/bundle.py [target]
 
-The same sources always give the same bytes, so anyone can rebuild a release and compare its checksum.
+The same sources give the same bytes on any computer, so anyone can rebuild a release and compare its
+checksum. That is why nothing is compressed: the result would depend on the zlib of each Python.
 """
 
 import sys
@@ -25,12 +26,11 @@ def content():
 def build(target):
     with target.open("wb") as out:
         out.write(SHEBANG)
-        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as bundle:
+        with zipfile.ZipFile(out, "w") as bundle:
             for name, path in content():
                 entry = zipfile.ZipInfo(name)  # dated 1980, whatever the date of the file
                 entry.create_system = 3        # as made on Unix, whatever the machine
                 entry.external_attr = 0o644 << 16
-                entry.compress_type = zipfile.ZIP_DEFLATED
                 bundle.writestr(entry, path.read_bytes())
     target.chmod(0o755)
     return target
