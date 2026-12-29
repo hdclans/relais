@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible, expectNoOverflow, expectToolBar, historyButton, open, reset, send, upload } from "./helpers.js";
+import { expectAccessible, expectNoOverflow, expectToolBar, binButton, open, reset, send, upload } from "./helpers.js";
 
 test.beforeEach(async ({ page }) => {
   await open(page);
@@ -14,7 +14,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
   test(`no horizontal scroll and a one-line tool bar at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     for (const view of ["main", "history"]) {
-      if (view === "history") await historyButton(page).click();
+      if (view === "history") await binButton(page).click();
       await expectNoOverflow(page, view);
       if (view === "main") await expectToolBar(page, 4);
     }
@@ -23,7 +23,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
 
 for (const view of ["main", "history"]) {
   test(`no serious accessibility issue on the ${view} page`, async ({ page }) => {
-    if (view === "history") await historyButton(page).click();
+    if (view === "history") await binButton(page).click();
     await expectAccessible(page);
   });
 }
@@ -41,7 +41,7 @@ test("the page policy blocks nothing of ours, effects included", async ({ page }
   });
   await page.reload();
   await send(page, "Get-Disk\nGet-Volume");
-  await page.evaluate(() => window.relaisEffects.toggle());
+  await page.evaluate(() => window.teampasteEffects.toggle());
   await expect(page.locator("canvas.vanta-canvas")).toBeVisible();
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.blocked)).toEqual([]);

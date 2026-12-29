@@ -1,5 +1,43 @@
 # Changelog
 
+## Unreleased
+
+French, English, or both. An install whose settings name a language keeps it: `RELAIS_LANG=fr` in the service file of 1.1.0 still gives a French interface only.
+
+**Name**
+
+- A new logo, two sheets, one just dropped in front of the other (`docs/brand/`).
+- Relais becomes TeamPaste. An install of 1.1.0 needs no change: its `RELAIS_` settings, its service file and its data are taken as they are. Two settings that contradict each other under both names stop the start.
+- Each browser passes the one-second check again, and people sign in again once.
+
+**Language**
+
+- `TEAMPASTE_LANG=auto`, the new default: each page follows the language of its browser, French when it asks for neither French nor English, with a switch in the top right corner and on the sign-in page. The choice is remembered in the browser.
+- `TEAMPASTE_LANG=fr` or `en` keeps one language for everyone, without the switch.
+
+**Pictures**
+
+- Ctrl+V shares a screenshot from anywhere on the page, the text field included, under a name with its date and time.
+- Shared pictures (PNG, JPEG, GIF, WebP and BMP, up to 20 MB) show in the files list and open at full size. The browser's own menu copies them, over plain HTTP too.
+- Over HTTPS, the Copy button of pictures goes up to 20 MB instead of 1 MB, enough for a full-screen capture.
+
+**Installation**
+
+- `teampaste.pyz`: TeamPaste in one file of 1.2 MB, for any computer with Python 3.9 or later. `python3 teampaste.pyz` starts it and prints the address to open; its data stays in `teampaste-data` next to it. Without root, it uses port 8789 when 789 is refused.
+- `teampaste.exe`: the same for Windows, without Python. The server now runs on Windows.
+- A ready container image, `ghcr.io/hdclans/teampaste`, for x86-64 and ARM.
+- Each of them comes with a signed proof that this repository built it (`gh attestation verify teampaste.exe --repo hdclans/teampaste`), and the files with their checksums.
+
+**Interface**
+
+- The page of deleted items is now the trash ("Corbeille"): "Historique" ("History") only names the previous commands.
+- Plainer interface: section titles in sentence case, no gradient on the switch, no button drifting towards the pointer.
+- File rows say when a file was received or deleted, in full on phones too. The trash says what it holds.
+
+**Security**
+
+- Static files are looked up in a list made at start: an address never becomes a path on the disk.
+
 ## 1.1.0
 
 Sign-in on request. An install that sets none of the new variables behaves as before: no account, nothing to change when updating.

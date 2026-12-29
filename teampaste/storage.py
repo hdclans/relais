@@ -6,9 +6,9 @@ Layout of the data directory:
     incoming/     uploads in progress, moved into files/ once complete
     deleted.json  commands in the bin
     deleted/      files in the bin, named "<deleted at, ns>-<name>"
-    secret        signing key of the browser check (relais.check), also the salt of the password
-                  fingerprint (relais.auth): without it, everyone signs in again
-    sessions.json who is signed in, when RELAIS_AUTH asks for it (relais.auth)
+    secret        signing key of the browser check (teampaste.check), also the salt of the password
+                  fingerprint (teampaste.auth): without it, everyone signs in again
+    sessions.json who is signed in, when TEAMPASTE_AUTH asks for it (teampaste.auth)
 
 Whatever is deleted, one by one or by "clear all", stays in the bin for UNDO_WINDOW:
 it can be restored (a command possibly edited first) or deleted for good.
@@ -20,6 +20,7 @@ shared content changed, so open pages update.
 import contextlib
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -29,6 +30,7 @@ MAX_CLIPS = 200           # commands kept on disk, in the list and in the bin
 API_CLIPS = 30            # commands sent to the UI
 API_BIN = 50              # bin entries sent to the UI
 UNDO_WINDOW = 600         # seconds a deleted command or file stays in the bin
+WINDOWS = os.name == "nt"
 MAX_NAME = 200            # bytes of a file name: room left for " (n)" and the bin prefix within 255
 
 
@@ -46,8 +48,8 @@ def write_private(path, text):
     """Replace a file at once, readable by the service only. Flushed to disk before it replaces the
     old one, so a crash or a power cut keeps one of the two."""
     tmp = path.with_suffix(".tmp")
-    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as out:
-        os.fchmod(out.fileno(), 0o600)
+    tmp.unlink(missing_ok=True)  # a leftover would keep its own permissions
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as out:
         out.write(text)
         out.flush()
         os.fsync(out.fileno())
@@ -58,8 +60,17 @@ def safe_name(name):
     """Reduce a client-supplied file name to a plain name inside files/: no folder, no control
     character (a NUL makes the file system calls fail), at most MAX_NAME bytes."""
     name = "".join(c for c in name if c >= " " and c != "\x7f")
-    name = Path(name.replace("\\", "/")).name.strip()
+    name = name.replace("\\", "/").rstrip("/").rpartition("/")[2].strip()
+    if WINDOWS:
+        name = windows_name(name)
     return shorten(name) if name not in ("", ".", "..") else "file"
+
+
+def windows_name(name):
+    """A name Windows takes as it is: no reserved character (":" would open a hidden stream of another
+    file), no device ("con.txt" is the console), no final dot or space, which it drops in silence."""
+    name = re.sub(r'[<>:"|?*]', "_", name).rstrip(". ")
+    return re.sub(r"(?i)^(con|prn|aux|nul|conin\$|conout\$|(com|lpt)[0-9¹²³])(?=\s*(\.|$))", r"\1_", name)
 
 
 def shorten(name):

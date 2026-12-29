@@ -6,7 +6,7 @@ export const PASSWORD = "Réseau du 3ᵉ étage";
 export const ACCOUNT = "ana@corp.fr";
 
 const effectsOff = page =>
-  page.addInitScript(() => { try { localStorage.setItem("relais-effects", "off"); } catch { /* blocked */ } });
+  page.addInitScript(() => { try { localStorage.setItem("teampaste-effects", "off"); } catch { /* blocked */ } });
 
 const appShown = page => expect(page.locator("#root textarea, .bin-head").first()).toBeVisible({ timeout: 20_000 });
 
@@ -100,4 +100,4 @@ export async function upload(page, name, content) {
   await expect(page.locator(".file-list .file-name", { hasText: name })).toBeVisible();
 }
 
-export const historyButton = page => page.locator("button.tool-history");
+export const binButton = page => page.locator("button.tool-bin");

@@ -1,5 +1,6 @@
 """The threaded HTTP(S) server: connection limits, optional TLS and the shared state."""
 
+import os
 import ssl
 import threading
 import time
@@ -9,7 +10,7 @@ from .auth import Sessions, fingerprint
 from .check import BrowserCheck
 from .config import ConfigError
 from .handler import Handler
-from .i18n import Texts
+from .i18n import Languages
 from .oidc import Provider
 from .shield import Shield
 from .storage import Store
@@ -29,12 +30,14 @@ def tls_context(cert, key=None):
 class Server(ThreadingHTTPServer):
     """Refuses connections beyond MAX_CONNECTIONS; serves HTTPS when the config has a certificate.
 
-    Holds what every request shares: config, store, browser check, shield, texts, sessions (None in mode
+    Holds what every request shares: config, store, browser check, shield, languages, sessions (None in mode
     "none") and sign-in provider (None unless in mode "oidc")."""
+
+    allow_reuse_address = os.name != "nt"  # on Windows it would let another program take the port over
 
     def __init__(self, config, address=None):
         self.config = config
-        self.texts = Texts(config.lang)
+        self.languages = Languages(config.lang)
         self.store = Store(config.data, max_upload=config.max_upload,
                            max_storage=config.max_storage, ttl=config.ttl)
         self.check = BrowserCheck.load(config.data)
@@ -56,7 +59,7 @@ class Server(ThreadingHTTPServer):
                 self.tls = tls_context(config.tls_cert, config.tls_key)
             except (OSError, ssl.SSLError, TypeError) as err:
                 raise ConfigError(
-                    f"cannot load the TLS certificate (RELAIS_TLS_CERT / RELAIS_TLS_KEY): {err}") from None
+                    f"cannot load the TLS certificate (TEAMPASTE_TLS_CERT / TEAMPASTE_TLS_KEY): {err}") from None
         super().__init__(address or (config.host, config.port), Handler)
 
     @property

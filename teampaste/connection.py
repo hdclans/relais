@@ -1,11 +1,12 @@
 """One connection: TLS handshake, timeouts, log, replies, and reading the request.
 
-The bottom layer of the handler: Connection, then Access (relais.access), Login (relais.login) and
-Handler (relais.handler), each knowing only the ones before it. Shared state is reached through the
-server: config, store, check, shield, texts, sessions, provider.
+The bottom layer of the handler: Connection, then Access (teampaste.access), Login (teampaste.login) and
+Handler (teampaste.handler), each knowing only the ones before it. Shared state is reached through the
+server: config, store, check, shield, languages, sessions, provider.
 """
 
 import contextlib
+import functools
 import html
 import ipaddress
 import re
@@ -14,7 +15,8 @@ import urllib.parse
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
 
-from .config import WEB
+from .assets import assets
+from .i18n import COOKIE
 from .shield import BAN_SECONDS, strike_weight
 
 CHUNK = 256 * 1024
@@ -50,6 +52,7 @@ class Connection(BaseHTTPRequestHandler):
     """One request per connection (HTTP/1.0, the http.server default): an idle connection never
     holds one of the server's slots, and every reply ends by closing it."""
 
+    headers = {}               # until the request is read
     timeout = HEADER_TIMEOUT   # until the headers are in (parse_request), then SOCKET_TIMEOUT
     user = ""                  # account named in the log, once a layer above knows it
 
@@ -111,16 +114,21 @@ class Connection(BaseHTTPRequestHandler):
         self.connection.settimeout(SOCKET_TIMEOUT)
         return True
 
+    @functools.cached_property
+    def texts(self):
+        """The texts in the language of this request."""
+        return self.server.languages.pick(self.cookie(COOKIE), self.headers.get("Accept-Language") or "")
+
     def t(self, key, **values):
-        return self.server.texts(key, **values)
+        return self.texts(key, **values)
 
     def size(self, n):
-        return self.server.texts.size(n)
+        return self.texts.size(n)
 
     # -- log ------------------------------------------------------------------
 
     def log(self, action):
-        """One line per action with the client address and account, never contents (journalctl -u relais)."""
+        """One line per action with the client address and account, never contents (journalctl -u teampaste)."""
         print(printable(" ".join(filter(None, (self.client_address[0], self.user, action)))), flush=True)
 
     def log_message(self, *args):
@@ -157,14 +165,17 @@ class Connection(BaseHTTPRequestHandler):
 
     def version_string(self):
         """The Server header: no version, neither ours nor Python's, for a scanner to look up."""
-        return "Relais"
+        return "TeamPaste"
 
     def send_page(self, name, values, status=HTTPStatus.OK, headers=()):
-        """An HTML page from web/, with {{lang}} and the {{placeholders}} of `values` filled in, escaped.
+        """An HTML page from web/, its {{placeholders}} filled in with `values`, escaped, and with {{lang}},
+        {{other}} and {{language}}: its language, then the code and name of the one it offers, if any.
         All at once, so a value that looks like a placeholder stays as it is."""
-        values = {"lang": self.server.texts.lang, **values}
+        other = self.server.languages.other(self.texts)
+        values = {"lang": self.texts.lang, "other": other.lang if other else "",
+                  "language": other("language") if other else "", **values}
         page = re.sub(r"\{\{(\w+)\}\}", lambda found: html.escape(values[found[1]]),
-                      (WEB / name).read_text(encoding="utf-8"))
+                      assets()[f"web/{name}"].decode())
         self.send(page, "text/html; charset=utf-8", status, headers=[*PAGE_HEADERS, *headers])
 
     def fail(self, status, message, headers=()):
@@ -185,7 +196,7 @@ class Connection(BaseHTTPRequestHandler):
 
     def set_cookie(self, name, value, max_age, path="/", secure=None):
         """The header that sets a cookie, or drops it with a `max_age` of 0. Secure, unless told otherwise,
-        over HTTPS or when RELAIS_URL says that a proxy serves it, so the browser never sends it in clear."""
+        over HTTPS or when TEAMPASTE_URL says that a proxy serves it, so the browser never sends it in clear."""
         if secure is None:
             secure = self.secure or (self.config.url or "").startswith("https:")
         return "Set-Cookie", (f"{name}={value}; Path={path}; Max-Age={max_age}; HttpOnly; SameSite=Lax"

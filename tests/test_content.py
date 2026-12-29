@@ -1,5 +1,6 @@
 """Sharing commands and files, downloads, quotas and live updates."""
 
+import contextlib
 import dataclasses
 import os
 import re
@@ -14,12 +15,12 @@ from pathlib import Path
 
 from helpers import ROOT, ServerTestCase, quiet
 
-from relais import handler
-from relais import server as server_module
-from relais.config import MB
-from relais.handler import STREAM_RETRY_MS, Handler
-from relais.server import Server
-from relais.storage import MAX_CLIP
+from teampaste import handler
+from teampaste import server as server_module
+from teampaste.config import MB
+from teampaste.handler import STREAM_RETRY_MS, Handler
+from teampaste.server import Server
+from teampaste.storage import MAX_CLIP
 
 
 class ContentTest(ServerTestCase):
@@ -29,7 +30,7 @@ class ContentTest(ServerTestCase):
         self.assertIn(b'id="root"', body)
         self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
         self.assertNotIn("unsafe", headers["Content-Security-Policy"])
-        self.assertEqual(headers["Server"], "Relais")  # no version to look up
+        self.assertEqual(headers["Server"], "TeamPaste")  # no version to look up
         status, _, headers = self.request("GET", "/static/style.css")
         self.assertEqual(status, 200)
         self.assertEqual(headers["Cross-Origin-Resource-Policy"], "same-origin")
@@ -116,6 +117,17 @@ class ContentTest(ServerTestCase):
         finally:
             server_module.MAINTENANCE_EVERY = every
             del self.server.maintain
+
+    def test_only_pictures_keep_their_type(self):
+        """The page previews pictures; whatever could run stays plain bytes, and all are attachments."""
+        for name, expected in (("capture.PNG", "image/png"), ("photo.jpeg", "image/jpeg"), ("logo.svg", None),
+                               ("page.html", None), ("photo.png.html", None), ("sans-extension", None)):
+            with self.subTest(name):
+                self.request("POST", "/up?name=" + name, b"<script>1</script>")
+                headers = self.request("GET", "/f/" + name)[2]
+                self.assertEqual(headers["Content-Type"], expected or "application/octet-stream")
+                self.assertTrue(headers["Content-Disposition"].startswith("attachment"))
+                self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
 
     def test_upload_limits(self):
         self.assertEqual(self.upload("big.bin", b"x" * (MB + 1))[0], 413)
@@ -236,7 +248,7 @@ class ContentTest(ServerTestCase):
     def test_connections_beyond_the_limit_are_closed(self):
         # A server of its own, limited to one connection from the start: on the shared one,
         # connections of earlier tests still finishing would free slots at any moment.
-        data = Path(tempfile.mkdtemp(prefix="relais-slots-"))
+        data = Path(tempfile.mkdtemp(prefix="teampaste-slots-"))
         self.addCleanup(shutil.rmtree, data, True)
         server = quiet(Server(dataclasses.replace(self.config, data=data), ("127.0.0.1", 0)))
         server.slots = threading.BoundedSemaphore(1)
@@ -249,7 +261,8 @@ class ContentTest(ServerTestCase):
             extra = socket.create_connection(server.server_address, timeout=5)
             with extra:
                 extra.sendall(b"GET /raw HTTP/1.1\r\n\r\n")
-                self.assertEqual(extra.recv(100), b"")
+                with contextlib.suppress(ConnectionError):  # how Windows reports the same end
+                    self.assertEqual(extra.recv(100), b"")
 
     def test_events_when_streams_are_full(self):
         saved = self.server.streams

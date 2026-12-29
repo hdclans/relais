@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import * as api from "./lib/api.js";
-import { formatSize, formatTime, loadPref, savePref } from "./lib/browser.js";
-import { count, t } from "./lib/i18n.js";
+import { formatSize, formatTime, loadPref, pastedFiles, savePref } from "./lib/browser.js";
+import { count, otherLanguage, otherLanguageName, t } from "./lib/i18n.js";
 import { hasSession, logoutTitle, signOut } from "./lib/session.js";
 import GlassPanel from "./components/GlassPanel.jsx";
 import Icon from "./components/Icon.jsx";
@@ -45,8 +45,8 @@ function describe(clips, files) {
 export default function App() {
   // `loads` counts the states received: the first one appears without motion.
   const [state, setState] = useState({ clips: [], files: [], bin: [], loads: 0 });
-  const [effects, setEffects] = useState(() => !!window.relaisEffects?.isOn());
-  const [swapped, setSwapped] = useState(() => loadPref("relais-swap") === "1");
+  const [effects, setEffects] = useState(() => !!window.teampasteEffects?.isOn());
+  const [swapped, setSwapped] = useState(() => loadPref("teampaste-swap") === "1");
   const [dragging, setDragging] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
   const [connection, setConnection] = useState("connecting");
@@ -153,26 +153,26 @@ export default function App() {
   // takes each column from where it was).
   const toggleSwap = () => {
     const next = !swapped;
-    savePref("relais-swap", next ? "1" : "0");
+    savePref("teampaste-swap", next ? "1" : "0");
     flip([...document.querySelectorAll(".columns > section")], () => flushSync(() => setSwapped(next)));
   };
 
-  // Ctrl+V with the pointer over the files column shares the clipboard files
-  // (screenshots, files copied in the file manager). Text pasted into a field stays text.
+  // Ctrl+V anywhere on the main page shares the clipboard files (screenshots, files copied in the
+  // file manager). The trash has no upload status to show, so nothing is shared from there.
   const overFiles = useRef(false);
   const uploadRef = useRef(upload);
   useEffect(() => { uploadRef.current = upload; });
   useEffect(() => {
+    if (page !== "main") return;
     const onPaste = e => {
-      const data = e.clipboardData;
-      if (!overFiles.current || !data?.files.length) return;
-      if (e.target.closest?.("textarea, input") && data.types.includes("text/plain")) return;
+      const files = pastedFiles(e, overFiles.current);
+      if (!files) return;
       e.preventDefault();
-      uploadRef.current(data.files);
+      uploadRef.current(files);
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
-  }, []);
+  }, [page]);
 
   const dropHandlers = {
     onPointerEnter: () => { overFiles.current = true; },
@@ -188,7 +188,7 @@ export default function App() {
 
   const [latest, ...history] = state.clips;
   const bin = state.bin ?? [];
-  const binSummary = describe(bin.filter(e => e.k === "clip").length, bin.filter(e => e.k === "file").length);
+  const binContent = describe(bin.filter(e => e.k === "clip").length, bin.filter(e => e.k === "file").length);
   const animate = state.loads > 1;
   const historyIds = history.map(byId);
   const latestRows = usePresence(latest ? [latest] : [], byId, {
@@ -199,7 +199,7 @@ export default function App() {
   });
   const notices = usePresence(notice ? [notice] : [], byKey);
 
-  // The badge of the History button bounces once when its count changes (the class lasts one spring).
+  // The badge of the trash button bounces once when its count changes (the class lasts one spring).
   const [badge, setBadge] = useState({ count: null, pop: false });
   if (state.loads > 0 && bin.length !== badge.count) setBadge({ count: bin.length, pop: badge.count !== null });
   useEffect(() => {
@@ -211,26 +211,29 @@ export default function App() {
   return (
     <main className={swapped ? "swapped" : undefined}>
       <header>
-        <h1>Relais<span>.</span></h1>
+        <h1>TeamPaste<span>.</span></h1>
         {page === "main" && <nav className="tools" aria-label={t("actions")}>
           <button className="tool" onClick={toggleSwap} title={t("swapTitle")}>
             <Icon name="swap" size={16} /> <span className="tool-label">{t("swap")}</span>
           </button>
-          <button className="tool" aria-pressed={effects} onClick={() => setEffects(window.relaisEffects?.toggle() ?? false)}
+          <button className="tool" aria-pressed={effects} onClick={() => setEffects(window.teampasteEffects?.toggle() ?? false)}
             title={t("effectsTitle")}>
             <Icon name="effects" size={16} /> <span className="tool-label">{t("effects")}</span>
           </button>
           <button className="tool danger" onClick={clearAll} title={t("clearAllTitle")}>
-            <Icon name="trash" size={16} /> <span className="tool-label">{t("clearAll")}</span>
+            <Icon name="clear" size={16} /> <span className="tool-label">{t("clearAll")}</span>
           </button>
-          <button className="tool tool-history" onClick={openBin} title={`${t("binTitle")} · ${t("binWindow")} · ${binSummary || t("binEmpty")}`}>
-            <Icon name="history" size={16} /> <span className="tool-label">{t("binTitle")}</span>
+          <button className="tool tool-bin" onClick={openBin} title={bin.length ? t("binSummary", { what: binContent }) : t("binEmpty")}>
+            <Icon name="trash" size={16} /> <span className="tool-label">{t("binTitle")}</span>
             {bin.length > 0 && <span key={bin.length} className={badge.pop ? "badge pop" : "badge"}>{bin.length}</span>}
           </button>
         </nav>}
         {page === "bin" && <span aria-hidden="true" />}
         <div className="header-end">
           {connection === "offline" && <span className="offline" title={t("offlineTitle")}>{t("offline")}</span>}
+          {otherLanguage && (
+            <button className="language" lang={otherLanguage} onClick={window.teampasteSwitchLanguage}>{otherLanguageName}</button>
+          )}
           {hasSession && (
             <button className="logout" onClick={() => attempt(signOut, t("logoutFailed"))} title={logoutTitle} aria-label={logoutTitle}>
               <Icon name="logout" />
@@ -249,7 +252,7 @@ export default function App() {
             <Composer onSend={send} />
           </GlassPanel>
           <GlassPanel>
-            <h2 className="section">{t("latest")}{latest && <span className="timestamp"> · {formatTime(latest.at)}</span>}</h2>
+            <h2 className="section">{t("latest")}{latest && <> <span className="timestamp">{formatTime(latest.at)}</span></>}</h2>
             {latestRows.length > 0 && (
               <div className="rows rows--slot">
                 {latestRows.map(e => (

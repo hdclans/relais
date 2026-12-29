@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import Icon from "./Icon.jsx";
-import LiquidButton from "./LiquidButton.jsx";
+import ImagePreview from "./ImagePreview.jsx";
+import PrimaryButton from "./PrimaryButton.jsx";
 import Row from "./Row.jsx";
 import { usePresence } from "./usePresence.js";
 import { fileUrl } from "../lib/api.js";
-import { copyFile, copyKind, formatSize, formatTime } from "../lib/browser.js";
+import { copyFile, copyKind, formatSize, formatTime, hasPreview } from "../lib/browser.js";
 import { t } from "../lib/i18n.js";
 
 const byName = f => f.n;
@@ -42,6 +43,7 @@ export default function FilesPanel({ files, animate, dragging, status, onPick, o
 }
 
 // One shared file: download by its name; text files (and images over https) can also be copied.
+// The time in the address of a preview tells a new picture from an older one of the same name.
 function FileRow({ file, onDelete, onCopyFailed }) {
   const [pulse, setPulse] = useState(0);
   const kind = copyKind(file.n, file.s);
@@ -57,13 +59,14 @@ function FileRow({ file, onDelete, onCopyFailed }) {
         <Icon name="download" size={16} />
         <span className="file-text">
           <span className="file-name">{file.n}</span>
-          <small>{[formatSize(file.s), formatTime(file.at)].filter(Boolean).join(" · ")}</small>
+          <small>{formatSize(file.s)}, {t("receivedAt", { time: formatTime(file.at) })}</small>
         </span>
       </a>
       <div className="file-actions">
-        {kind && <LiquidButton onClick={copy} small pulse={pulse}>{t("copy")}</LiquidButton>}
-        <button className="btn-ghost btn-ghost--sm" title={t("delete")} onClick={() => onDelete(file.n)}>✕</button>
+        {kind && <PrimaryButton onClick={copy} small pulse={pulse}>{t("copy")}</PrimaryButton>}
+        <button className="btn-ghost btn-ghost--sm icon" title={t("delete")} onClick={() => onDelete(file.n)}><Icon name="close" size={14} /></button>
       </div>
+      {hasPreview(file.n, file.s) && <ImagePreview name={file.n} src={`${fileUrl(file.n)}?at=${file.at}`} />}
     </div>
   );
 }

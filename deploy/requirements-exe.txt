@@ -1,0 +1,2 @@
+# Builds teampaste.exe on Windows (.github/workflows/package.yml)
+pyinstaller==6.22.3

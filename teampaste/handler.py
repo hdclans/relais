@@ -15,29 +15,29 @@
     POST /undo?deleted=<id>   restore one bin entry; a non-empty body replaces the command's text
     POST /purge?deleted=<id>  delete one bin entry for good
     POST /verify              {"challenge", "nonce"}: pass the browser check, sets the pass cookie
-    POST /auth/password       sign in with the shared password as the body (RELAIS_AUTH=password)
-    GET  /auth/login          leave for the sign-in provider (RELAIS_AUTH=oidc)
+    POST /auth/password       sign in with the shared password as the body (TEAMPASTE_AUTH=password)
+    GET  /auth/login          leave for the sign-in provider (TEAMPASTE_AUTH=oidc)
     GET  /auth/callback       come back from it, signed in or with the reason why not
     POST /auth/logout         end the session (both modes)
 
-Every route except /, /static and /verify needs the pass cookie (relais.check), or, for scripts,
-"Authorization: Bearer <RELAIS_TOKEN>" when a token is set.
-When RELAIS_AUTH asks for it, a browser also needs a session (relais.auth): without one, / is the sign-in
+Every route except /, /static and /verify needs the pass cookie (teampaste.check), or, for scripts,
+"Authorization: Bearer <TEAMPASTE_TOKEN>" when a token is set.
+When TEAMPASTE_AUTH asks for it, a browser also needs a session (teampaste.auth): without one, / is the sign-in
 page and every other route but /auth/... answers 401.
-Every request goes through the shield (relais.shield) unless it comes from loopback.
+Every request goes through the shield (teampaste.shield) unless it comes from loopback.
 """
 
+import hashlib
 import os
 import shutil
 import urllib.parse
 from http import HTTPStatus
 
-from .config import WEB
+from .assets import assets
 from .connection import CHUNK
 from .login import Login
 from .storage import MAX_CLIP, Gone, StorageFull
 
-STATIC = (WEB / "static").resolve()
 STREAM_RETRY_MS = 10000         # when streams are full, a page reloads the state this often
 BUCKETS = {"/verify": "check", "/up": "upload", "/auth/password": "login"}  # rate limits of POST routes, else "write"
 
@@ -49,6 +49,17 @@ CONTENT_TYPES = {
     ".png": "image/png",
     ".woff2": "font/woff2",
     ".txt": "text/plain; charset=utf-8",
+}
+
+# Shared files the page previews. Pictures cannot run anything; every other file, SVG included, goes
+# out as plain bytes, and all of them as attachments: opening an address downloads, never displays.
+PREVIEW_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".bmp": "image/bmp",
 }
 
 
@@ -75,13 +86,13 @@ class Handler(Login):
             self.fail(HTTPStatus.NOT_FOUND, self.t("not_found"))
 
     def send_static(self, name):
-        """Assets are revalidated on every load: an unchanged one costs a 304, not its bytes."""
-        target = (STATIC / name).resolve()
-        if not (target.is_relative_to(STATIC) and target.is_file()):
+        """Assets are revalidated on every load: an unchanged one costs a 304, not its bytes.
+        The name is looked up in the files read at start, never turned into a path."""
+        body = assets().get(f"web/static/{name}")
+        if body is None:
             self.fail(HTTPStatus.NOT_FOUND, self.t("not_found"))
             return
-        st = target.stat()
-        etag = f'"{st.st_mtime_ns:x}-{st.st_size:x}"'
+        etag = f'"{hashlib.sha256(body).hexdigest()[:32]}"'
         if self.headers.get("If-None-Match") == etag:
             self.send_response(HTTPStatus.NOT_MODIFIED)
             self.send_header("ETag", etag)
@@ -89,8 +100,8 @@ class Handler(Login):
             self.send_common_headers()
             self.end_headers()
             return
-        ctype = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
-        self.send(target.read_bytes(), ctype, cache="no-cache", headers=[("ETag", etag)])
+        ctype = CONTENT_TYPES.get(os.path.splitext(name)[1], "application/octet-stream")
+        self.send(body, ctype, cache="no-cache", headers=[("ETag", etag)])
 
     def send_file(self, target):
         try:
@@ -100,7 +111,7 @@ class Handler(Login):
             return
         with f:
             self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Type", PREVIEW_TYPES.get(target.suffix.lower(), "application/octet-stream"))
             self.send_header("Content-Length", str(os.fstat(f.fileno()).st_size))
             self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(target.name))
             self.send_header("Cache-Control", "no-store")
@@ -228,7 +239,7 @@ class Handler(Login):
             if target is None:  # whatever went wrong, nothing stays outside the quota
                 tmp.unlink(missing_ok=True)
                 store.release(length)
-        self.log(f"upload {target.name!r} {self.size(length)}")
+        self.log(f"upload {target.name!r} {self.server.languages.default.size(length)}")
         self.send(target.name)
 
     # Actions reply with a text, or with (status, message) when they are refused.
@@ -237,7 +248,7 @@ class Handler(Login):
         if not body.strip():
             return HTTPStatus.BAD_REQUEST, self.t("empty_clip")
         self.store.add_clip(body.decode("utf-8", "replace"))
-        self.log(f"clip {self.size(len(body))}")
+        self.log(f"clip {self.server.languages.default.size(len(body))}")
         return "ok"
 
     def delete(self, query, body):

@@ -10,8 +10,8 @@ import test_content
 import test_login
 from helpers import ServerTestCase, Shielded
 
-from relais.handler import STREAM_RETRY_MS
-from relais.shield import BAN_SECONDS, EXEMPT
+from teampaste.handler import STREAM_RETRY_MS
+from teampaste.shield import BAN_SECONDS, EXEMPT
 
 
 class ShieldedContentTest(Shielded, test_content.ContentTest):

@@ -1,7 +1,7 @@
 [project]
-name = "relais"
+name = "teampaste"
 version = "1.1.0"
-description = "Instant command and file sharing on the internal network"
+description = "Shared clipboard for a team on the local network: texts, commands, screenshots and files"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"
@@ -15,14 +15,15 @@ target-version = "py39"
 # pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify, bandit-style security checks
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "S"]
 ignore = [
-  "S104",  # binding 0.0.0.0 is the point of a LAN service (RELAIS_HOST narrows it)
+  "S104",  # binding 0.0.0.0 is the point of a LAN service (TEAMPASTE_HOST narrows it)
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101", "S108", "S310", "S603", "E402"]
+"tests/*" = ["S101", "S105", "S108", "S310", "S603", "E402"]
+"deploy/start.py" = ["UP036"]  # an older Python must be able to say it is too old
 
 [tool.coverage.run]
-source = ["relais"]
+source = ["teampaste"]
 branch = true
 concurrency = ["thread"]
 

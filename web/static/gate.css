@@ -25,7 +25,7 @@ p { margin: 0; color: #a49fae; font-size: 14px; }
 #check { width: min(320px, 100%); display: grid; gap: 14px; text-align: center; }
 .track { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden; }
 #bar {
-  height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  height: 100%; background: var(--accent);
   transform: scaleX(.04); transform-origin: left; transition: transform .25s ease-out;
 }
 noscript p { color: var(--accent-light); }
@@ -79,6 +79,14 @@ label { margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 }
 .button:hover { background: var(--accent-button-hover); }
 .button:active { background: var(--accent-button-press); }
+#language {
+  order: 3; justify-self: center; min-height: 32px; margin-top: 14px; padding: 0 12px;
+  border: 0; border-radius: 8px; background: none; color: #a49fae; font: 14px/1.4 Inter, system-ui, sans-serif;
+  cursor: pointer; transition: color .15s;
+}
+#language:hover { color: #ece8ee; }
+#language:empty { display: none; }
+
 /* The logo of the provider, whose rules ask for a plain light button: white for Microsoft and Google. */
 #provider { display: flex; justify-content: center; align-items: center; gap: 12px; }
 #provider::before { content: ""; flex: none; width: 21px; height: 21px; background: center / contain no-repeat; }

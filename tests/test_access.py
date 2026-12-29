@@ -1,4 +1,4 @@
-"""Who may use Relais: networks, host names, origins and the one-time browser check."""
+"""Who may use TeamPaste: networks, host names, origins and the one-time browser check."""
 
 import dataclasses
 import ipaddress
@@ -7,7 +7,7 @@ import unittest
 
 from helpers import ServerTestCase, proof_ok, solve
 
-from relais.check import CHALLENGE_TTL, PASS_RENEW, PASS_TTL
+from teampaste.check import CHALLENGE_TTL, PASS_RENEW, PASS_TTL
 
 TOKEN = "0123456789abcdef0123"  # noqa: S105  (test value)
 
@@ -20,7 +20,7 @@ class AccessTest(ServerTestCase):
         return {"Authorization": f"Bearer {token}"}
 
     def test_token_gives_scripts_access(self):
-        """With RELAIS_TOKEN set, a script reads, shares, uploads and downloads without the browser check."""
+        """With TEAMPASTE_TOKEN set, a script reads, shares, uploads and downloads without the browser check."""
         self.with_token()
         auth = self.bearer()
         self.assertEqual(self.request("POST", "/clip", "Get-Disk | où".encode(), headers=auth, browser=False)[0], 200)
@@ -77,7 +77,7 @@ class AccessTest(ServerTestCase):
             self.assertEqual(self.request("GET", path, browser=False)[0], 403, path)
         self.assertEqual(self.request("POST", "/clear", browser=False)[0], 403)
         self.assertEqual(self.request("GET", "/static/verify.js", browser=False)[0], 200)
-        forged = {"Cookie": "relais_pass=9999999999.deadbeef"}
+        forged = {"Cookie": "teampaste_pass=9999999999.deadbeef"}
         self.assertEqual(self.request("GET", "/api", headers=forged, browser=False)[0], 403)
 
     def test_browser_check(self):
@@ -113,7 +113,7 @@ class AccessTest(ServerTestCase):
     def test_pass_renewed_silently(self):
         check = self.server.check
         issued = str(int(time.time()) - PASS_RENEW - 60)
-        aging = {"Cookie": f"relais_pass={issued}.{check.sign('pass:' + issued)}"}
+        aging = {"Cookie": f"teampaste_pass={issued}.{check.sign('pass:' + issued)}"}
         status, _, headers = self.request("GET", "/api", headers=aging, browser=False)
         self.assertEqual(status, 200)
         renewed = headers["Set-Cookie"]
@@ -131,7 +131,7 @@ class AccessTest(ServerTestCase):
 
     def test_expired_pass_refused(self):
         issued = str(int(time.time()) - PASS_TTL - 1)
-        old = {"Cookie": f"relais_pass={issued}.{self.server.check.sign('pass:' + issued)}"}
+        old = {"Cookie": f"teampaste_pass={issued}.{self.server.check.sign('pass:' + issued)}"}
         self.assertEqual(self.request("GET", "/api", headers=old, browser=False)[0], 403)
 
     def test_solved_challenges_are_forgotten_later(self):

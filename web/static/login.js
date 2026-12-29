@@ -57,8 +57,10 @@
   });
   button.disabled = show.disabled = false;
 
+  document.getElementById("language").addEventListener("click", window.teampasteSwitchLanguage);
+
   // The lights of the picture move where that is cheap (see login.svg).
-  if (!window.relaisSoftwareRendering()) document.getElementById("scene").src = "/static/login.svg#live";
+  if (!window.teampasteSoftwareRendering()) document.getElementById("scene").src = "/static/login.svg#live";
 
   // A shooting star, 5 to 20 s apart, from a random place of the upper sky and at a random slope.
   const meteor = document.getElementById("meteor");

@@ -10,7 +10,7 @@ const signOut = page => page.locator(".logout");
 const provider = page => page.getByRole("link", { name: /localhost/ });
 
 test.describe("password mode", () => {
-  test("a wrong password is refused, the right one opens Relais and the session outlives a reload", async ({ page }) => {
+  test("a wrong password is refused, the right one opens TeamPaste and the session outlives a reload", async ({ page }) => {
     await openLogin(page);
     await expect(page.getByLabel("Mot de passe", { exact: true })).toBeFocused();
     await expect(submit(page)).toHaveText("Se connecter");
@@ -49,13 +49,13 @@ test.describe("password mode", () => {
 
   test("the lights of the picture move only with a graphics card", async ({ page }) => {
     const scene = page.locator("#scene");
-    await page.route("**/static/gpu.js", route => route.fulfill({ body: "window.relaisSoftwareRendering = () => true;" }));
+    await page.route("**/static/shared.js", route => route.fulfill({ body: "window.teampasteSwitchLanguage = () => {}; window.teampasteSoftwareRendering = () => true;" }));
     await openLogin(page);
     await expect(submit(page)).toBeEnabled();
     await expect(scene).toHaveAttribute("src", "/static/login.svg");
 
-    await page.unroute("**/static/gpu.js");
-    await page.route("**/static/gpu.js", route => route.fulfill({ body: "window.relaisSoftwareRendering = () => false;" }));
+    await page.unroute("**/static/shared.js");
+    await page.route("**/static/shared.js", route => route.fulfill({ body: "window.teampasteSwitchLanguage = () => {}; window.teampasteSoftwareRendering = () => false;" }));
     await page.reload();
     await expect(scene).toHaveAttribute("src", "/static/login.svg#live");
     const before = await scene.screenshot();
@@ -84,7 +84,7 @@ test.describe("password mode", () => {
     await page.unroute("**/auth/password");
     await page.route("**/auth/password", route => route.abort());
     await signIn(page);
-    await expect(error(page)).toHaveText("Relais ne répond pas. Réessayer dans un instant.");
+    await expect(error(page)).toHaveText("TeamPaste ne répond pas. Réessayer dans un instant.");
     await page.unroute("**/auth/password");
     await signIn(page);
     await expect(signOut(page)).toBeVisible();
@@ -140,10 +140,10 @@ test.describe("password mode", () => {
       await signIn(page);
       await expect(signOut(page)).toBeVisible();
       await reset(page);
-      // Something in History, so its button carries a count.
+      // Something in the trash, so its button carries a count.
       await send(page, "hostname");
       await page.locator(".clip--latest button[title]").last().click();
-      await expect(page.locator(".tool-history .badge")).toHaveText("1");
+      await expect(page.locator(".tool-bin .badge")).toHaveText("1");
       await expectNoOverflow(page, "main");
       await expectToolBar(page, 4);
       await expectSignOutInCorner(page);
@@ -152,7 +152,7 @@ test.describe("password mode", () => {
 });
 
 test.describe("oidc mode", () => {
-  test("signing in through the provider opens Relais with the account on the Sign out button", async ({ page }) => {
+  test("signing in through the provider opens TeamPaste with the account on the Sign out button", async ({ page }) => {
     await openLogin(page);
     await expect(field(page)).toBeHidden();
     await expect(provider(page)).toHaveText(/^Sign in with localhost/);
@@ -202,7 +202,7 @@ test.describe("oidc mode", () => {
     test("the refusal names the account, and the page keeps no code in its address", async ({ page }) => {
       await openLogin(page);
       await provider(page).click();
-      await expect(error(page)).toHaveText(`Le compte ${ACCOUNT} n'a pas accès à Relais.`);
+      await expect(error(page)).toHaveText(`Le compte ${ACCOUNT} n'a pas accès à TeamPaste.`);
       await expect(page).toHaveURL("/");
       await expect(provider(page)).toHaveText(/^Se connecter avec localhost/);
       await expectAccessible(page);
