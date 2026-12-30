@@ -41,6 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TOKEN: zap-token-0123456789abcdef
+      PORT: 8090  # of ZAP itself, which otherwise picks one at random, sometimes taken
       ZAP: docker run --rm --network host -e ZAP_AUTH_HEADER_VALUE -v /tmp/zap:/zap/wrk ghcr.io/zaproxy/zaproxy:stable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,10 +60,10 @@ jobs:
       - name: Attack every route, let in by the token
         env:
           ZAP_AUTH_HEADER_VALUE: Bearer zap-token-0123456789abcdef
-        run: $ZAP zap-api-scan.py -t openapi.yaml -f openapi -c zap.conf -w api.md
+        run: $ZAP zap-api-scan.py -P $PORT -t openapi.yaml -f openapi -c zap.conf -w api.md
       - name: Attack as a visitor, from the browser check and the sign-in page
         if: success() || failure()
-        run: $ZAP zap-full-scan.py -t https://127.0.0.1:8789/ -j -m 3 -c zap.conf -w visitor.md
+        run: $ZAP zap-full-scan.py -P $PORT -t https://127.0.0.1:8789/ -j -m 3 -c zap.conf -w visitor.md
       - name: The server is still up, without a crash
         if: success() || failure()
         run: |
