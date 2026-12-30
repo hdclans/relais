@@ -5,4 +5,4 @@ TEAMPASTE_* environment variables (see teampaste.config) and the HTTP API is des
 in teampaste.handler.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0-beta.1"

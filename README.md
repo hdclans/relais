@@ -4,7 +4,7 @@
   <p><strong>The shared clipboard of a team, on its own network.</strong></p>
   <p>Paste a text, a command, a screenshot or a file on one PC, copy it on another. A browser is enough: nothing to install on the workstations.</p>
   <p>
-    <img src="https://img.shields.io/badge/version-1.1.0-bb3b77" alt="version 1.1.0">
+    <img src="https://img.shields.io/badge/version-1.2.0--beta.1-bb3b77" alt="version 1.2.0-beta.1">
     <img src="https://img.shields.io/badge/python-3.9%2B-3b3f46" alt="Python 3.9+">
     <img src="https://img.shields.io/badge/license-MIT-3b3f46" alt="MIT license">
   </p>
@@ -68,7 +68,7 @@ Or with Docker: `docker compose up -d` in the cloned folder.
 
 TeamPaste is then at `http://<server-ip>:789` for every workstation on the network. Without [HTTPS](SECURITY.md#https), do not share passwords through it.
 
-The next version will also come as a single file, with a Windows program, and as a ready container image.
+Nothing to clone with the beta of 1.2.0: `teampaste.exe` for Windows and `teampaste.pyz` for any computer with Python are on the [Releases](https://github.com/hdclans/teampaste/releases) page. Start the file, it prints the address to open.
 
 ## Sign-in
 

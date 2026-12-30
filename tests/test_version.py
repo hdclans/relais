@@ -18,7 +18,7 @@ class VersionTest(unittest.TestCase):
             "ui/package.json": json.loads(read("ui/package.json"))["version"],
         }
         for readme in ("README.md", "README.fr.md"):
-            found[readme + " badge"] = re.search(r"badge/version-([\d.]+)-", read(readme)).group(1)
+            found[readme + " badge"] = re.search(r"badge/version-(\S+)-\w+\"", read(readme)).group(1).replace("--", "-")
         self.assertEqual(found, {name: __version__ for name in found})
 
 

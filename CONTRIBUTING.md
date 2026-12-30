@@ -96,18 +96,19 @@ A version is a promise to the people who installed TeamPaste, not a record of th
 |---|---|
 | Patch, 1.1.**1** | The released version has a flaw someone can meet: a security problem at once, a bug as soon as it is fixed |
 | Minor, 1.**2**.0 | A set of features worth an update, used for real on at least one site for two weeks |
+| Beta, 1.2.0-**beta.1** | The next version is complete and needs those two weeks of real use |
 | Major, **2**.0.0 | An update that needs action from the administrator: a setting, the data or the API changes |
 
 Looks, texts, tests and documentation never justify a version alone. The READMEs install and describe `main`, which only takes changes that passed every check.
 
-1. In the pull request, set the new version everywhere (a test checks it) and rename the `## Unreleased` section of `CHANGELOG.md` to `## X.Y.Z`. Turn what the READMEs announce for the next version into commands.
+1. In the pull request, set the new version everywhere (a test checks it) and rename the `## Unreleased` section of `CHANGELOG.md` to `## X.Y.Z` (`## X.Y.Z-beta.N` for a beta, renamed again for the version itself). Turn what the READMEs announce for the next version into commands.
 2. Once it is merged, tag `main` and push the tag:
 
    ```bash
    git tag -a vX.Y.Z -m "TeamPaste X.Y.Z" && git push origin vX.Y.Z
    ```
 
-3. The `Release` workflow publishes the GitHub Release with that CHANGELOG section as notes, `teampaste.pyz`, `teampaste.exe`, their checksums and signed proofs of origin, then the image on ghcr.io. The first time, check in the settings of the package that the image is public. It refuses a tag without one. For a tag that has no Release yet, run the workflow by hand, choosing the tag in "Use workflow from".
+3. The `Release` workflow publishes the GitHub Release with that CHANGELOG section as notes, `teampaste.pyz`, `teampaste.exe`, their checksums and signed proofs of origin, then the image on ghcr.io. A beta is marked as a pre-release and never becomes the latest version, nor the `latest` image. The first time, check in the settings of the package that the image is public. It refuses a tag without a CHANGELOG section. For a tag that has no Release yet, run the workflow by hand, choosing the tag in "Use workflow from".
 
 ## Pull requests
 

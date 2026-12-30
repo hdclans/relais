@@ -4,7 +4,7 @@
   <p><strong>Le presse-papiers partagé de l'équipe, sur son propre réseau.</strong></p>
   <p>Coller un texte, une commande, une capture d'écran ou un fichier sur un PC, le copier sur un autre. Un navigateur suffit : rien à installer sur les postes.</p>
   <p>
-    <img src="https://img.shields.io/badge/version-1.1.0-bb3b77" alt="version 1.1.0">
+    <img src="https://img.shields.io/badge/version-1.2.0--beta.1-bb3b77" alt="version 1.2.0-beta.1">
     <img src="https://img.shields.io/badge/python-3.9%2B-3b3f46" alt="Python 3.9+">
     <img src="https://img.shields.io/badge/licence-MIT-3b3f46" alt="Licence MIT">
   </p>
@@ -68,7 +68,7 @@ Ou avec Docker : `docker compose up -d` dans le dossier cloné.
 
 TeamPaste est ensuite à l'adresse `http://<ip-du-serveur>:789` pour tous les postes du réseau. Sans [HTTPS](SECURITY.md#https), ne pas y partager de mots de passe.
 
-La prochaine version existera aussi en un seul fichier, avec un programme Windows, et en image Docker prête à l'emploi.
+Rien à cloner avec la bêta de la 1.2.0 : `teampaste.exe` pour Windows et `teampaste.pyz` pour tout ordinateur avec Python sont sur la page [Releases](https://github.com/hdclans/teampaste/releases). Lancer le fichier, il affiche l'adresse à ouvrir.
 
 ## Connexion
 

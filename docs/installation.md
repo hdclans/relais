@@ -2,7 +2,7 @@
 
 **English**, [français](installation.fr.md)
 
-The next version will also come as one file to download and run (`teampaste.pyz`, `teampaste.exe` for Windows) and as a ready container image.
+The beta of 1.2.0 also comes as one file to download and run, on the [Releases](https://github.com/hdclans/teampaste/releases) page (`teampaste.pyz`, `teampaste.exe` for Windows), and as a ready container image, `ghcr.io/hdclans/teampaste:1.2.0-beta.1`.
 
 Requirements: a Linux server with Python 3.9 or later and systemd, or Docker. The `python3` of any maintained distribution works, RHEL 9 and its derivatives included.
 

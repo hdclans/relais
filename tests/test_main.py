@@ -46,7 +46,7 @@ class MainTest(unittest.TestCase):
         self.assertEqual(str(stop.exception), "TEAMPASTE_LANG must be one of: auto, fr, en")
 
     def test_starts_then_stops_on_ctrl_c(self):
-        self.assertRegex(self.start(), r"TeamPaste [\d.]+ listening on http://127\.0\.0\.1:\d+")
+        self.assertRegex(self.start(), r"TeamPaste \S+ listening on http://127\.0\.0\.1:\d+")
 
     def test_warns_when_the_token_travels_in_clear(self):
         token = {"TEAMPASTE_TOKEN": "token-of-the-tests"}
