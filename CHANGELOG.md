@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.2.0-beta.1
+
+A beta, to try before 1.2.0. On Windows, download `teampaste.exe` and start it; elsewhere, `python3 teampaste.pyz`. The program is not signed: Windows may ask to confirm.
 
 French, English, or both. The project has a new name: see the first point before updating from 1.1.0.
 
